@@ -1,0 +1,126 @@
+{
+ "actions": [],
+ "creation": "2026-11-20 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "entrevista_section",
+  "nota_minima",
+  "checklist",
+  "modalidades_aula",
+  "google_calendar",
+  "cadastro_section",
+  "limite_ip",
+  "triagem_section",
+  "triagem_ligada",
+  "triagem_url",
+  "triagem_token",
+  "triagem_mock",
+  "revalidar_dias"
+ ],
+ "fields": [
+  {
+   "fieldname": "entrevista_section",
+   "fieldtype": "Section Break",
+   "label": "Entrevista"
+  },
+  {
+   "fieldname": "nota_minima",
+   "fieldtype": "Float",
+   "label": "Nota mínima para o gerente aprovar",
+   "default": "3.5",
+   "precision": "2"
+  },
+  {
+   "fieldname": "checklist",
+   "fieldtype": "Small Text",
+   "label": "Checklist de alinhamento (um por linha)",
+   "default": "Uniforme\nPontualidade\nValores combinados\nEmissão de NFS-e"
+  },
+  {
+   "fieldname": "modalidades_aula",
+   "fieldtype": "Small Text",
+   "label": "Modalidades de aula (uma por linha)",
+   "default": "Musculação\nSpinning\nFuncional\nPilates\nDança\nLutas\nNatação"
+  },
+  {
+   "fieldname": "google_calendar",
+   "fieldtype": "Link",
+   "label": "Agenda Google da empresa (Google Meet)",
+   "options": "Google Calendar"
+  },
+  {
+   "fieldname": "cadastro_section",
+   "fieldtype": "Section Break",
+   "label": "Cadastro"
+  },
+  {
+   "fieldname": "limite_ip",
+   "fieldtype": "Int",
+   "label": "Cadastros por hora por IP",
+   "default": "10",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "triagem_section",
+   "fieldtype": "Section Break",
+   "label": "Triagem automática (serviço externo)"
+  },
+  {
+   "fieldname": "triagem_ligada",
+   "fieldtype": "Check",
+   "label": "Triagem automática ligada",
+   "default": "0",
+   "description": "Desligada: todo candidato fica em triagem manual e o RH libera."
+  },
+  {
+   "fieldname": "triagem_url",
+   "fieldtype": "Data",
+   "label": "Endereço do serviço"
+  },
+  {
+   "fieldname": "triagem_token",
+   "fieldtype": "Password",
+   "label": "Token do serviço"
+  },
+  {
+   "fieldname": "triagem_mock",
+   "fieldtype": "Check",
+   "label": "Modo de teste (mock)",
+   "default": "0"
+  },
+  {
+   "fieldname": "revalidar_dias",
+   "fieldtype": "Int",
+   "label": "Revalidar o Banco Ativo a cada (dias)",
+   "default": "30",
+   "non_negative": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-11-20 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Apuracao",
+ "name": "Configuracao Banco de Talentos",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "RH Ponto",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "description": "Banco de Talentos v2 (docs/PRD-banco-talentos-v2.md).",
+ "issingle": 1,
+ "track_changes": 1
+}

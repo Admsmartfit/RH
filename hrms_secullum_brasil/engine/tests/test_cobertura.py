@@ -103,6 +103,14 @@ def test_travas_do_prestador():
 	]
 	assert c.travas_do_prestador(_pr(cnpj="1"), D, 0, 2) == ["CNPJ ausente ou inválido"]
 	assert c.travas_do_prestador(_pr(conta=False), D, 0, 2) == ["sem conta bancária do CNPJ"]
+	# Banco de Talentos v2: Recepção/Limpeza sem CREF; Informal sem CNPJ (mas com conta ou PIX)
+	sem_cref = _pr(cref_validade=None, pede_cref=False)
+	assert c.travas_do_prestador(sem_cref, D, 0, 2) == []
+	informal = _pr(cnpj=None, exige_cnpj=False)
+	assert c.travas_do_prestador(informal, D, 0, 2) == []
+	assert c.travas_do_prestador(_pr(cnpj=None, exige_cnpj=False, conta=False), D, 0, 2) == [
+		"sem conta bancária ou PIX"
+	]
 	assert c.travas_do_prestador(_pr(colaborador_ativo=True), D, 0, 2) == [
 		"é colaborador da rede (vai pela equipe interna)"
 	]

@@ -15,6 +15,7 @@ from hrms_secullum_brasil.apuracao import testes_whatsapp
 from hrms_secullum_brasil.apuracao.test_apuracao import EMPRESA, hash_curto
 from hrms_secullum_brasil.engine import tarefas as t
 from hrms_secullum_brasil.ingestion.test_sync_colaboradores import gerar_cpf
+from hrms_secullum_brasil.integrations.evolution.client import MockEvolutionClient
 
 OUTRA = "_Test Company 1"
 
@@ -189,8 +190,8 @@ class TestTarefas(FrappeTestCase):
 
 	def test_tarefa_da_equipe_vai_pelo_whatsapp_com_aceite_e_volta_pelo_link(self):
 		testes_whatsapp.ligar()
-		frappe.flags.whatsapp_mock = True
-		self.addCleanup(setattr, frappe.flags, "whatsapp_mock", False)
+		frappe.flags.whatsapp_mock = MockEvolutionClient()
+		self.addCleanup(setattr, frappe.flags, "whatsapp_mock", None)
 		with patch.object(frappe, "enqueue"):
 			emp = make_employee(
 				f"equipe-{hash_curto()}@example.com",

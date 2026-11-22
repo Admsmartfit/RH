@@ -1,0 +1,76 @@
+{
+ "actions": [],
+ "creation": "2026-11-20 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "designation",
+  "unidade",
+  "valor",
+  "pct_domingo",
+  "pct_feriado",
+  "pct_noturno"
+ ],
+ "fields": [
+  {
+   "fieldname": "designation",
+   "fieldtype": "Link",
+   "label": "Cargo",
+   "options": "Designation",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "unidade",
+   "fieldtype": "Select",
+   "label": "Recebe por",
+   "options": "Hora-aula\nDiária",
+   "default": "Hora-aula",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "valor",
+   "fieldtype": "Currency",
+   "label": "Valor (R$)",
+   "reqd": 1,
+   "in_list_view": 1,
+   "non_negative": 1
+  },
+  {
+   "fieldname": "pct_domingo",
+   "fieldtype": "Float",
+   "label": "% domingo",
+   "default": "100",
+   "in_list_view": 1,
+   "non_negative": 1
+  },
+  {
+   "fieldname": "pct_feriado",
+   "fieldtype": "Float",
+   "label": "% feriado",
+   "default": "100",
+   "in_list_view": 1,
+   "non_negative": 1
+  },
+  {
+   "fieldname": "pct_noturno",
+   "fieldtype": "Float",
+   "label": "% noturno (22h-5h)",
+   "default": "20",
+   "in_list_view": 1,
+   "non_negative": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-11-20 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Apuracao",
+ "name": "Valor da Modalidade",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1
+}

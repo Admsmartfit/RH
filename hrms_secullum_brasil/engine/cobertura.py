@@ -149,6 +149,9 @@ class Prestador:
 	conta: bool  # conta bancária ou PIX do CNPJ preenchida
 	liberado_no_mes: str | None = None  # "AAAA-MM": o RH liberou passar do limite neste mês
 	colaborador_ativo: bool = False
+	# Banco de Talentos v2 (docs/PRD-banco-talentos-v2.md): o cargo diz se pede CREF; a modalidade, se pede CNPJ
+	pede_cref: bool = True
+	exige_cnpj: bool = True
 
 
 def travas_do_prestador(
@@ -158,14 +161,14 @@ def travas_do_prestador(
 	motivos = []
 	if pr.situacao != APROVADO:
 		motivos.append(f"cadastro {pr.situacao.lower()}")
-	if not pr.cref_validade or pr.cref_validade < dia:
+	if pr.pede_cref and (not pr.cref_validade or pr.cref_validade < dia):
 		motivos.append("CREF vencido ou sem validade")
 	if not versao_vigente or pr.termo_versao != versao_vigente:
 		motivos.append("termo de credenciamento não aceito na versão vigente")
-	if not cnpj_valido(pr.cnpj):
+	if pr.exige_cnpj and not cnpj_valido(pr.cnpj):
 		motivos.append("CNPJ ausente ou inválido")
 	if not pr.conta:
-		motivos.append("sem conta bancária do CNPJ")
+		motivos.append("sem conta bancária do CNPJ" if pr.exige_cnpj else "sem conta bancária ou PIX")
 	if pr.colaborador_ativo:
 		motivos.append("é colaborador da rede (vai pela equipe interna)")
 	if p.max_plantoes_mes and plantoes_no_mes >= p.max_plantoes_mes and pr.liberado_no_mes != f"{dia:%Y-%m}":

@@ -23,7 +23,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, get_datetime, get_url, getdate, now_datetime
 
-from hrms_secullum_brasil.apuracao import whatsapp
+from hrms_secullum_brasil.apuracao import talentos, whatsapp
 from hrms_secullum_brasil.apuracao.permissoes import employees_visiveis
 from hrms_secullum_brasil.engine import cobertura as c
 from hrms_secullum_brasil.engine import comunicacao as com
@@ -233,6 +233,45 @@ def proximo_nivel(vaga: str) -> dict:
 	return detalhe(vaga)
 
 
+@frappe.whitelist()
+def vagas_abertas(company: str) -> list[dict]:
+	"""Vagas abertas da unidade (para o "Convidar" da busca SOS do Banco de Talentos)."""
+	frappe.only_for(PAPEIS)
+	_checar_empresa(company)
+	from hrms_secullum_brasil.apuracao.cockpit_escala import empresas_da_escala
+
+	return [
+		{**x, "data": str(x.data)}
+		for x in frappe.get_all(
+			VAGA,
+			filters={"company": ["in", empresas_da_escala(company)], "situacao": c.ABERTA},
+			fields=["name", "data", "horario", "designation"],
+			order_by="data asc",
+		)
+	]
+
+
+@frappe.whitelist()
+def convidar(vaga: str, prestador: str) -> dict:
+	"""Busca direta SOS (docs/PRD-banco-talentos-v2.md, RF-07): oferta a vaga a um talento do Banco Ativo, pelas
+	mesmas travas da cascata. O primeiro que aceitar continua ganhando."""
+	doc = _checar_vaga(vaga)
+	if doc.situacao != c.ABERTA:
+		frappe.throw(_("Esta vaga não está aberta."))
+	pr = frappe.get_doc(PRESTADOR, prestador)
+	if pr.situacao != c.APROVADO:
+		frappe.throw(_("Só quem está no Banco Ativo recebe ofertas."))
+	if prestador in _ja_ofertados(doc):
+		frappe.throw(_("{0} já recebeu esta oferta.").format(pr.nome))
+	motivos = _travas_da_vaga(doc, pr, parametros())
+	if motivos:
+		frappe.throw(_("{0} não pode receber: {1}.").format(pr.nome, "; ".join(motivos)))
+	with como_sistema():
+		_enviar_oferta(doc, c.BANCO, {"prestador": prestador, "nome": pr.nome, "company": pr.company})
+		doc.save(ignore_permissions=True)
+	return detalhe(vaga)
+
+
 # ------------------------------------------------------------------ cascata
 
 
@@ -401,6 +440,8 @@ def prestador_do_engine(pr) -> c.Prestador:
 		conta=bool((pr.pix or "").strip() or (pr.banco and pr.agencia and pr.conta)),
 		liberado_no_mes=pr.liberado_no_mes or None,
 		colaborador_ativo=ativo,
+		pede_cref=talentos.pede_cref(pr.get("designation")),
+		exige_cnpj=talentos.exige_cnpj(pr),
 	)
 
 
@@ -410,22 +451,65 @@ def travas_prestador(pr, dia, p: c.Parametros) -> list[str]:
 	)
 
 
-def _ofertar_prestadores(doc, p: c.Parametros) -> None:
+def _modalidades_da_vaga(doc) -> list[str]:
+	return [x.strip() for x in str(doc.get("modalidades") or "").splitlines() if x.strip()]
+
+
+def prestadores_da_vaga(doc) -> list[str]:
+	"""Banco Ativo da rede, do cargo da vaga (cadastro antigo sem cargo também entra) e de modalidade não-CLT; se a
+	vaga escolheu modalidades, só elas (docs/PRD-banco-talentos-v2.md, RF-05/RF-07)."""
 	from hrms_secullum_brasil.apuracao.cockpit_escala import empresas_da_escala
 
-	ja = _ja_ofertados(doc)
-	nomes = frappe.get_all(
+	aceitas = set(_modalidades_da_vaga(doc))
+	clt = set(frappe.get_all(talentos.MODALIDADE, filters={"clt": 1}, pluck="name"))
+	saida = []
+	for x in frappe.get_all(
 		PRESTADOR,
 		filters={"company": ["in", empresas_da_escala(doc.company)], "situacao": c.APROVADO},
-		pluck="name",
+		fields=["name", "designation", "modalidade"],
 		order_by="nome asc",
-	)
+	):
+		if doc.designation and x.designation and x.designation != doc.designation:
+			continue
+		if x.modalidade in clt:
+			continue
+		if aceitas and x.modalidade not in aceitas:
+			continue
+		saida.append(x.name)
+	return saida
+
+
+def valor_da_oferta(doc, pr) -> tuple[Decimal, str]:
+	"""(valor, duração em texto) do turno para o prestador: pela modalidade e cargo; sem valor cadastrado, as horas
+	do turno x valor-hora da unidade (como antes). Hora-aula fora de horas cheias: ValueError."""
+	periodos = periodos_da_vaga(doc)
+	minutos = c.minutos_do_turno(periodos)
+	previsto = talentos.valor_previsto(pr, doc.company, getdate(doc.data), periodos)
+	if previsto is None:
+		return c.valor_do_plantao(minutos, valor_hora(doc.company)), c.duracao(minutos)
+	if previsto["unidade"] == "Diária":
+		return previsto["valor"], _("diária")
+	return previsto["valor"], c.duracao(minutos)
+
+
+def _travas_da_vaga(doc, pr, p: c.Parametros) -> list[str]:
+	motivos = travas_prestador(pr, doc.data, p)
+	try:
+		valor_da_oferta(doc, pr)
+	except ValueError:
+		motivos.append(_("hora-aula só em horas cheias"))
+	return motivos
+
+
+def _ofertar_prestadores(doc, p: c.Parametros) -> None:
+	ja = _ja_ofertados(doc)
+	nomes = prestadores_da_vaga(doc)
 	enviados = 0
 	for nome in nomes:
 		if nome in ja:
 			continue
 		pr = frappe.get_doc(PRESTADOR, nome)
-		motivos = travas_prestador(pr, doc.data, p)
+		motivos = _travas_da_vaga(doc, pr, p)
 		if motivos:
 			doc.append(
 				"ofertas",
@@ -507,11 +591,11 @@ def _enviar_oferta(doc, nivel: str, cand: dict) -> None:
 	valores = _valores_do_turno(doc, linha.company)
 	if prestador:
 		pr = frappe.get_doc(PRESTADOR, prestador)
-		minutos = c.minutos_do_turno(periodos_da_vaga(doc))
+		valor, duracao = valor_da_oferta(doc, pr)
 		valores |= {
 			"primeiro_nome": com.primeiro_nome(pr.nome),
-			"duracao": c.duracao(minutos),
-			"valor": c.reais(c.valor_do_plantao(minutos, valor_hora(doc.company))),
+			"duracao": duracao,
+			"valor": c.reais(valor),
 		}
 		celular, employee, destinatario = pr.celular, None, "Prestador"
 	else:
@@ -621,9 +705,12 @@ def dados(token: str) -> dict:
 		"ganhou": linha.situacao == c.ACEITOU,
 	}
 	if linha.prestador:
-		minutos = c.minutos_do_turno(periodos_da_vaga(doc))
-		saida["valor"] = c.reais(c.valor_do_plantao(minutos, valor_hora(doc.company)))
-		saida["duracao"] = c.duracao(minutos)
+		try:
+			valor, duracao = valor_da_oferta(doc, frappe.get_doc(PRESTADOR, linha.prestador))
+		except ValueError:
+			valor, duracao = Decimal(0), ""
+		saida["valor"] = c.reais(valor)
+		saida["duracao"] = duracao
 	return saida
 
 
@@ -668,7 +755,7 @@ def responder(token: str, resposta: str) -> dict:
 
 def _travas_no_aceite(doc, linha) -> str | None:
 	if linha.prestador:
-		motivos = travas_prestador(frappe.get_doc(PRESTADOR, linha.prestador), doc.data, parametros())
+		motivos = _travas_da_vaga(doc, frappe.get_doc(PRESTADOR, linha.prestador), parametros())
 		return "; ".join(motivos) or None
 	from hrms_secullum_brasil.apuracao import cockpit_escala as ce
 
@@ -702,6 +789,20 @@ def _gravar_vencedor(doc, linha) -> None:
 	agora = now_datetime()
 	if linha.prestador:
 		periodos = periodos_da_vaga(doc)
+		pr = frappe.get_doc(PRESTADOR, linha.prestador)
+		previsto = talentos.valor_previsto(pr, doc.company, getdate(doc.data), periodos)
+		extra = (
+			{
+				"modalidade": previsto["modalidade"],
+				"unidade_pagamento": previsto["unidade"],
+				"quantidade": float(previsto["quantidade"]),
+				"valor_base": float(previsto["valor_base"]),
+				"valor": float(previsto["valor"]),
+				"minutos": c.minutos_do_turno(periodos),
+			}
+			if previsto
+			else {"modalidade": pr.get("modalidade"), "unidade_pagamento": "Hora realizada"}
+		)
 		plantao = frappe.get_doc(
 			{
 				"doctype": PLANTAO,
@@ -713,6 +814,7 @@ def _gravar_vencedor(doc, linha) -> None:
 				"vaga": doc.name,
 				"valor_hora": float(valor_hora(doc.company)),
 				"situacao": c.PREVISTO,
+				**extra,
 			}
 		).insert(ignore_permissions=True)
 		doc.plantao, doc.vencedor_prestador = plantao.name, linha.prestador

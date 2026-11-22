@@ -1,31 +1,34 @@
 ---
 id: talentos-plantoes
-titulo: Plantões do prestador e pagamento
+titulo: Plantões do Banco de Talentos, estrelas e pagamento
 publico: RH, Gestor
 tema: Banco de Talentos
-palavras_chave: plantao, plantoes, pagamento, nfse, nota fiscal, valor hora, limite
-manual: manual_rh.md
+palavras_chave: plantao, plantoes, pagamento, nfse, nota fiscal, valor hora, hora aula, diaria, limite, estrelas, convidar, sos
+manual: PRD-banco-talentos-v2.md
 telas: banco-talentos
 ---
 ## Objetivo
-Confirmar o horário realizado de cada plantão e passar ao financeiro o valor (horas × valor-hora) contra a NFS-e.
+Convidar quem está no Banco Ativo, confirmar cada plantão com as estrelas e passar ao financeiro o valor.
 
 ## Pré-requisitos
-- Valor-hora e limite de plantões no mês conferidos (padrão R$ 30/h e 6 plantões; 0 = sem limite).
+- Valor por cargo nas modalidades e o limite de plantões no mês (padrão 6; 0 = sem limite).
 
 ## Passo a passo
-### Conferir valores e limite
-- O que fazer: na seção **Cobertura de faltas**, ajuste o valor-hora (vale para todos) e o limite do mês.
-- Onde acessar: [[desk:Configuracao Apuracao|Configuração Apuração]]
+### Convidar (busca SOS)
+- O que fazer: na aba **Funil**, filtre por cargo, modalidade, disponibilidade e estrelas. No cartão do Banco
+  Ativo, clique em **Convidar para vaga…** e escolha a vaga aberta. A hora-aula só vale em horas cheias.
+- Onde acessar: [[painel:banco-talentos|Banco de Talentos]]
 
-### Confirmar o realizado
-- O que fazer: no dia do plantão, clique em **Confirmar realizado** e informe o horário (ou "Não compareceu").
+### Confirmar e dar as estrelas
+- O que fazer: na aba **Plantões**, clique em **Confirmar realizado** e dê de 1 a 5 estrelas. Hora-aula e diária
+  não batem ponto: vale o valor combinado (hora-aula cheia com domingo e feriado em dobro e noturno de 20%; diária
+  negociada, sem acréscimo).
 - Onde acessar: [[painel:banco-talentos|Banco de Talentos]]
 
 ### Registrar a nota e pagar
-- O que fazer: o RH registra o número da **NFS-e**; o financeiro paga pela conta do CNPJ do prestador.
+- O que fazer: o RH registra o número da **NFS-e**; o financeiro paga pelo relatório.
 - Onde acessar: [[painel:banco-talentos|Banco de Talentos]]
 
 ## Como testar
 - Ação: abra o relatório **Plantoes Eventuais a Pagar** do mês no Desk.
-- Resultado esperado: uma linha por prestador com horas, valor, CNPJ e a NFS-e (ou "pendente").
+- Resultado esperado: uma linha por plantão com a modalidade, o valor e a NFS-e (ou "pendente").

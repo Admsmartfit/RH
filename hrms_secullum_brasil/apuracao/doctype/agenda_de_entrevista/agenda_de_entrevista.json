@@ -1,0 +1,251 @@
+{
+ "actions": [],
+ "creation": "2026-11-20 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "prestador",
+  "prestador_nome",
+  "company",
+  "gerente",
+  "email_gerente",
+  "email_candidato",
+  "col1",
+  "situacao",
+  "inicio",
+  "duracao_min",
+  "link_meet",
+  "google_evento",
+  "lembrete_enviado",
+  "horarios_section",
+  "horarios",
+  "contraproposta",
+  "avaliacao_section",
+  "nota_aparencia",
+  "nota_comportamento",
+  "nota_tecnica",
+  "nota_regras",
+  "col2",
+  "checklist",
+  "media",
+  "justificativa",
+  "resultado",
+  "avaliado_por",
+  "avaliado_em"
+ ],
+ "fields": [
+  {
+   "fieldname": "prestador",
+   "fieldtype": "Link",
+   "label": "Candidato",
+   "options": "Prestador Eventual",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "prestador_nome",
+   "fieldtype": "Data",
+   "label": "Nome",
+   "fetch_from": "prestador.nome",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Unidade",
+   "options": "Company",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "gerente",
+   "fieldtype": "Link",
+   "label": "Gerente",
+   "options": "User",
+   "reqd": 1
+  },
+  {
+   "fieldname": "email_gerente",
+   "fieldtype": "Data",
+   "label": "E-mail Google do gerente",
+   "options": "Email"
+  },
+  {
+   "fieldname": "email_candidato",
+   "fieldtype": "Data",
+   "label": "E-mail do candidato",
+   "options": "Email"
+  },
+  {
+   "fieldname": "col1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "situacao",
+   "fieldtype": "Select",
+   "label": "Situação",
+   "options": "Aguardando candidato\nContraproposta\nMarcada\nRealizada\nNão compareceu\nCancelada",
+   "default": "Aguardando candidato",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "inicio",
+   "fieldtype": "Datetime",
+   "label": "Marcada para",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "duracao_min",
+   "fieldtype": "Int",
+   "label": "Duração (min)",
+   "default": "30"
+  },
+  {
+   "fieldname": "link_meet",
+   "fieldtype": "Data",
+   "label": "Link do Google Meet",
+   "read_only": 1
+  },
+  {
+   "fieldname": "google_evento",
+   "fieldtype": "Data",
+   "label": "Evento no Google",
+   "read_only": 1
+  },
+  {
+   "fieldname": "lembrete_enviado",
+   "fieldtype": "Check",
+   "label": "Lembrete enviado",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "horarios_section",
+   "fieldtype": "Section Break",
+   "label": "Horários"
+  },
+  {
+   "fieldname": "horarios",
+   "fieldtype": "Table",
+   "label": "Horários",
+   "options": "Horario de Entrevista"
+  },
+  {
+   "fieldname": "contraproposta",
+   "fieldtype": "Small Text",
+   "label": "Contraproposta do candidato",
+   "read_only": 1
+  },
+  {
+   "fieldname": "avaliacao_section",
+   "fieldtype": "Section Break",
+   "label": "Scorecard"
+  },
+  {
+   "fieldname": "nota_aparencia",
+   "fieldtype": "Int",
+   "label": "Aparência e apresentação (1-5)"
+  },
+  {
+   "fieldname": "nota_comportamento",
+   "fieldtype": "Int",
+   "label": "Comportamento e comunicação (1-5)"
+  },
+  {
+   "fieldname": "nota_tecnica",
+   "fieldtype": "Int",
+   "label": "Domínio técnico (1-5)"
+  },
+  {
+   "fieldname": "nota_regras",
+   "fieldtype": "Int",
+   "label": "Aderência às regras (1-5)"
+  },
+  {
+   "fieldname": "col2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "checklist",
+   "fieldtype": "Small Text",
+   "label": "Checklist conferido",
+   "read_only": 1
+  },
+  {
+   "fieldname": "media",
+   "fieldtype": "Float",
+   "label": "Média",
+   "read_only": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "justificativa",
+   "fieldtype": "Small Text",
+   "label": "Justificativa (média abaixo da mínima)"
+  },
+  {
+   "fieldname": "resultado",
+   "fieldtype": "Select",
+   "label": "Resultado",
+   "options": "\nAprovado\nReprovado",
+   "read_only": 1
+  },
+  {
+   "fieldname": "avaliado_por",
+   "fieldtype": "Link",
+   "label": "Avaliado por",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "avaliado_em",
+   "fieldtype": "Datetime",
+   "label": "Avaliado em",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-11-20 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Apuracao",
+ "name": "Agenda de Entrevista",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "RH Ponto",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Gestor Ponto",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "description": "Entrevista do Banco de Talentos: horários propostos, contraproposta, Google Meet e scorecard.",
+ "autoname": "ENT-.#####",
+ "track_changes": 1
+}

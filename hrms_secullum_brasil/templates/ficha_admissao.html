@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+	<meta charset="utf-8" />
+	<title>Ficha de admissão — {{ pr.nome }}</title>
+	<style>
+		body { font-family: Arial, sans-serif; font-size: 12px; color: #111; }
+		h1 { font-size: 18px; margin: 0 0 4px; }
+		h2 { font-size: 13px; margin: 16px 0 4px; border-bottom: 1px solid #999; }
+		table { width: 100%; border-collapse: collapse; }
+		td { padding: 3px 6px; vertical-align: top; border-bottom: 1px solid #ddd; }
+		td.r { width: 35%; color: #555; }
+		.caixa { border: 1px solid #999; padding: 8px; margin-top: 12px; }
+		.caixa li { margin: 4px 0; }
+	</style>
+</head>
+<body>
+	<h1>Ficha de admissão — {{ empresa }}</h1>
+	<p>Talento do Banco de Talentos aprovado para contratação CLT. Use esta ficha para o cadastro no Secullum; na
+	importação seguinte o programa liga o funcionário a este talento pelo CPF.</p>
+
+	<h2>Dados pessoais</h2>
+	<table>
+		<tr><td class="r">Nome</td><td>{{ pr.nome }}</td></tr>
+		<tr><td class="r">CPF</td><td>{{ cpf }}</td></tr>
+		<tr><td class="r">Celular</td><td>{{ pr.celular or "" }}</td></tr>
+		<tr><td class="r">E-mail</td><td>{{ pr.email or "" }}</td></tr>
+		<tr><td class="r">CEP / bairro</td><td>{{ pr.cep or "" }} {{ pr.bairro or "" }}</td></tr>
+	</table>
+
+	<h2>Cargo e contratação</h2>
+	<table>
+		<tr><td class="r">Cargo</td><td>{{ pr.designation or "" }}</td></tr>
+		<tr><td class="r">Modalidade</td><td>{{ pr.modalidade or "" }}</td></tr>
+		<tr><td class="r">Disponibilidade</td><td>{{ pr.turnos or "" }}{% if pr.plantao_total %} · Plantão Total{% endif %}</td></tr>
+		{% if pr.cref_numero %}<tr><td class="r">CREF</td><td>{{ pr.cref_numero }} (válido até {{ frappe.utils.formatdate(pr.cref_validade, "dd/MM/yyyy") if pr.cref_validade else "" }})</td></tr>{% endif %}
+		{% if modalidades_aula %}<tr><td class="r">Modalidades de aula</td><td>{{ modalidades_aula | join(", ") }}</td></tr>{% endif %}
+	</table>
+
+	<h2>Avaliação</h2>
+	<table>
+		<tr><td class="r">Nota da entrevista</td><td>{{ "%.2f"|format(pr.nota_entrevista) if pr.nota_entrevista else "—" }}</td></tr>
+		<tr><td class="r">Média dos plantões</td><td>{{ "%.2f"|format(pr.nota_plantoes) if pr.nota_plantoes else "—" }} ({{ pr.plantoes_avaliados or 0 }} avaliado(s))</td></tr>
+		<tr><td class="r">Entrevista aprovada por</td><td>{{ pr.aprovado_gerente_por or "" }} em {{ frappe.utils.format_datetime(pr.aprovado_gerente_em, "dd/MM/yyyy HH:mm") if pr.aprovado_gerente_em else "" }}</td></tr>
+		<tr><td class="r">Documentos aprovados por</td><td>{{ pr.aprovado_rh_por or "" }} em {{ frappe.utils.format_datetime(pr.aprovado_rh_em, "dd/MM/yyyy HH:mm") if pr.aprovado_rh_em else "" }}</td></tr>
+	</table>
+
+	<div class="caixa">
+		<strong>Para o RH (checklist)</strong>
+		<ul>
+			<li>☐ Cadastrar no Secullum com o CPF acima (a importação liga o funcionário ao talento).</li>
+			<li>☐ Conferir documentos de admissão e exame admissional.</li>
+			<li>☐ Definir o horário (perfil de jornada) e a data de admissão.</li>
+		</ul>
+	</div>
+	<p style="margin-top:16px;color:#555">Gerada em {{ frappe.utils.format_datetime(gerado_em, "dd/MM/yyyy HH:mm") }} por {{ gerado_por }}.</p>
+</body>
+</html>

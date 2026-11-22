@@ -293,6 +293,16 @@ class TestBancoTalentos(FrappeTestCase):
 		for nome in frappe.get_all("Termo de Credenciamento", filters={"vigente": 1}, pluck="name"):
 			frappe.db.set_value("Termo de Credenciamento", nome, "vigente", 0)
 		self.termo = termo_vigente()
+		from hrms_secullum_brasil.patches import talentos_v2
+
+		talentos_v2.execute()
+		self.cargo = frappe.get_doc(
+			{
+				"doctype": "Designation",
+				"designation_name": f"Instrutor BT {hash_curto()}",
+				"talentos_pede_cref": 1,
+			}
+		).insert()
 
 	def dados(self, **kw):
 		foto = "data:image/png;base64,iVBORw0KGgo="
@@ -300,13 +310,14 @@ class TestBancoTalentos(FrappeTestCase):
 			"nome": "Carla Personal",
 			"cpf": gerar_cpf(),
 			"celular": "(27) 98877-6655",
+			"cep": "29100-000",
+			"cargo": self.cargo.name,
 			"cref_numero": "012345-G/ES",
 			"cref_validade": "2027-06-30",
-			"cnpj": CNPJ,
-			"razao_social": "Carla ME",
-			"pix": CNPJ,
 			"foto_cref": foto,
 			"comprovante_endereco": foto,
+			"modalidades_aula": ["Spinning"],
+			"turnos": ["Manhã"],
 			"aceite": True,
 			**kw,
 		}
@@ -330,7 +341,11 @@ class TestBancoTalentos(FrappeTestCase):
 			aceite.ip = "1.2.3.4"
 			aceite.save()
 		frappe.set_user("Administrator")
-		self.assertEqual(bt.aprovar(pr.name)["situacao"], c.APROVADO)
+		# Banco de Talentos v2: as duas aprovações (gerente na entrevista, RH nos documentos)
+		pr.db_set({"triagem_liberada": 1, "aprovado_gerente_em": frappe.utils.now_datetime()})
+		bt.definir_modalidade(pr.name, "PJ Microempresa (ME)")
+		pr.db_set({"cnpj": CNPJ, "razao_social": "Carla ME", "pix": CNPJ})
+		self.assertEqual(bt.aprovar_rh(pr.name)["situacao"], c.APROVADO)
 		lista = {x["name"]: x for x in bt.lista(EMPRESA)}
 		self.assertEqual(lista[pr.name]["travas"], [])
 		self.assertNotIn("pix", lista[pr.name])

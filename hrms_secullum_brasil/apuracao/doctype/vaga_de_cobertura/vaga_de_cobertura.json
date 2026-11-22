@@ -27,7 +27,8 @@
   "publicacao",
   "aviso_horario",
   "ofertas_section",
-  "ofertas"
+  "ofertas",
+  "modalidades"
  ],
  "fields": [
   {
@@ -192,10 +193,16 @@
    "label": "Ofertas",
    "options": "Oferta de Cobertura",
    "read_only": 1
+  },
+  {
+   "fieldname": "modalidades",
+   "fieldtype": "Small Text",
+   "label": "Modalidades aceitas no Banco de Talentos",
+   "description": "Vazio = todas as não-CLT. Uma por linha."
   }
  ],
  "links": [],
- "modified": "2026-11-11 10:00:00.000000",
+ "modified": "2026-11-20 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Apuracao",
  "name": "Vaga de Cobertura",

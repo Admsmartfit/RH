@@ -1,5 +1,5 @@
 """Plantões eventuais a pagar (docs/PRD-substituicoes.md, 6.4): por unidade e prestador, os plantões realizados no
-período, com CNPJ, conta, horas, valor e a NFS-e informada. O pagamento é do financeiro, fora do programa."""
+período, com a modalidade, CNPJ, conta, horas, valor e a NFS-e informada. O pagamento é do financeiro, fora do programa."""
 
 import frappe
 from frappe import _
@@ -22,6 +22,7 @@ def colunas() -> list[dict]:
 			"width": 110,
 		},
 		{"fieldname": "nome", "label": _("Nome"), "fieldtype": "Data", "width": 170},
+		{"fieldname": "modalidade", "label": _("Modalidade"), "fieldtype": "Data", "width": 140},
 		{"fieldname": "razao_social", "label": _("Razão social"), "fieldtype": "Data", "width": 170},
 		{"fieldname": "cnpj", "label": _("CNPJ"), "fieldtype": "Data", "width": 130},
 		{"fieldname": "conta", "label": _("Conta / PIX"), "fieldtype": "Data", "width": 170},
@@ -39,14 +40,24 @@ def execute(filters=None):
 		condicoes["company"] = filters.company
 	if filters.so_sem_nfse:
 		condicoes["nfse_recebida"] = 0
+	# docs/PRD-banco-talentos-v2.md: modalidade restrita (Informal) só para o administrador
+	from hrms_secullum_brasil.apuracao import talentos
+
+	restritas = (
+		set()
+		if talentos.e_administrador()
+		else set(frappe.get_all("Modalidade de Contratacao", filters={"restrita": 1}, pluck="name"))
+	)
 	linhas: dict[tuple, dict] = {}
 	for p in frappe.get_list(
 		"Plantao Eventual",
 		filters=condicoes,
-		fields=["company", "prestador", "minutos", "valor", "nfse_numero"],
+		fields=["company", "prestador", "modalidade", "minutos", "valor", "nfse_numero"],
 		order_by="company asc, prestador asc",
 	):
-		chave = (p.company, p.prestador)
+		if p.modalidade in restritas:
+			continue
+		chave = (p.company, p.prestador, p.modalidade)
 		if chave not in linhas:
 			pr = frappe.db.get_value(
 				"Prestador Eventual",
@@ -59,6 +70,7 @@ def execute(filters=None):
 				"company": p.company,
 				"prestador": p.prestador,
 				"nome": pr.nome,
+				"modalidade": p.modalidade or "",
 				"razao_social": pr.razao_social,
 				"cnpj": pr.cnpj,
 				"conta": conta,

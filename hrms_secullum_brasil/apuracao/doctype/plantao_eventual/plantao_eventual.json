@@ -22,7 +22,15 @@
   "nfse_section",
   "nfse_recebida",
   "nfse_numero",
-  "pago"
+  "pago",
+  "talentos_section",
+  "modalidade",
+  "unidade_pagamento",
+  "quantidade",
+  "valor_base",
+  "col_av",
+  "estrelas",
+  "comentario_gerente"
  ],
  "fields": [
   {
@@ -148,10 +156,55 @@
    "fieldtype": "Check",
    "label": "Pago pelo financeiro",
    "default": "0"
+  },
+  {
+   "fieldname": "talentos_section",
+   "fieldtype": "Section Break",
+   "label": "Modalidade e avaliação"
+  },
+  {
+   "fieldname": "modalidade",
+   "fieldtype": "Link",
+   "label": "Modalidade",
+   "options": "Modalidade de Contratacao",
+   "read_only": 1
+  },
+  {
+   "fieldname": "unidade_pagamento",
+   "fieldtype": "Select",
+   "label": "Recebe por",
+   "options": "\nHora-aula\nDiária\nHora realizada",
+   "read_only": 1
+  },
+  {
+   "fieldname": "quantidade",
+   "fieldtype": "Float",
+   "label": "Quantidade (aulas ou diárias)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "valor_base",
+   "fieldtype": "Currency",
+   "label": "Valor da hora-aula ou da diária",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_av",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "estrelas",
+   "fieldtype": "Int",
+   "label": "Estrelas do gerente (1-5)"
+  },
+  {
+   "fieldname": "comentario_gerente",
+   "fieldtype": "Small Text",
+   "label": "Comentário do gerente"
   }
  ],
  "links": [],
- "modified": "2026-11-11 10:00:00.000000",
+ "modified": "2026-11-20 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Apuracao",
  "name": "Plantao Eventual",

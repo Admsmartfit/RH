@@ -4,15 +4,32 @@
 			<div>
 				<h1 class="text-xl font-semibold">Banco de Talentos</h1>
 				<p class="text-sm text-texto-suave">
-					Prestadores eventuais (PJ) que cobrem faltas quando ninguém da equipe pode. Eles se cadastram pelo QR Code da
-					unidade; só recebem as ofertas depois de aprovados aqui.
+					Professores, recepção e limpeza sob demanda. Eles se cadastram pelo QR Code da unidade, passam pela triagem e
+					pela entrevista e só recebem ofertas depois das duas aprovações (gerente e RH).
 				</p>
 			</div>
 			<button type="button" class="botao" :disabled="!filtros.company" @click="abrirQr">QR Code da unidade</button>
 		</header>
 		<p v-if="!filtros.company" class="text-sm text-texto-suave">Escolha a empresa no filtro acima.</p>
 
-		<Bloco v-if="filtros.company" titulo="Prestadores" :recurso="lista">
+		<nav v-if="filtros.company" class="flex gap-1 border-b border-borda" role="tablist" aria-label="Banco de Talentos">
+			<button
+				v-for="a in ABAS"
+				:key="a.valor"
+				type="button"
+				role="tab"
+				:aria-selected="aba === a.valor"
+				class="-mb-px border-b-2 px-3 py-2 text-sm"
+				:class="aba === a.valor ? 'border-primario font-medium text-primario-texto' : 'border-transparent text-texto-suave'"
+				@click="aba = a.valor"
+			>
+				{{ a.rotulo }}
+			</button>
+		</nav>
+
+		<FunilTalentos v-if="filtros.company && aba === 'funil'" :company="filtros.company" />
+
+		<Bloco v-if="filtros.company && aba === 'limites'" titulo="Banco Ativo e limite do mês" :recurso="lista">
 			<template #acoes>
 				<div class="flex flex-wrap gap-1 text-xs" role="group" aria-label="Situação">
 					<button
@@ -63,8 +80,6 @@
 							<td class="px-2 py-2">
 								<div class="flex flex-wrap gap-1">
 									<button type="button" class="botao-p" @click="documentos(p)">Documentos</button>
-									<button v-if="p.situacao !== 'Aprovado' && p.situacao !== 'Aguardando código'" type="button" class="botao-p" @click="aprovar(p)">Aprovar</button>
-									<button v-if="p.situacao === 'Aguardando aprovação'" type="button" class="botao-p text-perigo-texto" @click="recusar(p, 0)">Recusar</button>
 									<button v-if="p.situacao === 'Aprovado'" type="button" class="botao-p text-perigo-texto" @click="recusar(p, 1)">Suspender</button>
 									<button v-if="rh && p.situacao === 'Aprovado' && p.limite && p.plantoes_mes >= p.limite" type="button" class="botao-p" @click="liberar(p)">Liberar limite</button>
 								</div>
@@ -75,10 +90,11 @@
 			</div>
 		</Bloco>
 
-		<Bloco v-if="filtros.company" :titulo="`Plantões de ${nomeDaCompetencia(filtros.competencia)}`" :recurso="plantoes">
+		<Bloco v-if="filtros.company && aba === 'plantoes'" :titulo="`Plantões de ${nomeDaCompetencia(filtros.competencia)}`" :recurso="plantoes">
 			<p class="text-sm text-texto-suave">
-				Confirme cada plantão no dia (horário realizado ou "não compareceu"). O valor é horas realizadas × valor-hora da
-				unidade; o financeiro paga contra a NFS-e do CNPJ do prestador (relatório "Plantoes Eventuais a Pagar").
+				Confirme cada plantão no dia e dê as estrelas (1 a 5). Hora-aula e diária não batem ponto: o valor é o combinado
+				na oferta (hora-aula cheia com domingo, feriado e noturno; diária negociada). Sem valor na modalidade, vale horas
+				realizadas × valor-hora da unidade. O financeiro paga pelo relatório "Plantoes Eventuais a Pagar".
 			</p>
 			<p v-if="plantoes.data && !plantoes.data.length" class="mt-2 text-sm text-texto-suave">Nenhum plantão no mês.</p>
 			<ul v-else-if="plantoes.data" class="mt-2 divide-y divide-borda rounded-md border border-borda text-sm">
@@ -86,7 +102,9 @@
 					<span>
 						<strong>{{ dataBR(p.data) }}</strong> · {{ p.prestador_nome }} · {{ p.inicio }} às {{ p.fim }}
 						<span class="block text-xs text-texto-suave">
-							{{ p.situacao }}<template v-if="p.situacao === 'Realizado'"> · {{ p.inicio_real }} às {{ p.fim_real }} · {{ moeda(p.valor) }}</template>
+							{{ p.situacao }}<template v-if="p.modalidade"> · {{ p.modalidade }}</template>
+							<template v-if="p.situacao === 'Realizado'"> · {{ p.inicio_real }} às {{ p.fim_real }} · {{ moeda(p.valor) }}</template>
+							<template v-if="p.estrelas"> · {{ "★".repeat(p.estrelas) }}</template>
 							<template v-if="p.nfse_numero"> · NFS-e {{ p.nfse_numero }}</template>
 						</span>
 					</span>
@@ -128,6 +146,7 @@ import { computed, inject, nextTick, ref, watch } from "vue";
 import { call, createResource } from "frappe-ui";
 import Bloco from "@/components/Bloco.vue";
 import DialogoTexto from "@/components/DialogoTexto.vue";
+import FunilTalentos from "@/components/talentos/FunilTalentos.vue";
 import { useFiltros } from "@/composables/useFiltros";
 import { mensagem } from "@/utils/erros";
 import { moeda } from "@/utils/escalas";
@@ -135,14 +154,21 @@ import { dataBR, nomeDaCompetencia } from "@/utils/tempo";
 
 const API = "hrms_secullum_brasil.apuracao.banco_talentos";
 const SITUACOES = [
-	{ valor: "Aguardando aprovação", rotulo: "Para aprovar" },
-	{ valor: "Aprovado", rotulo: "Aprovados" },
+	{ valor: "Aprovado", rotulo: "Banco Ativo" },
+	{ valor: "Suspenso", rotulo: "Suspensos" },
 	{ valor: "", rotulo: "Todos" },
 ];
+// docs/PRD-banco-talentos-v2.md: o funil entra neste painel (decisão do RH)
+const ABAS = [
+	{ valor: "funil", rotulo: "Funil" },
+	{ valor: "plantoes", rotulo: "Plantões" },
+	{ valor: "limites", rotulo: "Limite do mês" },
+];
+const aba = ref("funil");
 const sessao = inject("sessao", null);
 const rh = computed(() => Boolean(sessao?.data?.rh));
 const { filtros } = useFiltros();
-const situacao = ref("Aguardando aprovação");
+const situacao = ref("Aprovado");
 const aviso = ref("");
 const dialogo = ref(null);
 const qr = ref(null);
@@ -195,7 +221,6 @@ async function documentos(p) {
 		aviso.value = mensagem(e);
 	}
 }
-const aprovar = (p) => acao("aprovar", { prestador: p.name }, `${p.nome} aprovado: passa a receber as ofertas.`);
 function recusar(p, suspender) {
 	dialogo.value = {
 		titulo: suspender ? `Suspender ${p.nome}` : `Recusar ${p.nome}`,
@@ -212,17 +237,31 @@ function liberar(p) {
 		enviar: ({ texto }) => call(`${API}.liberar_mes`, { prestador: p.name, motivo: texto }),
 	};
 }
+function lerEstrelas() {
+	const texto = window.prompt("Estrelas para o plantão (1 a 5; vazio = sem nota):", "5");
+	if (texto === null) return undefined;
+	const n = Number(texto.trim());
+	return texto.trim() && n >= 1 && n <= 5 ? n : null;
+}
 function confirmarPlantao(p) {
+	// hora-aula e diária: sem ponto, só "compareceu" e as estrelas
+	if (["Hora-aula", "Diária"].includes(p.unidade_pagamento)) {
+		const estrelas = lerEstrelas();
+		if (estrelas === undefined) return;
+		acao("confirmar_plantao", { plantao: p.name, compareceu: 1, estrelas }, "Plantão confirmado.");
+		return;
+	}
 	dialogo.value = {
 		titulo: `Plantão de ${p.prestador_nome} — ${dataBR(p.data)}`,
-		descricao: "Horário realmente trabalhado (o valor sai das horas realizadas).",
+		descricao: "Horário realmente trabalhado (o valor sai das horas realizadas). As estrelas são pedidas em seguida.",
 		rotuloTexto: "Horário realizado (ex.: 08:00-12:00)",
 		textoInicial: `${p.inicio_real || p.inicio}-${p.fim_real || p.fim}`,
 		linhas: 1,
 		rotuloConfirmar: "Confirmar",
 		enviar: ({ texto }) => {
 			const [inicio, fim] = texto.split(/\s*(?:-|às|a)\s*/);
-			return call(`${API}.confirmar_plantao`, { plantao: p.name, compareceu: 1, inicio_real: inicio, fim_real: fim });
+			const estrelas = lerEstrelas();
+			return call(`${API}.confirmar_plantao`, { plantao: p.name, compareceu: 1, inicio_real: inicio, fim_real: fim, estrelas: estrelas || undefined });
 		},
 	};
 }
@@ -272,7 +311,7 @@ function imprimir() {
 	const h1 = doc.createElement("h1");
 	h1.textContent = `Banco de Talentos — ${qr.value.empresa}`;
 	const p = doc.createElement("p");
-	p.textContent = "Personal trainer: cadastre-se para cobrir turnos avulsos. Aponte a câmera do celular:";
+	p.textContent = "Professor, recepção ou limpeza: cadastre-se para trabalhar sob demanda. Aponte a câmera do celular:";
 	corpo.append(h1, p);
 	if (qr.value.qr) {
 		const img = doc.createElement("img");

@@ -2902,3 +2902,69 @@ Registro de andamento por etapa (PRD, Seção 11). Atualizar ao final de cada et
   - ligar as automações na operação, uma por vez;
   - cada pessoa escolher o canal do resumo;
   - rodar o e2e (`foco.spec` ajustado ao menu novo).
+
+## Banco de Talentos v2 — BT-E1, regra pura (20/11/2026; docs/PRD-banco-talentos-v2.md)
+
+- **PRD v3** aprovado pelo RH em 20/11/2026:
+  - mantidas a Informal (só administrador) e a CLT Intermitente;
+  - valores fixos por cargo, sem vigência;
+  - hora-aula cheia sem ponto, com acréscimos da CLT editáveis por cargo: noturno 20% das 22h às 5h, domingo e
+    feriado em dobro;
+  - diária negociada, sem acréscimo;
+  - Google Meet pela conta Google da empresa;
+  - triagem só com o contrato até o serviço existir.
+- `engine/talentos.py` com 16 testes (99% de cobertura):
+  - funil pelos fatos (dupla aprovação, suspenso) e triagem ("Não consultado" nunca reprova);
+  - 90 dias do recusado;
+  - erros por passo do wizard e do "completar cadastro";
+  - disponibilidade x horário da vaga;
+  - estrelas, média e nota mínima 3,5 com justificativa;
+  - modalidade bloqueada por cargo e restrita;
+  - valor do plantão (hora-aula por minuto com acréscimos; feriado e domingo não somam entre si);
+  - textos neutros.
+- Pytest completo: 1555 passaram, cobertura 97,8%. Ruff OK.
+- Próximas: BT-E2 a BT-E8. Precisam do ambiente Docker, que está parado desde 18/11.
+
+## Banco de Talentos v2 — BT-E2 a BT-E8 (22/11/2026; docs/PRD-banco-talentos-v2.md)
+
+- **Cadastro:**
+  - wizard de 3 passos no `/ponto/talentos` (CREF e modalidades de aula só para cargo com
+    `talentos_pede_cref`; turnos e Plantão Total);
+  - CNPJ e conta saem do cadastro inicial e vão para `/ponto/talentos-completar` (só PJ; CTPS em PDF quando o cargo
+    pede);
+  - recusado só volta depois de 90 dias.
+- **Funil** (aba Funil no painel Banco de Talentos): Triagem → Entrevista → Validação → Banco Ativo, pelos fatos
+  (`sincronizar_etapa`). Gaveta do candidato com tela dividida.
+- **Triagem:** manual pelo RH (`liberar_triagem`); automática só com o contrato e o mock
+  (`integrations/triagem/`, `apuracao/triagem.py`, desligada) e revalidação diária do Banco Ativo vencido.
+- **Entrevista** (`apuracao/entrevistas.py`, `/ponto/entrevista`):
+  - 2 a 6 horários, escolha ou contraproposta;
+  - evento com Google Meet na agenda Google da empresa (Configuracao Banco de Talentos);
+  - lembrete 2 h antes e "não compareceu";
+  - scorecard (checklist + 4 critérios) com nota mínima 3,5 ou justificativa.
+- **Dupla aprovação:**
+  - gerente (`entrevistas.avaliar`) + RH (`definir_modalidade`, `aprovar_rh`);
+  - a aprovação simples (`aprovar`) saiu.
+- **Modalidades** (`Modalidade de Contratacao`, patch `talentos_v2`):
+  - CLT Horista, CLT Mensalista 5x2, CLT Intermitente, PJ ME, MEI (bloqueado para professor) e Informal (restrita ao
+    administrador, inclusive no relatório);
+  - valor por cargo: hora-aula (+ domingo, feriado e noturno) ou diária.
+- **Cobertura:**
+  - a cascata e o novo "Convidar" filtram por cargo e modalidade (CLT fora);
+  - hora-aula só em horas cheias;
+  - valor fixado no aceite (sem ponto);
+  - estrelas no plantão (média no talento);
+  - relatório a pagar com a modalidade.
+- **CLT:** ficha de admissão em PDF para cadastrar no Secullum; o hook `Employee.after_insert` liga o funcionário ao
+  talento pelo CPF (campo `funcionario`).
+- **Testes:**
+  - pytest 1573 (cobertura 97,8%) e ruff OK;
+  - Frappe `test_talentos_v2` (8), `test_cobertura` (14), `test_tarefas` (11), `test_nahel` (7),
+    `test_fechamento` (16) e `test_acesso` (4) OK;
+  - `yarn lint` e `yarn build` OK; migração de `ponto.localhost` e `testes.localhost` OK;
+  - e2e não rodado.
+- **Pendências do RH:**
+  - informar os valores por cargo em cada modalidade;
+  - marcar nos cargos "Pede CREF" e "Pede CTPS";
+  - ligar a agenda Google (Google Settings + Google Calendar) e escolhê-la na Configuração Banco de Talentos;
+  - escolher o serviço de triagem.

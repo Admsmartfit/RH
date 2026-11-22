@@ -1,0 +1,46 @@
+{
+ "actions": [],
+ "creation": "2026-11-20 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "inicio",
+  "proposto_por",
+  "situacao"
+ ],
+ "fields": [
+  {
+   "fieldname": "inicio",
+   "fieldtype": "Datetime",
+   "label": "Início",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "proposto_por",
+   "fieldtype": "Select",
+   "label": "Proposto por",
+   "options": "Gerente\nCandidato",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "situacao",
+   "fieldtype": "Select",
+   "label": "Situação",
+   "options": "Proposto\nEscolhido\nRecusado",
+   "default": "Proposto",
+   "in_list_view": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-11-20 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Apuracao",
+ "name": "Horario de Entrevista",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1
+}

@@ -1,0 +1,112 @@
+{
+ "actions": [],
+ "creation": "2026-11-20 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "nome",
+  "clt",
+  "exige_cnpj",
+  "restrita",
+  "bloqueada_cref",
+  "ativa",
+  "valores_section",
+  "valores"
+ ],
+ "fields": [
+  {
+   "fieldname": "nome",
+   "fieldtype": "Data",
+   "label": "Modalidade",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "clt",
+   "fieldtype": "Check",
+   "label": "É CLT (paga pela apuração do ponto)",
+   "default": "0",
+   "in_list_view": 1,
+   "description": "CLT não entra nos plantões do Banco de Talentos: vira funcionário (ficha de admissão)."
+  },
+  {
+   "fieldname": "exige_cnpj",
+   "fieldtype": "Check",
+   "label": "Pede CNPJ e conta do CNPJ",
+   "default": "0",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "restrita",
+   "fieldtype": "Check",
+   "label": "Restrita (só o administrador vê e escolhe)",
+   "default": "0",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "bloqueada_cref",
+   "fieldtype": "Check",
+   "label": "Bloqueada para cargos que pedem CREF (professor)",
+   "default": "0"
+  },
+  {
+   "fieldname": "ativa",
+   "fieldtype": "Check",
+   "label": "Ativa",
+   "default": "1"
+  },
+  {
+   "fieldname": "valores_section",
+   "fieldtype": "Section Break",
+   "label": "Valor pago por cargo"
+  },
+  {
+   "fieldname": "valores",
+   "fieldtype": "Table",
+   "label": "Valores",
+   "options": "Valor da Modalidade",
+   "description": "Professor: hora-aula cheia com os acréscimos. Recepção e Limpeza: a diária negociada, sem acréscimo."
+  }
+ ],
+ "links": [],
+ "modified": "2026-11-20 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Apuracao",
+ "name": "Modalidade de Contratacao",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "RH Ponto",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Gestor Ponto",
+   "read": 1,
+   "report": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "description": "Modalidade de contratação do Banco de Talentos e o valor pago por cargo (fixo, sem vigência; editável).",
+ "autoname": "field:nome",
+ "naming_rule": "By fieldname",
+ "track_changes": 1
+}

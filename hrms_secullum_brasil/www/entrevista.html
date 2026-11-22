@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="robots" content="noindex" />
+	<title>Entrevista</title>
+	<style>
+		:root { --fundo: #f8fafc; --texto: #0f172a; --suave: #475569; --borda: #94a3b8; --primario: #1d4ed8; --perigo: #b91c1c; --ok: #15803d; --campo: #ffffff; }
+		@media (prefers-color-scheme: dark) { :root { --fundo: #0f172a; --texto: #f1f5f9; --suave: #b6c2d3; --borda: #64748b; --primario: #93c5fd; --perigo: #fca5a5; --ok: #86efac; --campo: #1e293b; } }
+		* { box-sizing: border-box; }
+		body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: var(--fundo); color: var(--texto); }
+		main { max-width: 30rem; margin: 0 auto; padding: 1rem; }
+		h1 { font-size: 1.25rem; }
+		.opcao { display: block; width: 100%; min-height: 48px; margin-top: 0.5rem; padding: 0.5rem 1rem; text-align: left; border-radius: 0.375rem; border: 1px solid var(--primario); background: transparent; color: var(--primario); font: inherit; font-weight: 600; cursor: pointer; }
+		textarea { width: 100%; min-height: 4rem; margin-top: 0.25rem; padding: 0.5rem; border-radius: 0.375rem; border: 1px solid var(--borda); background: var(--campo); color: inherit; font: inherit; }
+		button.principal { min-height: 48px; width: 100%; margin-top: 0.75rem; padding: 0.5rem 1rem; border-radius: 0.375rem; border: 1px solid var(--primario); background: var(--primario); color: var(--fundo); font: inherit; font-weight: 600; cursor: pointer; }
+		a.meet { display: inline-block; margin-top: 0.5rem; font-weight: 700; color: var(--primario); }
+		.suave { color: var(--suave); } .erro { color: var(--perigo); } .ok { color: var(--ok); font-weight: 600; }
+	</style>
+</head>
+<body>
+{{ faixa_teste or "" }}
+	<main>
+		<h1>Entrevista por vídeo</h1>
+		<p id="cabecalho" class="suave">Carregando…</p>
+		<section id="opcoes" hidden aria-label="Horários propostos"></section>
+		<form id="outro" hidden>
+			<label for="texto"><strong>Nenhum horário serve?</strong> Diga quando você pode:</label>
+			<textarea id="texto" maxlength="300" placeholder="Ex.: terça ou quarta depois das 14h"></textarea>
+			<button type="submit" class="principal">Sugerir outro horário</button>
+		</form>
+		<section id="marcada" hidden></section>
+		<p id="status" role="status" aria-live="polite"></p>
+	</main>
+	<script>
+		const API = "/api/method/hrms_secullum_brasil.apuracao.entrevistas";
+		const t = new URLSearchParams(location.search).get("t") || "";
+		const CSRF = "{{ csrf_token or '' }}";
+		const $ = (id) => document.getElementById(id);
+		const dias = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+		function quando(iso) {
+			const d = new Date(iso.replace(" ", "T"));
+			return `${dias[d.getDay()]}, ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} às ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+		}
+		function status(texto, classe) {
+			$("status").className = classe || "";
+			$("status").textContent = texto;
+		}
+		async function post(metodo, corpo) {
+			const r = await fetch(`${API}.${metodo}`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": CSRF },
+				body: JSON.stringify(corpo),
+			});
+			const json = await r.json().catch(() => ({}));
+			if (!r.ok) throw new Error("Não foi possível enviar. A entrevista pode ter mudado: abra o link de novo.");
+			return json.message;
+		}
+		function mostrarMarcada(inicio, link) {
+			$("opcoes").hidden = true;
+			$("outro").hidden = true;
+			const sec = $("marcada");
+			sec.hidden = false;
+			sec.replaceChildren(Object.assign(document.createElement("p"), { className: "ok", textContent: `Entrevista marcada: ${quando(inicio)}.` }));
+			if (link) {
+				sec.append(Object.assign(document.createElement("a"), { className: "meet", href: link, target: "_blank", rel: "noopener", textContent: "Entrar no Google Meet" }));
+				sec.append(Object.assign(document.createElement("p"), { className: "suave", textContent: "Você também recebe o convite por e-mail e um lembrete pelo WhatsApp 2 horas antes." }));
+			} else {
+				sec.append(Object.assign(document.createElement("p"), { className: "suave", textContent: "O link da chamada chega pelo WhatsApp." }));
+			}
+		}
+		async function carregar() {
+			const r = await fetch(`${API}.dados?t=${encodeURIComponent(t)}`);
+			const corpo = await r.json().catch(() => ({}));
+			if (!r.ok) {
+				$("cabecalho").className = "erro";
+				$("cabecalho").textContent = "Link inválido. Fale com a unidade.";
+				return;
+			}
+			const d = corpo.message;
+			$("cabecalho").textContent = `${d.nome}, a ${d.empresa} quer conversar com você por vídeo (cerca de 30 minutos).`;
+			if (d.situacao === "Marcada") return mostrarMarcada(d.inicio, d.link_meet);
+			if (d.situacao === "Contraproposta") return status(`Recebemos a sua sugestão ("${d.contraproposta}"). O gerente vai responder pelo WhatsApp.`, "suave");
+			if (!d.aberta) return status("Esta entrevista já foi encerrada. Obrigado!", "suave");
+			$("opcoes").replaceChildren(
+				Object.assign(document.createElement("p"), { textContent: "Escolha o melhor horário:" }),
+				...d.opcoes.map((iso) => {
+					const b = Object.assign(document.createElement("button"), { type: "button", className: "opcao", textContent: quando(iso) });
+					b.addEventListener("click", async () => {
+						b.disabled = true;
+						try {
+							const r2 = await post("escolher", { t, inicio: iso });
+							mostrarMarcada(r2.inicio, r2.link_meet);
+							status("");
+						} catch (e) {
+							status(e.message, "erro");
+							b.disabled = false;
+						}
+					});
+					return b;
+				})
+			);
+			$("opcoes").hidden = !d.opcoes.length;
+			$("outro").hidden = false;
+		}
+		$("outro").addEventListener("submit", async (ev) => {
+			ev.preventDefault();
+			const texto = $("texto").value.trim();
+			if (!texto) return status("Escreva quando você pode.", "erro");
+			try {
+				await post("contrapropor", { t, texto });
+				$("opcoes").hidden = true;
+				$("outro").hidden = true;
+				status("Obrigado! O gerente vai responder pelo WhatsApp.", "ok");
+			} catch (e) {
+				status(e.message, "erro");
+			}
+		});
+		carregar();
+	</script>
+</body>
+</html>

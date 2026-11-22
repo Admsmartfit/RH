@@ -310,6 +310,31 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
 - Ofertas e confirmações saem na hora (`ignorar_horario`), só no horário da configuração (5h-22h). Nada lê resposta
   do WhatsApp; o aviso de falta sem batida nunca abre a vaga.
 
+## Banco de Talentos v2 — docs/PRD-banco-talentos-v2.md
+
+- Regra pura em `engine/talentos.py`:
+  - funil pelos fatos (`etapa_devida`: Triagem → Entrevista → Validação → Banco Ativo; suspenso, recusado);
+  - erros por passo do wizard e do "completar cadastro";
+  - estrelas e nota mínima;
+  - recandidatura em 90 dias;
+  - modalidade bloqueada/restrita;
+  - valor do plantão: hora-aula cheia com domingo/feriado (vale o maior) + noturno, ou diária sem acréscimo.
+- Frappe:
+  - leituras comuns em `apuracao/talentos.py` (configuração, o que o cargo pede, modalidades, `valor_previsto`);
+  - funil, dupla aprovação, completar cadastro e ficha em `apuracao/banco_talentos.py`;
+  - entrevista e Meet em `apuracao/entrevistas.py`;
+  - triagem em `apuracao/triagem.py`, com o cliente puro em `integrations/triagem/` (só o contrato; mock).
+- **Banco Ativo = situação Aprovado.** Só chega lá pelas duas aprovações (`aprovado_gerente_em` + `aprovado_rh_em`)
+  e por `sincronizar_etapa`; nunca grave `etapa`/`situacao` à mão. A cascata e o "Convidar" usam
+  `cobertura.prestadores_da_vaga` (cargo, modalidade não-CLT) e `_travas_da_vaga` (+ hora-aula em horas cheias).
+- **Modalidades:**
+  - CLT não pega plantão (vira funcionário pela ficha de admissão; o Secullum cria o Employee e o hook `after_insert`
+    liga pelo CPF);
+  - a restrita (Informal) só aparece para o System Manager (cadastro, funil, relatório);
+  - MEI bloqueado para cargo com `talentos_pede_cref`.
+- Mensagens do funil ao candidato saem por `banco_talentos._mensagem` (`whatsapp.enviar`, manual, na hora); textos
+  neutros no engine.
+
 ## Ajuda Nahel — docs/PRD-ajuda-nahel.md
 
 - Guias passo a passo **sem IA**: um arquivo por guia em `nahel/guias/*.md` (cabeçalho + Objetivo, Pré-requisitos,

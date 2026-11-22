@@ -17,7 +17,8 @@ class PrestadorEventual(Document):
 		self.celular = somente_digitos(self.celular)
 		if not cpf_valido(self.cpf):
 			frappe.throw(_("CPF inválido."))
-		if not c.cnpj_valido(self.cnpj):
+		# Banco de Talentos v2: o CNPJ vem depois da entrevista (e só para PJ); se informado, tem de ser válido
+		if self.cnpj and not c.cnpj_valido(self.cnpj):
 			frappe.throw(_("CNPJ inválido."))
 		outro = frappe.db.get_value(
 			"Prestador Eventual", {"cpf": self.cpf, "company": self.company, "name": ["!=", self.name or ""]}

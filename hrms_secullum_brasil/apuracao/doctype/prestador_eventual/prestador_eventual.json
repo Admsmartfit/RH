@@ -36,7 +36,37 @@
   "controle_section",
   "codigo_hash",
   "codigo_expira",
-  "cref_avisado_em"
+  "cref_avisado_em",
+  "funil_section",
+  "etapa",
+  "designation",
+  "modalidade",
+  "modalidades_aula",
+  "turnos",
+  "plantao_total",
+  "col_funil",
+  "cep",
+  "bairro",
+  "recusado_em",
+  "funcionario",
+  "ctps_pdf",
+  "complemento_em",
+  "triagem_section",
+  "triagem_resultado",
+  "triagem_itens",
+  "triagem_em",
+  "triagem_liberada",
+  "triagem_motivo",
+  "aprovacoes_section",
+  "aprovado_gerente_por",
+  "aprovado_gerente_em",
+  "col_aprov",
+  "aprovado_rh_por",
+  "aprovado_rh_em",
+  "estrelas_section",
+  "nota_entrevista",
+  "nota_plantoes",
+  "plantoes_avaliados"
  ],
  "fields": [
   {
@@ -115,14 +145,12 @@
   {
    "fieldname": "cref_numero",
    "fieldtype": "Data",
-   "label": "Número do CREF",
-   "reqd": 1
+   "label": "Número do CREF"
   },
   {
    "fieldname": "cref_validade",
    "fieldtype": "Date",
    "label": "Validade do CREF",
-   "reqd": 1,
    "in_list_view": 1
   },
   {
@@ -145,14 +173,12 @@
   {
    "fieldname": "cnpj",
    "fieldtype": "Data",
-   "label": "CNPJ",
-   "reqd": 1
+   "label": "CNPJ"
   },
   {
    "fieldname": "razao_social",
    "fieldtype": "Data",
-   "label": "Razão social",
-   "reqd": 1
+   "label": "Razão social"
   },
   {
    "fieldname": "column_break_banco",
@@ -241,10 +267,192 @@
    "fieldtype": "Date",
    "label": "Aviso de CREF vencendo em",
    "read_only": 1
+  },
+  {
+   "fieldname": "funil_section",
+   "fieldtype": "Section Break",
+   "label": "Funil (Banco de Talentos v2)"
+  },
+  {
+   "fieldname": "etapa",
+   "fieldtype": "Select",
+   "label": "Etapa",
+   "options": "Triagem\nEntrevista\nValidação\nBanco Ativo\nRecusado\nSuspenso",
+   "default": "Triagem",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "designation",
+   "fieldtype": "Link",
+   "label": "Cargo pretendido",
+   "options": "Designation",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "modalidade",
+   "fieldtype": "Link",
+   "label": "Modalidade de contratação",
+   "options": "Modalidade de Contratacao",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "modalidades_aula",
+   "fieldtype": "Small Text",
+   "label": "Modalidades de aula"
+  },
+  {
+   "fieldname": "turnos",
+   "fieldtype": "Data",
+   "label": "Turnos disponíveis"
+  },
+  {
+   "fieldname": "plantao_total",
+   "fieldtype": "Check",
+   "label": "Plantão Total (qualquer dia e horário)",
+   "default": "0"
+  },
+  {
+   "fieldname": "col_funil",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cep",
+   "fieldtype": "Data",
+   "label": "CEP"
+  },
+  {
+   "fieldname": "bairro",
+   "fieldtype": "Data",
+   "label": "Bairro"
+  },
+  {
+   "fieldname": "recusado_em",
+   "fieldtype": "Date",
+   "label": "Recusado em",
+   "read_only": 1
+  },
+  {
+   "fieldname": "funcionario",
+   "fieldtype": "Link",
+   "ignore_user_permissions": 1,
+   "label": "Funcionário (depois da admissão)",
+   "options": "Employee",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ctps_pdf",
+   "fieldtype": "Attach",
+   "label": "CTPS Digital (PDF)",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "complemento_em",
+   "fieldtype": "Datetime",
+   "label": "Cadastro completado em",
+   "read_only": 1
+  },
+  {
+   "fieldname": "triagem_section",
+   "fieldtype": "Section Break",
+   "label": "Triagem"
+  },
+  {
+   "fieldname": "triagem_resultado",
+   "fieldtype": "Select",
+   "label": "Resultado da triagem",
+   "options": "\nOK\nAlerta\nGrave\nNão consultado",
+   "read_only": 1
+  },
+  {
+   "fieldname": "triagem_itens",
+   "fieldtype": "Small Text",
+   "label": "Itens da triagem (JSON)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "triagem_em",
+   "fieldtype": "Datetime",
+   "label": "Triagem em",
+   "read_only": 1
+  },
+  {
+   "fieldname": "triagem_liberada",
+   "fieldtype": "Check",
+   "label": "Triagem liberada",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "triagem_motivo",
+   "fieldtype": "Small Text",
+   "label": "Liberação manual (motivo)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "aprovacoes_section",
+   "fieldtype": "Section Break",
+   "label": "Dupla aprovação"
+  },
+  {
+   "fieldname": "aprovado_gerente_por",
+   "fieldtype": "Link",
+   "label": "Entrevista aprovada por (gerente)",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "aprovado_gerente_em",
+   "fieldtype": "Datetime",
+   "label": "Entrevista aprovada em",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_aprov",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "aprovado_rh_por",
+   "fieldtype": "Link",
+   "label": "Documentos aprovados por (RH)",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "aprovado_rh_em",
+   "fieldtype": "Datetime",
+   "label": "Documentos aprovados em",
+   "read_only": 1
+  },
+  {
+   "fieldname": "estrelas_section",
+   "fieldtype": "Section Break",
+   "label": "Estrelas"
+  },
+  {
+   "fieldname": "nota_entrevista",
+   "fieldtype": "Float",
+   "label": "Nota da entrevista",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "nota_plantoes",
+   "fieldtype": "Float",
+   "label": "Média dos plantões",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "plantoes_avaliados",
+   "fieldtype": "Int",
+   "label": "Plantões avaliados",
+   "read_only": 1
   }
  ],
  "links": [],
- "modified": "2026-11-11 10:00:00.000000",
+ "modified": "2026-11-20 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Apuracao",
  "name": "Prestador Eventual",

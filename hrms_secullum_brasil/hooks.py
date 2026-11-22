@@ -156,6 +156,9 @@ website_route_rules = [
 	# docs/PRD-substituicoes.md: oferta de cobertura e cadastro do Banco de Talentos (QR Code da unidade)
 	{"from_route": "/ponto/cobertura", "to_route": "cobertura"},
 	{"from_route": "/ponto/talentos", "to_route": "talentos"},
+	# docs/PRD-banco-talentos-v2.md: entrevista (horários e Meet) e "Complete seu cadastro"
+	{"from_route": "/ponto/entrevista", "to_route": "entrevista"},
+	{"from_route": "/ponto/talentos-completar", "to_route": "talentos_completar"},
 	# docs/PRD-quadro-tarefas.md (2.1): a tarefa do colaborador da equipe, pelo link do WhatsApp
 	{"from_route": "/ponto/minha-tarefa", "to_route": "minha_tarefa"},
 	{"from_route": "/ponto/<path:app_path>", "to_route": "ponto"},
@@ -164,6 +167,8 @@ website_route_rules = [
 doc_events = {
 	"Employee": {
 		"onload": "hrms_secullum_brasil.configuracao_ponto.employee.onload",
+		# docs/PRD-banco-talentos-v2.md (RF-08): funcionário admitido liga ao talento pelo CPF
+		"after_insert": "hrms_secullum_brasil.apuracao.banco_talentos.ligar_funcionario",
 		"validate": [
 			"hrms_secullum_brasil.configuracao_ponto.employee.validate",
 			# docs/PRD-cargo.md: quem entra no cargo recebe o tipo de remuneração dele
@@ -240,6 +245,8 @@ scheduler_events = {
 			"hrms_secullum_brasil.ingestion.sincronizacao.processar_fila",
 			# docs/PRD-substituicoes.md (CS-E6): escalado sem batida → aviso ao gestor (nunca abre a vaga)
 			"hrms_secullum_brasil.apuracao.cobertura.avisar_sem_batida",
+			# docs/PRD-banco-talentos-v2.md (RF-03): lembrete da entrevista 2 h antes
+			"hrms_secullum_brasil.apuracao.entrevistas.lembretes",
 		],
 		# falta e atestado dos horistas de ontem e anteontem (AT/FT com a carga do dia) e auditoria dos horários
 		"20 6 * * *": ["hrms_secullum_brasil.ingestion.envios_secullum.preparar_horistas"],
@@ -293,6 +300,8 @@ scheduler_events = {
 		# docs/PRD-planejador-5x2.md (PE-01): lembra o RH de ativar o regime de jornada preparado (EC 141/2026)
 		"hrms_secullum_brasil.configuracao_ponto.regime_jornada.lembrar",
 		"hrms_secullum_brasil.apuracao.tarefas.limpar_ocultacoes_vencidas",
+		# docs/PRD-banco-talentos-v2.md (RF-02): revalidação do Banco Ativo (só com a triagem ligada)
+		"hrms_secullum_brasil.apuracao.triagem.revalidar",
 	],
 }
 
