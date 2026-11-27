@@ -208,6 +208,7 @@ para fora do servidor.
 
 | Sintoma | O que fazer |
 |---|---|
+| 502 (nginx) com todos os containers "Up" | o frontend guardou o endereço antigo do backend: `cd /opt/ponto && sudo docker compose restart frontend` |
 | Actions vermelho | abra a execução, veja o passo com erro; a versão não chega ao servidor (nada muda) |
 | "A imagem v... não foi encontrada" | a montagem no GitHub ainda não terminou, ou o pacote está privado (seção 2) |
 | "Este computador não tem o atualizador" | é o computador de desenvolvimento: o botão só funciona no servidor |

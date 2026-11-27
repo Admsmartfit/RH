@@ -117,6 +117,7 @@ voltar() { # voltar <motivo> <restaurar_banco 0|1>
 		dc exec -T backend bench --site "$SITE" migrate >> "$LOG" 2>&1
 	fi
 	dc restart backend fila agendador websocket >> "$LOG" 2>&1
+	dc restart frontend >> "$LOG" 2>&1 # o nginx guarda o endereço do backend de quando ligou
 	if ping_ok; then
 		estado "Erro" "Voltou para $ATUAL" "A atualização para $NOVA falhou ($1). O sistema voltou para $ATUAL e está funcionando."
 	else
@@ -139,6 +140,7 @@ if ! dc exec -T backend bench --site "$SITE" migrate >> "$LOG" 2>&1; then
 fi
 dc exec -T backend bench --site "$SITE" clear-cache >> "$LOG" 2>&1
 dc restart backend fila agendador websocket >> "$LOG" 2>&1
+dc restart frontend >> "$LOG" 2>&1 # o nginx guarda o endereço do backend de quando ligou
 
 # ------------------------------------------------------------------ 5. conferir
 estado "Em andamento" "Conferindo se o sistema responde"
