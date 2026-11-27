@@ -1,0 +1,162 @@
+{
+ "actions": [],
+ "creation": "2026-11-27 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "vigencia_inicio",
+  "pct_inss",
+  "teto_inss",
+  "column_break_1",
+  "pct_iss",
+  "deducao_dependente",
+  "desconto_simplificado",
+  "section_faixas",
+  "faixas",
+  "section_reducao",
+  "reducao_isento_ate",
+  "reducao_ate",
+  "column_break_2",
+  "reducao_constante",
+  "reducao_fator",
+  "section_obs",
+  "observacao"
+ ],
+ "fields": [
+  {
+   "fieldname": "vigencia_inicio",
+   "fieldtype": "Date",
+   "label": "Vale a partir de",
+   "reqd": 1,
+   "in_list_view": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "pct_inss",
+   "fieldtype": "Float",
+   "label": "INSS do prestador (%)",
+   "default": "11",
+   "in_list_view": 1,
+   "description": "Plano simplificado (11%), até o teto."
+  },
+  {
+   "fieldname": "teto_inss",
+   "fieldtype": "Currency",
+   "label": "Teto do INSS (salário de contribuição)",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "pct_iss",
+   "fieldtype": "Float",
+   "label": "ISS padrão (%)",
+   "default": "5",
+   "in_list_view": 1,
+   "description": "Vale para todas as cidades; exceção em Aliquota ISS Municipio."
+  },
+  {
+   "fieldname": "deducao_dependente",
+   "fieldtype": "Currency",
+   "label": "IR: dedução por dependente"
+  },
+  {
+   "fieldname": "desconto_simplificado",
+   "fieldtype": "Currency",
+   "label": "IR: desconto simplificado mensal"
+  },
+  {
+   "fieldname": "section_faixas",
+   "fieldtype": "Section Break",
+   "label": "Tabela progressiva do IR (mensal)"
+  },
+  {
+   "fieldname": "faixas",
+   "fieldtype": "Table",
+   "label": "Faixas",
+   "options": "Faixa IRRF Autonomo",
+   "description": "Em ordem crescente; a última sem limite (vazio)."
+  },
+  {
+   "fieldname": "section_reducao",
+   "fieldtype": "Section Break",
+   "label": "Redução do IR (Lei 15.270/2025)",
+   "description": "Até o primeiro valor o imposto zera; até o segundo, a redução é constante − fator × rendimento."
+  },
+  {
+   "fieldname": "reducao_isento_ate",
+   "fieldtype": "Currency",
+   "label": "Zera o imposto até (rendimento)"
+  },
+  {
+   "fieldname": "reducao_ate",
+   "fieldtype": "Currency",
+   "label": "Reduz até (rendimento)"
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "reducao_constante",
+   "fieldtype": "Currency",
+   "label": "Constante da redução"
+  },
+  {
+   "fieldname": "reducao_fator",
+   "fieldtype": "Float",
+   "label": "Fator da redução",
+   "precision": "6"
+  },
+  {
+   "fieldname": "section_obs",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "observacao",
+   "fieldtype": "Small Text",
+   "label": "Observação (fonte dos números)"
+  }
+ ],
+ "links": [],
+ "modified": "2026-11-27 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Apuracao",
+ "name": "Tabela Fiscal Autonomo",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "RH Ponto",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Financeiro RPA",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "description": "Números do INSS, ISS e IR do RPA do autônomo, com vigência. A contabilidade passa os valores; só o administrador cadastra e altera. Sem tabela completa o RPA não sai da Prévia.",
+ "autoname": "format:TFA-{vigencia_inicio}",
+ "naming_rule": "Expression",
+ "track_changes": 1
+}

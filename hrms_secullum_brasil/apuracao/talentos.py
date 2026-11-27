@@ -60,9 +60,18 @@ def antecedentes(designation: str | None) -> bool:
 	return _campo_do_cargo(designation, "talentos_antecedentes")
 
 
+PAPEIS_RESTRITA = ("System Manager", "RH Ponto", "Financeiro RPA")
+
+
 def e_administrador(user: str | None = None) -> bool:
 	user = user or frappe.session.user
 	return user == "Administrator" or "System Manager" in frappe.get_roles(user)
+
+
+def ve_restrita(user: str | None = None) -> bool:
+	"""A modalidade restrita (Informal) aparece para o administrador, o RH e o financeiro (RH, 27/11/2026)."""
+	user = user or frappe.session.user
+	return user == "Administrator" or bool(set(PAPEIS_RESTRITA) & set(frappe.get_roles(user)))
 
 
 def modalidade(nome: str | None):
@@ -96,8 +105,9 @@ def valor_do_cargo(m, designation: str | None) -> tl.ValorDoCargo | None:
 
 
 def modalidades_para(designation: str | None, user: str | None = None) -> list[dict]:
-	"""As modalidades que o usuário pode escolher para o cargo, com o valor pago (restrita só para o administrador)."""
-	admin = e_administrador(user)
+	"""As modalidades que o usuário pode escolher para o cargo, com o valor pago (restrita: administrador, RH e
+	financeiro)."""
+	admin = ve_restrita(user)
 	saida = []
 	for nome in frappe.get_all(MODALIDADE, filters={"ativa": 1}, pluck="name", order_by="name"):
 		m = modalidade(nome)

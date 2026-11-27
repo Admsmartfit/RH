@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+	<meta charset="utf-8" />
+	<title>Dossiê do RPA nº {{ doc.numero }}</title>
+	<style>
+		body { font-family: Arial, sans-serif; font-size: 11px; color: #111; }
+		h1 { font-size: 16px; margin: 0 0 2px; }
+		h2 { font-size: 12px; margin: 14px 0 4px; border-bottom: 1px solid #999; }
+		table { width: 100%; border-collapse: collapse; }
+		td, th { padding: 3px 5px; vertical-align: top; border-bottom: 1px solid #ddd; text-align: left; }
+		th { background: #f1f1f1; }
+		.texto { white-space: pre-wrap; color: #333; }
+		.pequeno { font-size: 10px; color: #555; }
+	</style>
+</head>
+<body>
+	<h1>Dossiê de contratação — RPA nº {{ doc.numero }}</h1>
+	<p class="pequeno">{{ empresa.company_name or doc.company }} · {{ doc.prestador_nome }} (CPF {{ cpf }}) · competência {{ doc.competencia }}</p>
+
+	{% for item in itens %}
+	<h2>Plantão de {{ frappe.utils.formatdate(item.plantao.data, "dd/MM/yyyy") }} ({{ item.plantao.inicio }} às {{ item.plantao.fim }})</h2>
+	{% if item.vaga %}
+	<p>Vaga {{ item.vaga.name }} — {{ item.vaga.designation or "" }}, {{ item.vaga.horario or "" }}. Aberta em
+	{{ frappe.utils.format_datetime(item.vaga.aberta_em, "dd/MM/yyyy HH:mm") if item.vaga.aberta_em else "—" }}{% if item.vaga.observacao %} ({{ item.vaga.observacao }}){% endif %}.</p>
+	<table>
+		<tr><th>Oferta enviada</th><th>Resposta</th><th>Quando respondeu</th><th>IP</th><th>Aparelho</th></tr>
+		{% for o in item.ofertas %}
+		<tr>
+			<td>{{ frappe.utils.format_datetime(o.enviada_em, "dd/MM/yyyy HH:mm") if o.enviada_em else "—" }}</td>
+			<td>{{ o.situacao }}</td>
+			<td>{{ frappe.utils.format_datetime(o.respondido_em, "dd/MM/yyyy HH:mm") if o.respondido_em else "—" }}</td>
+			<td>{{ o.ip_aceite or "não registrado" }}</td>
+			<td>{{ (o.aparelho_aceite or "")[:80] }}</td>
+		</tr>
+		{% endfor %}
+	</table>
+	{% for m in item.mensagens %}
+	<p class="pequeno">WhatsApp: {{ m.situacao }}; enviada {{ frappe.utils.format_datetime(m.enviada_em, "dd/MM/yyyy HH:mm") if m.enviada_em else "—" }}{% if m.entregue_em %}, entregue {{ frappe.utils.format_datetime(m.entregue_em, "dd/MM/yyyy HH:mm") }}{% endif %}{% if m.lida_em %}, lida {{ frappe.utils.format_datetime(m.lida_em, "dd/MM/yyyy HH:mm") }}{% endif %}.</p>
+	<p class="texto">{{ m.texto or "" }}</p>
+	{% endfor %}
+	{% else %}
+	<p>Plantão sem vaga de cobertura ligada.</p>
+	{% endif %}
+	<p>Confirmado pelo gestor ({{ item.plantao.confirmado_por or "—" }}){% if item.plantao.estrelas %}, {{ item.plantao.estrelas }} estrela(s){% endif %}; valor {{ frappe.utils.fmt_money(item.plantao.valor, precision=2) }}.</p>
+	{% endfor %}
+
+	<p class="pequeno">O aceite do turno é o clique "Quero este turno" na página da oferta: o programa não lê respostas
+	escritas no WhatsApp. Ofertas anteriores a 27/11/2026 não têm o IP registrado. Gerado em
+	{{ frappe.utils.format_datetime(gerado_em, "dd/MM/yyyy HH:mm") }}.</p>
+</body>
+</html>

@@ -40,12 +40,12 @@ def execute(filters=None):
 		condicoes["company"] = filters.company
 	if filters.so_sem_nfse:
 		condicoes["nfse_recebida"] = 0
-	# docs/PRD-banco-talentos-v2.md: modalidade restrita (Informal) só para o administrador
+	# modalidade restrita (Informal): só administrador, RH e financeiro (RH, 27/11/2026)
 	from hrms_secullum_brasil.apuracao import talentos
 
 	restritas = (
 		set()
-		if talentos.e_administrador()
+		if talentos.ve_restrita()
 		else set(frappe.get_all("Modalidade de Contratacao", filters={"restrita": 1}, pluck="name"))
 	)
 	linhas: dict[tuple, dict] = {}

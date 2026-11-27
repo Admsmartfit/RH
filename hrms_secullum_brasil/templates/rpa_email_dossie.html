@@ -1,0 +1,18 @@
+<p>Pagamento de autônomo liberado — {{ empresa }}.</p>
+<table cellpadding="4" style="border-collapse:collapse">
+	<tr><td>RPA</td><td>nº {{ doc.numero }} ({{ doc.name }})</td></tr>
+	<tr><td>Prestador</td><td>{{ doc.prestador_nome }} (CPF {{ cpf }})</td></tr>
+	<tr><td>Competência (serviço)</td><td>{{ doc.competencia }}</td></tr>
+	<tr><td>Data do PIX</td><td>{{ frappe.utils.formatdate(doc.data_pagamento, "dd/MM/yyyy") }}</td></tr>
+	<tr><td>Bruto</td><td>R$ {{ frappe.utils.fmt_money(doc.bruto, precision=2) }}</td></tr>
+	<tr><td>INSS retido</td><td>R$ {{ frappe.utils.fmt_money(doc.inss, precision=2) }}</td></tr>
+	<tr><td>ISS retido ({{ doc.municipio_iss or "—" }})</td><td>R$ {{ frappe.utils.fmt_money(doc.iss, precision=2) }}</td></tr>
+	<tr><td>IRRF retido</td><td>R$ {{ frappe.utils.fmt_money(doc.irrf, precision=2) }}</td></tr>
+	{% if doc.ajuste_anterior %}<tr><td>Ajuste de RPA anterior</td><td>R$ {{ frappe.utils.fmt_money(doc.ajuste_anterior, precision=2) }}</td></tr>{% endif %}
+	<tr><td><strong>Valor pago (PIX)</strong></td><td><strong>R$ {{ frappe.utils.fmt_money(doc.valor_pago, precision=2) }}</strong></td></tr>
+	{% if doc.diferenca_proximo %}<tr><td>Diferença para o próximo RPA</td><td>R$ {{ frappe.utils.fmt_money(doc.diferenca_proximo, precision=2) }}</td></tr>{% endif %}
+	<tr><td>INSS da empresa (custo)</td><td>R$ {{ frappe.utils.fmt_money(doc.inss_empresa, precision=2) }}</td></tr>
+</table>
+{% if doc.aviso %}<p style="color:#b45309">{{ doc.aviso }}</p>{% endif %}
+<p>Anexos: o RPA e o dossiê do plantão (oferta pelo WhatsApp, aceite com hora e IP e a confirmação do gestor). Os dados
+bancários ficam só no programa.</p>

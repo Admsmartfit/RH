@@ -213,9 +213,9 @@ def modalidade_bloqueada(cargo: str | None, bloqueados: Iterable[str]) -> bool:
 	return bool(cargo) and cargo in set(bloqueados or ())
 
 
-def modalidade_visivel(restrita: bool, administrador: bool) -> bool:
-	"""Modalidade restrita (Informal) só para o administrador (decisão do RH, 20/11/2026)."""
-	return not restrita or administrador
+def modalidade_visivel(restrita: bool, ve_restrita: bool) -> bool:
+	"""Modalidade restrita (Informal): administrador, RH e financeiro (RH, 20/11/2026; 27/11/2026)."""
+	return not restrita or ve_restrita
 
 
 def _minutos(hhmmss: str) -> int:

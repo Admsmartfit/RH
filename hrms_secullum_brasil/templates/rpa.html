@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+	<meta charset="utf-8" />
+	<title>RPA nº {{ doc.numero }} — {{ doc.prestador_nome }}</title>
+	<style>
+		body { font-family: Arial, sans-serif; font-size: 12px; color: #111; }
+		h1 { font-size: 18px; margin: 0 0 2px; }
+		h2 { font-size: 13px; margin: 16px 0 4px; border-bottom: 1px solid #999; }
+		table { width: 100%; border-collapse: collapse; }
+		td, th { padding: 4px 6px; vertical-align: top; border-bottom: 1px solid #ddd; text-align: left; }
+		th { background: #f1f1f1; font-size: 11px; }
+		td.r { width: 35%; color: #555; }
+		td.v, th.v { text-align: right; white-space: nowrap; }
+		tr.total td { font-weight: bold; border-top: 2px solid #333; }
+		.pequeno { font-size: 10px; color: #555; }
+	</style>
+</head>
+<body>
+	<h1>Recibo de Pagamento a Autônomo (RPA) nº {{ doc.numero }}</h1>
+	<p class="pequeno">Competência (mês do serviço): {{ doc.competencia }} · Pagamento: {{ frappe.utils.formatdate(doc.data_pagamento, "dd/MM/yyyy") }}</p>
+
+	<h2>Contratante</h2>
+	<table>
+		<tr><td class="r">Empresa</td><td>{{ empresa.company_name or doc.company }}</td></tr>
+		<tr><td class="r">CNPJ</td><td>{{ empresa.tax_id or "" }}</td></tr>
+		<tr><td class="r">Município</td><td>{{ empresa.municipio or "" }}{% if empresa.uf %}/{{ empresa.uf }}{% endif %}</td></tr>
+	</table>
+
+	<h2>Prestador (autônomo pessoa física)</h2>
+	<table>
+		<tr><td class="r">Nome</td><td>{{ pr.nome }}</td></tr>
+		<tr><td class="r">CPF</td><td>{{ cpf }}</td></tr>
+		{% if pr.nis %}<tr><td class="r">NIS/PIS</td><td>{{ pr.nis }}</td></tr>{% endif %}
+		<tr><td class="r">Endereço</td><td>{{ pr.endereco_logradouro or "" }} {{ pr.endereco_numero or "" }} {{ pr.bairro or "" }} {{ pr.endereco_cidade or "" }}{% if pr.endereco_uf %}/{{ pr.endereco_uf }}{% endif %}</td></tr>
+		<tr><td class="r">Serviço</td><td>{{ pr.designation or "Cobertura de plantão" }}</td></tr>
+	</table>
+
+	<h2>Serviços prestados</h2>
+	<table>
+		<tr><th>Dia</th><th>Unidade</th><th class="v">Quantidade</th><th class="v">Valor (R$)</th></tr>
+		{% for p in doc.plantoes %}
+		<tr>
+			<td>{{ frappe.utils.formatdate(p.data, "dd/MM/yyyy") }}</td>
+			<td>{{ p.unidade_pagamento or "" }}</td>
+			<td class="v">{{ frappe.utils.fmt_money(p.quantidade or 0, precision=2) }}</td>
+			<td class="v">{{ frappe.utils.fmt_money(p.valor, precision=2) }}</td>
+		</tr>
+		{% endfor %}
+	</table>
+
+	<h2>Valores</h2>
+	<table>
+		<tr><td class="r">Valor bruto</td><td class="v">{{ frappe.utils.fmt_money(doc.bruto, precision=2) }}</td></tr>
+		<tr><td class="r">(−) INSS retido (11%)</td><td class="v">{{ frappe.utils.fmt_money(doc.inss, precision=2) }}</td></tr>
+		<tr><td class="r">(−) ISS retido</td><td class="v">{{ frappe.utils.fmt_money(doc.iss, precision=2) }}</td></tr>
+		<tr><td class="r">(−) IRRF retido</td><td class="v">{{ frappe.utils.fmt_money(doc.irrf, precision=2) }}</td></tr>
+		{% if doc.ajuste_anterior %}<tr><td class="r">Ajuste de RPA anterior</td><td class="v">{{ frappe.utils.fmt_money(doc.ajuste_anterior, precision=2) }}</td></tr>{% endif %}
+		<tr class="total"><td class="r">Valor pago (PIX)</td><td class="v">R$ {{ frappe.utils.fmt_money(doc.valor_pago, precision=2) }}</td></tr>
+		{% if doc.diferenca_proximo %}<tr><td class="r">Diferença acertada no próximo RPA</td><td class="v">{{ frappe.utils.fmt_money(doc.diferenca_proximo, precision=2) }}</td></tr>{% endif %}
+	</table>
+
+	<p>Recebi da empresa acima o valor líquido indicado, pelos serviços prestados como autônomo, sem vínculo de
+	emprego. O INSS, o ISS e o IR foram retidos pela empresa, que faz o recolhimento conforme a lei.</p>
+	{% if doc.confirmado_em %}
+	<p class="pequeno">Recebimento confirmado pelo prestador em {{ frappe.utils.format_datetime(doc.confirmado_em, "dd/MM/yyyy HH:mm") }} (IP {{ doc.confirmacao_ip or "—" }}).</p>
+	{% endif %}
+	<p class="pequeno">Gerado pelo programa de ponto em {{ frappe.utils.format_datetime(gerado_em, "dd/MM/yyyy HH:mm") }}.</p>
+</body>
+</html>

@@ -43,5 +43,14 @@
   "name": "Gestor DP",
   "role_name": "Gestor DP",
   "two_factor_auth": 0
+ },
+ {
+  "desk_access": 1,
+  "disabled": 0,
+  "doctype": "Role",
+  "modified": "2026-11-27 12:00:00.000000",
+  "name": "Financeiro RPA",
+  "role_name": "Financeiro RPA",
+  "two_factor_auth": 0
  }
 ]

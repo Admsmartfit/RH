@@ -341,6 +341,23 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
 - Mensagens do funil ao candidato saem por `banco_talentos._mensagem` (`whatsapp.enviar`, manual, na hora); textos
   neutros no engine.
 
+## RPA do autônomo — docs/PRD-rpa-autonomos.md
+
+- Regra pura em `engine/rpa.py` (quem gera RPA, tabela fiscal e `faltas_da_tabela`, INSS 11% com teto e outros
+  vínculos, ISS, IRRF com a redução da Lei 15.270/2025, líquido com o ajuste do RPA anterior, habitualidade,
+  exportação); Frappe em `apuracao/rpa.py` (consolidar → programar → baixar → estornar, PDF, dossiê, e-mails, página
+  `/ponto/recibo`, exportação, aba Pagamentos `components/talentos/PagamentosRpa.vue`).
+- Só a modalidade sem CLT e sem CNPJ (Informal) gera RPA; o "pago" dela só pela baixa do RPA, e o de ME/MEI só com a
+  NFS-e anexada (`rpa.validar_plantao`). A modalidade restrita aparece para administrador, RH e "Financeiro RPA"
+  (`talentos.ve_restrita`).
+- **Nenhum valor fiscal fixo no código:** tudo vem da `Tabela Fiscal Autonomo` (com vigência; só o System Manager
+  altera). Sem tabela completa o RPA não sai da Prévia e o quadro de tarefas avisa (`tarefas_auto._tabela_fiscal`).
+- INSS por competência = **mês do serviço** (um RPA só junta plantões do mesmo mês); IRRF por **mês do pagamento**.
+  O mês é do calendário, não a competência da folha (`apuracao/competencia.py` não vale aqui).
+- Na baixa o IRRF é refeito só com os RPAs pagos; a diferença para o valor do PIX vai ao próximo RPA do prestador
+  (`diferenca_proximo` → `ajuste_anterior`). RPA pago nunca é apagado: só estornado.
+- O programa não transmite nada ao governo: a contabilidade importa o arquivo do mês (`rpa.exportar`).
+
 ## Ajuda Nahel — docs/PRD-ajuda-nahel.md
 
 - Guias passo a passo **sem IA**: um arquivo por guia em `nahel/guias/*.md` (cabeçalho + Objetivo, Pré-requisitos,

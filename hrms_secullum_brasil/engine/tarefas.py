@@ -25,6 +25,7 @@ TIPOS_AUTOMATICOS = {
 	"tarefa_secullum": "Tarefas no Secullum",
 	"fechamento_bloqueado": "Fechamento bloqueado",
 	"inconsistencia_alta": "Inconsistências Alta",
+	"tabela_fiscal_rpa": "Tabela fiscal do autônomo (RPA)",
 }
 SILENCIAR_DIAS = (1, 7, 30)
 

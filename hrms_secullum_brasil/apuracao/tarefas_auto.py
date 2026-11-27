@@ -13,6 +13,7 @@ from hrms_secullum_brasil.apuracao import tarefas as tf
 from hrms_secullum_brasil.engine import tarefas as t
 
 SECULLUM, FECHAMENTO, INCONSISTENCIA = "tarefa_secullum", "fechamento_bloqueado", "inconsistencia_alta"
+TABELA_FISCAL = "tabela_fiscal_rpa"
 SITUACOES_SECULLUM_ABERTAS = ("Pendente", "Feita (RH)", "Divergente")
 
 
@@ -155,8 +156,52 @@ def _inconsistencias_alta(dias: int) -> set[str]:
 	return abertas
 
 
-def sincronizar() -> dict:
-	"""Job de hora em hora: cria e fecha os cartões das fontes ligadas."""
+def _tabela_fiscal() -> set[str]:
+	"""docs/PRD-rpa-autonomos.md (5.0): sem a tabela fiscal do autônomo completa o RPA não sai da Prévia; em dezembro,
+	lembra a tabela do ano seguinte. Só avisa se alguém trabalha como autônomo (modalidade que gera RPA)."""
+	from hrms_secullum_brasil.apuracao import rpa
+	from hrms_secullum_brasil.engine import rpa as r
+
+	modalidades = rpa.modalidades_com_rpa()
+	if not modalidades or not frappe.db.exists("Prestador Eventual", {"modalidade": ["in", modalidades]}):
+		return set()
+	abertas = set()
+	faltas = rpa.faltas()
+	comum = {
+		"responsavel_tipo": t.GRUPO_RH,
+		"prioridade": t.ALTA,
+		"origem_doctype": rpa.TABELA,
+		"link_origem": "/app/tabela-fiscal-autonomo",
+	}
+	if faltas:
+		garantir(
+			TABELA_FISCAL,
+			"vigente",
+			_("Cadastrar a tabela fiscal do autônomo (RPA): falta {0}").format(", ".join(faltas[:3])),
+			descricao=_(
+				"Sem a tabela completa os RPAs não saem da Prévia. A contabilidade passa os números; o administrador "
+				"cadastra em Tabela Fiscal Autonomo. Falta: {0}."
+			).format(", ".join(faltas)),
+			**comum,
+		)
+		abertas.add("vigente")
+	vigencias = [getdate(x) for x in frappe.get_all(rpa.TABELA, pluck="vigencia_inicio")]
+	ano = r.ano_sem_tabela(getdate(), vigencias)
+	if ano:
+		garantir(
+			TABELA_FISCAL,
+			f"ano-{ano}",
+			_("Cadastrar a tabela fiscal do autônomo de {0}").format(ano),
+			descricao=_(
+				"Peça à contabilidade os números de {0} (teto do INSS e tabela do IR) e cadastre com vigência a partir de 01/01/{0}."
+			).format(ano),
+			**comum,
+		)
+		abertas.add(f"ano-{ano}")
+	return abertas
+
+
+def _fontes_ligadas() -> list:
 	cfg = frappe.get_cached_doc(tf.CONFIG)
 	fontes = []
 	if cint(cfg.auto_tarefa_secullum):
@@ -166,6 +211,12 @@ def sincronizar() -> dict:
 	if cint(cfg.auto_inconsistencia_alta):
 		dias = cint(cfg.dias_inconsistencia) if cfg.dias_inconsistencia is not None else 2
 		fontes.append((INCONSISTENCIA, lambda: _inconsistencias_alta(dias)))
+	if cint(cfg.get("auto_tabela_fiscal")):
+		fontes.append((TABELA_FISCAL, _tabela_fiscal))
+	return fontes
+
+
+def _rodar(fontes) -> dict:
 	resultado = {}
 	for tipo, ler in fontes:
 		frappe.db.savepoint(f"tarefas_{tipo}")
@@ -176,3 +227,13 @@ def sincronizar() -> dict:
 			frappe.db.rollback(save_point=f"tarefas_{tipo}")
 			frappe.log_error(title=f"Quadro de tarefas: {tipo}")
 	return resultado
+
+
+def sincronizar() -> dict:
+	"""Job de hora em hora: cria e fecha os cartões das fontes ligadas."""
+	return _rodar(_fontes_ligadas())
+
+
+def sincronizar_tipo(tipo: str) -> dict:
+	"""Uma fonte só (ex.: a tabela fiscal acabou de ser cadastrada), se estiver ligada."""
+	return _rodar([f for f in _fontes_ligadas() if f[0] == tipo])

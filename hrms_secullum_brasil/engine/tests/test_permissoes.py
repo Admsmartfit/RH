@@ -77,7 +77,8 @@ def test_dados_de_saude_folha_e_configuracao_so_para_rh(nome):
 
 
 # permlevel 2: documentos e conta do prestador eventual (docs/PRD-substituicoes.md, LGPD): RH e gestor da unidade
-NIVEL_2 = {"Prestador Eventual": {"System Manager", "RH Ponto", "Gestor Ponto"}}
+# docs/PRD-rpa-autonomos.md: o financeiro lê a conta e o PIX do prestador para pagar o RPA
+NIVEL_2 = {"Prestador Eventual": {"System Manager", "RH Ponto", "Gestor Ponto", "Financeiro RPA"}}
 
 
 def test_permlevel_1_so_para_rh_saude_e_system_manager():

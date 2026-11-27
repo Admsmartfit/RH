@@ -1,0 +1,13 @@
+<p>Olá, {{ pr.nome }}!</p>
+<p>Obrigado pela cobertura dos plantões em {{ empresa }}. O pagamento foi feito em
+{{ frappe.utils.formatdate(doc.data_pagamento, "dd/MM/yyyy") }}.</p>
+<table cellpadding="4" style="border-collapse:collapse">
+	{% for p in doc.plantoes %}
+	<tr><td>{{ frappe.utils.formatdate(p.data, "dd/MM/yyyy") }}</td><td>{{ p.unidade_pagamento or "" }}</td><td>{{ p.quantidade or "" }}</td></tr>
+	{% endfor %}
+</table>
+<p>Valor bruto: R$ {{ frappe.utils.fmt_money(doc.bruto, precision=2) }}<br />
+Valor depositado (PIX): <strong>R$ {{ frappe.utils.fmt_money(doc.valor_pago, precision=2) }}</strong></p>
+<p>O INSS foi retido e será recolhido pela empresa, conforme a lei. O recibo (RPA nº {{ doc.numero }}) está anexo e
+serve como comprovante de renda e de recolhimento do INSS.</p>
+<p>Confirme o recebimento por este link (pede o seu CPF): <a href="{{ link }}">{{ link }}</a></p>

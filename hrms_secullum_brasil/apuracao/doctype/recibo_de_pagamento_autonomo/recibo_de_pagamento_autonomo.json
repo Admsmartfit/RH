@@ -1,0 +1,355 @@
+{
+ "actions": [],
+ "creation": "2026-11-27 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "numero",
+  "situacao",
+  "prestador",
+  "prestador_nome",
+  "cpf",
+  "column_break_1",
+  "company",
+  "competencia",
+  "municipio_iss",
+  "aviso",
+  "section_plantoes",
+  "plantoes",
+  "section_valores",
+  "bruto",
+  "inss",
+  "iss",
+  "irrf",
+  "ajuste_anterior",
+  "liquido",
+  "column_break_2",
+  "valor_pago",
+  "diferenca_proximo",
+  "diferenca_usada_em",
+  "inss_empresa",
+  "custo_total",
+  "memoria",
+  "section_pagamento",
+  "data_prevista",
+  "data_pagamento",
+  "comprovante_pix",
+  "pdf",
+  "dossie_pdf",
+  "column_break_3",
+  "pago_por",
+  "confirmado_em",
+  "confirmacao_ip",
+  "confirmacao_aparelho",
+  "lembrete_em",
+  "exportado_em",
+  "section_estorno",
+  "estorno_motivo",
+  "estornado_por"
+ ],
+ "fields": [
+  {
+   "fieldname": "numero",
+   "fieldtype": "Int",
+   "label": "Número do RPA",
+   "read_only": 1,
+   "in_list_view": 1,
+   "description": "Sequência por empresa, dada no pagamento."
+  },
+  {
+   "fieldname": "situacao",
+   "fieldtype": "Select",
+   "label": "Situação",
+   "options": "Prévia\nAguardando pagamento\nPago\nCancelado\nEstornado",
+   "default": "Prévia",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "prestador",
+   "fieldtype": "Link",
+   "label": "Prestador",
+   "options": "Prestador Eventual",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "prestador_nome",
+   "fieldtype": "Data",
+   "label": "Nome",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cpf",
+   "fieldtype": "Data",
+   "label": "CPF",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Empresa",
+   "options": "Company",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "competencia",
+   "fieldtype": "Data",
+   "label": "Competência (mês do serviço)",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "municipio_iss",
+   "fieldtype": "Data",
+   "label": "Município do ISS",
+   "read_only": 1
+  },
+  {
+   "fieldname": "aviso",
+   "fieldtype": "Small Text",
+   "label": "Aviso",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_plantoes",
+   "fieldtype": "Section Break",
+   "label": "Plantões"
+  },
+  {
+   "fieldname": "plantoes",
+   "fieldtype": "Table",
+   "label": "Plantões",
+   "options": "Plantao do RPA",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_valores",
+   "fieldtype": "Section Break",
+   "label": "Valores"
+  },
+  {
+   "fieldname": "bruto",
+   "fieldtype": "Currency",
+   "label": "Bruto",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "inss",
+   "fieldtype": "Currency",
+   "label": "INSS retido",
+   "read_only": 1
+  },
+  {
+   "fieldname": "iss",
+   "fieldtype": "Currency",
+   "label": "ISS retido",
+   "read_only": 1
+  },
+  {
+   "fieldname": "irrf",
+   "fieldtype": "Currency",
+   "label": "IRRF retido",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ajuste_anterior",
+   "fieldtype": "Currency",
+   "label": "Ajuste de RPA anterior",
+   "read_only": 1
+  },
+  {
+   "fieldname": "liquido",
+   "fieldtype": "Currency",
+   "label": "Líquido",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "valor_pago",
+   "fieldtype": "Currency",
+   "label": "Valor pago (PIX)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "diferenca_proximo",
+   "fieldtype": "Currency",
+   "label": "Diferença para o próximo RPA",
+   "read_only": 1,
+   "description": "Positiva: a empresa ainda deve; negativa: o prestador recebeu a mais."
+  },
+  {
+   "fieldname": "diferenca_usada_em",
+   "fieldtype": "Link",
+   "label": "Diferença usada no RPA",
+   "options": "Recibo de Pagamento Autonomo",
+   "read_only": 1
+  },
+  {
+   "fieldname": "inss_empresa",
+   "fieldtype": "Currency",
+   "label": "INSS da empresa (custo)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "custo_total",
+   "fieldtype": "Currency",
+   "label": "Custo total",
+   "read_only": 1
+  },
+  {
+   "fieldname": "memoria",
+   "fieldtype": "Code",
+   "label": "Memória do cálculo",
+   "options": "JSON",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_pagamento",
+   "fieldtype": "Section Break",
+   "label": "Pagamento"
+  },
+  {
+   "fieldname": "data_prevista",
+   "fieldtype": "Date",
+   "label": "Data prevista do PIX",
+   "read_only": 1
+  },
+  {
+   "fieldname": "data_pagamento",
+   "fieldtype": "Date",
+   "label": "Data do PIX",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "comprovante_pix",
+   "fieldtype": "Attach",
+   "label": "Comprovante do PIX",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pdf",
+   "fieldtype": "Attach",
+   "label": "RPA (PDF)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "dossie_pdf",
+   "fieldtype": "Attach",
+   "label": "Dossiê (PDF)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "pago_por",
+   "fieldtype": "Link",
+   "label": "Pago por",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "confirmado_em",
+   "fieldtype": "Datetime",
+   "label": "Prestador confirmou em",
+   "read_only": 1
+  },
+  {
+   "fieldname": "confirmacao_ip",
+   "fieldtype": "Data",
+   "label": "IP da confirmação",
+   "read_only": 1
+  },
+  {
+   "fieldname": "confirmacao_aparelho",
+   "fieldtype": "Small Text",
+   "label": "Aparelho da confirmação",
+   "read_only": 1
+  },
+  {
+   "fieldname": "lembrete_em",
+   "fieldtype": "Datetime",
+   "label": "Lembrete enviado em",
+   "read_only": 1
+  },
+  {
+   "fieldname": "exportado_em",
+   "fieldtype": "Datetime",
+   "label": "Exportado à contabilidade em",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_estorno",
+   "fieldtype": "Section Break",
+   "label": "Estorno",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "estorno_motivo",
+   "fieldtype": "Small Text",
+   "label": "Motivo do estorno",
+   "read_only": 1
+  },
+  {
+   "fieldname": "estornado_por",
+   "fieldtype": "Link",
+   "label": "Estornado por",
+   "options": "User",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-11-27 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Apuracao",
+ "name": "Recibo de Pagamento Autonomo",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "RH Ponto",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Financeiro RPA",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "description": "Recibo de Pagamento a Autônomo (pessoa física, modalidade Informal). Nasce em Prévia pelo RH, o financeiro programa e baixa o PIX; muda só pelas ações (apuracao/rpa.py).",
+ "autoname": "format:RPA-{#####}",
+ "naming_rule": "Expression",
+ "track_changes": 1,
+ "title_field": "prestador_nome",
+ "show_title_field_in_link": 1
+}

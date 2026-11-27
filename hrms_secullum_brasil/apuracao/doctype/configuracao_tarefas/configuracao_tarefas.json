@@ -10,6 +10,7 @@
   "auto_fechamento",
   "auto_inconsistencia_alta",
   "dias_inconsistencia",
+  "auto_tabela_fiscal",
   "resumo_section",
   "pausar_resumo"
  ],
@@ -59,11 +60,17 @@
    "fieldname": "pausar_resumo",
    "fieldtype": "Check",
    "label": "Pausar o resumo da manhã"
+  },
+  {
+   "fieldname": "auto_tabela_fiscal",
+   "fieldtype": "Check",
+   "label": "Tabela fiscal do autônomo (RPA) faltando",
+   "default": "0"
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-18 12:00:00.000000",
+ "modified": "2026-11-27 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Apuracao",
  "name": "Configuracao Tarefas",

@@ -1,0 +1,63 @@
+{
+ "actions": [],
+ "creation": "2026-11-27 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "plantao",
+  "data",
+  "unidade_pagamento",
+  "quantidade",
+  "valor"
+ ],
+ "fields": [
+  {
+   "fieldname": "plantao",
+   "fieldtype": "Link",
+   "label": "Plantão",
+   "options": "Plantao Eventual",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "data",
+   "fieldtype": "Date",
+   "label": "Dia",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "unidade_pagamento",
+   "fieldtype": "Data",
+   "label": "Unidade",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "quantidade",
+   "fieldtype": "Float",
+   "label": "Quantidade",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "valor",
+   "fieldtype": "Currency",
+   "label": "Valor",
+   "in_list_view": 1,
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-11-27 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Apuracao",
+ "name": "Plantao do RPA",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

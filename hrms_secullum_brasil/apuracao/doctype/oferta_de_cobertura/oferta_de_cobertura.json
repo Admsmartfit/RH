@@ -13,7 +13,9 @@
   "motivo",
   "notificacao",
   "enviada_em",
-  "respondido_em"
+  "respondido_em",
+  "ip_aceite",
+  "aparelho_aceite"
  ],
  "fields": [
   {
@@ -86,10 +88,22 @@
    "fieldtype": "Datetime",
    "label": "Respondido em",
    "read_only": 1
+  },
+  {
+   "fieldname": "ip_aceite",
+   "fieldtype": "Data",
+   "label": "IP da resposta",
+   "read_only": 1
+  },
+  {
+   "fieldname": "aparelho_aceite",
+   "fieldtype": "Small Text",
+   "label": "Aparelho da resposta",
+   "read_only": 1
   }
  ],
  "links": [],
- "modified": "2026-11-11 10:00:00.000000",
+ "modified": "2026-11-27 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Apuracao",
  "name": "Oferta de Cobertura",

@@ -189,7 +189,11 @@ def test_publicos_dos_papeis():
 
 
 def test_guias_da_tela():
-	assert {g.id for g in n.da_tela(GUIAS, "banco-talentos")} == {"talentos-cadastro", "talentos-plantoes"}
+	assert {g.id for g in n.da_tela(GUIAS, "banco-talentos")} == {
+		"talentos-cadastro",
+		"talentos-plantoes",
+		"talentos-rpa",
+	}
 	assert n.da_tela(GUIAS, None) == []
 
 

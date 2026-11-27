@@ -550,15 +550,16 @@ def falta_completar(pr) -> list[str]:
 
 @frappe.whitelist()
 def definir_modalidade(prestador: str, modalidade: str) -> dict:
-	"""RH escolhe a modalidade (Validação). Bloqueio por cargo (MEI x professor) e restrita só para o administrador.
+	"""RH escolhe a modalidade (Validação). Bloqueio por cargo (MEI x professor); a restrita só para administrador, RH
+	e financeiro.
 	Se faltar algo (CNPJ, conta, CTPS), o candidato recebe o link "Complete seu cadastro"."""
 	frappe.only_for(PAPEIS_RH)
 	pr = _checar_prestador(prestador)
 	m = talentos.modalidade(modalidade)
 	if m is None or not cint(m.ativa):
 		frappe.throw(_("Modalidade inválida."))
-	if not tl.modalidade_visivel(bool(cint(m.restrita)), talentos.e_administrador()):
-		frappe.throw(_("Só o administrador pode escolher esta modalidade."), frappe.PermissionError)
+	if not tl.modalidade_visivel(bool(cint(m.restrita)), talentos.ve_restrita()):
+		frappe.throw(_("Você não pode escolher esta modalidade."), frappe.PermissionError)
 	if talentos.bloqueada(m, pr.designation):
 		frappe.throw(_("A modalidade {0} está bloqueada para o cargo {1}.").format(m.name, pr.designation))
 	pr.db_set("modalidade", m.name)
@@ -881,7 +882,7 @@ def funil(
 	linhas = frappe.get_all(
 		PRESTADOR, filters=filtros, fields=list(CAMPOS_FUNIL), order_by="modified desc", limit=1000
 	)
-	if not talentos.e_administrador():
+	if not talentos.ve_restrita():
 		restritas = set(frappe.get_all(talentos.MODALIDADE, filters={"restrita": 1}, pluck="name"))
 		linhas = [x for x in linhas if x.modalidade not in restritas]
 	if turno:

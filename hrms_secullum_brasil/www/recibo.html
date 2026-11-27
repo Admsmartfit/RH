@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="robots" content="noindex" />
+	<title>Seu recibo de pagamento</title>
+	<style>
+		:root { --fundo: #f8fafc; --texto: #0f172a; --suave: #475569; --borda: #94a3b8; --primario: #1d4ed8; --perigo: #b91c1c; --ok: #15803d; --campo: #ffffff; }
+		@media (prefers-color-scheme: dark) { :root { --fundo: #0f172a; --texto: #f1f5f9; --suave: #b6c2d3; --borda: #64748b; --primario: #93c5fd; --perigo: #fca5a5; --ok: #86efac; --campo: #1e293b; } }
+		* { box-sizing: border-box; }
+		body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: var(--fundo); color: var(--texto); }
+		main { max-width: 34rem; margin: 0 auto; padding: 1rem; }
+		h1 { font-size: 1.3rem; }
+		label { display: block; margin-top: 0.75rem; font-weight: 600; font-size: 0.95rem; }
+		input { display: block; width: 100%; min-height: 44px; margin-top: 0.25rem; padding: 0.4rem 0.6rem; border: 1px solid var(--borda); border-radius: 0.375rem; background: var(--campo); color: var(--texto); font: inherit; }
+		button { min-height: 48px; width: 100%; margin-top: 1.25rem; padding: 0.5rem 1rem; border-radius: 0.375rem; border: 1px solid var(--primario); background: var(--primario); color: var(--fundo); font: inherit; font-weight: 600; cursor: pointer; }
+		button:disabled { opacity: 0.6; }
+		table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+		td { padding: 0.35rem 0.25rem; border-bottom: 1px solid var(--borda); }
+		td.v { text-align: right; white-space: nowrap; }
+		tr.total td { font-weight: 700; }
+		.suave { color: var(--suave); font-size: 0.9rem; } .erro { color: var(--perigo); } .ok { color: var(--ok); font-weight: 600; }
+	</style>
+</head>
+<body>
+{{ faixa_teste or "" }}
+	<main>
+		<h1>Seu recibo de pagamento</h1>
+		<form id="form-cpf" novalidate>
+			<label>Seu CPF<input name="cpf" inputmode="numeric" autocomplete="off" required /></label>
+			<button type="submit">Ver o recibo</button>
+		</form>
+		<section id="recibo" hidden>
+			<p id="cabecalho"></p>
+			<table id="tabela"></table>
+			<p class="suave">O INSS, o ISS e o IR foram retidos pela empresa, que faz o recolhimento conforme a lei.</p>
+			<button type="button" id="confirmar">Confirmo que recebi</button>
+		</section>
+		<p id="status" role="status" aria-live="polite"></p>
+	</main>
+	<script>
+		const API = "/api/method/hrms_secullum_brasil.apuracao.rpa";
+		const t = new URLSearchParams(location.search).get("t") || "";
+		const CSRF = "{{ csrf_token or '' }}";
+		const $ = (id) => document.getElementById(id);
+		let cpf = "";
+		function status(texto, classe) {
+			$("status").className = classe || "";
+			$("status").textContent = texto || "";
+		}
+		function erroDoServidor(corpo) {
+			try {
+				const msgs = JSON.parse(corpo._server_messages || "[]").map((m) => JSON.parse(m).message);
+				return msgs.join(" ").replace(/<[^>]+>/g, "") || "";
+			} catch (e) {
+				return "";
+			}
+		}
+		async function post(metodo, dados) {
+			const r = await fetch(`${API}.${metodo}`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": CSRF },
+				body: JSON.stringify(dados),
+			});
+			const corpo = await r.json().catch(() => ({}));
+			if (!r.ok) throw new Error(erroDoServidor(corpo) || "Não foi possível abrir o recibo.");
+			return corpo.message;
+		}
+		function linha(rotulo, valor, total) {
+			const tr = document.createElement("tr");
+			if (total) tr.className = "total";
+			const a = document.createElement("td");
+			a.textContent = rotulo;
+			const b = document.createElement("td");
+			b.className = "v";
+			b.textContent = valor;
+			tr.append(a, b);
+			return tr;
+		}
+		$("form-cpf").addEventListener("submit", async (ev) => {
+			ev.preventDefault();
+			cpf = ev.target.cpf.value.replace(/\D/g, "");
+			status("Abrindo…", "suave");
+			try {
+				const d = await post("recibo", { t, cpf });
+				if (!d.aberto) {
+					status("Este recibo não está disponível. Fale com a unidade.", "erro");
+					return;
+				}
+				$("cabecalho").textContent = `${d.nome}, RPA nº ${d.numero} de ${d.empresa}, pago em ${d.data_pagamento}.`;
+				const tabela = $("tabela");
+				tabela.replaceChildren();
+				for (const p of d.plantoes) tabela.append(linha(`Plantão ${p.data} (${p.quantidade} ${p.unidade || ""})`, `R$ ${p.valor}`));
+				tabela.append(linha("Valor bruto", `R$ ${d.bruto}`));
+				tabela.append(linha("INSS retido", `− R$ ${d.inss}`));
+				tabela.append(linha("ISS retido", `− R$ ${d.iss}`));
+				tabela.append(linha("IR retido", `− R$ ${d.irrf}`));
+				if (d.ajuste) tabela.append(linha("Ajuste de recibo anterior", `R$ ${d.ajuste}`));
+				tabela.append(linha("Valor pago (PIX)", `R$ ${d.valor_pago}`, true));
+				$("form-cpf").hidden = true;
+				$("recibo").hidden = false;
+				$("confirmar").textContent = `Confirmo que recebi R$ ${d.valor_pago} em ${d.data_pagamento}`;
+				if (d.confirmado_em) {
+					$("confirmar").hidden = true;
+					status("Recebimento já confirmado. Obrigado!", "ok");
+				} else {
+					status("");
+				}
+			} catch (e) {
+				status(e.message, "erro");
+			}
+		});
+		$("confirmar").addEventListener("click", async () => {
+			$("confirmar").disabled = true;
+			try {
+				await post("confirmar_recebimento", { t, cpf });
+				$("confirmar").hidden = true;
+				status("Recebimento confirmado. Obrigado!", "ok");
+			} catch (e) {
+				status(e.message, "erro");
+			} finally {
+				$("confirmar").disabled = false;
+			}
+		});
+	</script>
+</body>
+</html>

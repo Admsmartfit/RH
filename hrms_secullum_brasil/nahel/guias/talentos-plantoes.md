@@ -26,7 +26,8 @@ Convidar quem está no Banco Ativo, confirmar cada plantão com as estrelas e pa
 - Onde acessar: [[painel:banco-talentos|Banco de Talentos]]
 
 ### Registrar a nota e pagar
-- O que fazer: o RH registra o número da **NFS-e**; o financeiro paga pelo relatório.
+- O que fazer: ME e MEI: o RH registra o número e anexa a **NFS-e**; só então o plantão pode ser marcado como pago.
+  O autônomo (Informal) é pago pelo **RPA**, na aba **Pagamentos** (guia "Pagar o autônomo pelo RPA").
 - Onde acessar: [[painel:banco-talentos|Banco de Talentos]]
 
 ## Como testar

@@ -16,7 +16,12 @@
   "triagem_url",
   "triagem_token",
   "triagem_mock",
-  "revalidar_dias"
+  "revalidar_dias",
+  "rpa_section",
+  "rpa_emails_extra",
+  "col_rpa",
+  "rpa_limite_rpas",
+  "rpa_limite_plantoes"
  ],
  "fields": [
   {
@@ -95,10 +100,37 @@
    "label": "Revalidar o Banco Ativo a cada (dias)",
    "default": "30",
    "non_negative": 1
+  },
+  {
+   "fieldname": "rpa_section",
+   "fieldtype": "Section Break",
+   "label": "RPA do autônomo"
+  },
+  {
+   "fieldname": "rpa_emails_extra",
+   "fieldtype": "Small Text",
+   "label": "E-mails a mais para o dossiê do RPA",
+   "description": "Um por linha. O dossiê já vai ao administrador e ao RH."
+  },
+  {
+   "fieldname": "col_rpa",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "rpa_limite_rpas",
+   "fieldtype": "Int",
+   "label": "Aviso de habitualidade: RPAs em 90 dias",
+   "default": "8"
+  },
+  {
+   "fieldname": "rpa_limite_plantoes",
+   "fieldtype": "Int",
+   "label": "Aviso de habitualidade: plantões em 90 dias",
+   "default": "20"
   }
  ],
  "links": [],
- "modified": "2026-11-20 12:00:00.000000",
+ "modified": "2026-11-27 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Apuracao",
  "name": "Configuracao Banco de Talentos",

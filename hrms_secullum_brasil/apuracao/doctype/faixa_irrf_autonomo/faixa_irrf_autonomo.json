@@ -1,0 +1,44 @@
+{
+ "actions": [],
+ "creation": "2026-11-27 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "ate",
+  "aliquota",
+  "deducao"
+ ],
+ "fields": [
+  {
+   "fieldname": "ate",
+   "fieldtype": "Currency",
+   "label": "Base até (vazio = acima)",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "aliquota",
+   "fieldtype": "Float",
+   "label": "Alíquota (%)",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "deducao",
+   "fieldtype": "Currency",
+   "label": "Parcela a deduzir",
+   "in_list_view": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-11-27 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Apuracao",
+ "name": "Faixa IRRF Autonomo",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

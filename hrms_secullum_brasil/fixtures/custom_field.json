@@ -1323,5 +1323,30 @@
   "name": "Designation-talentos_antecedentes_motivo",
   "depends_on": "talentos_antecedentes",
   "mandatory_depends_on": "talentos_antecedentes"
+ },
+ {
+  "doctype": "Custom Field",
+  "dt": "Company",
+  "fieldname": "pct_inss_empresa_autonomo",
+  "fieldtype": "Float",
+  "label": "INSS da empresa sobre autônomo (%)",
+  "default": "20",
+  "description": "Custo da empresa no RPA (não sai do líquido do prestador).",
+  "insert_after": "municipio",
+  "module": "Apuracao",
+  "name": "Company-pct_inss_empresa_autonomo",
+  "modified": "2026-11-27 12:00:00.000000"
+ },
+ {
+  "doctype": "Custom Field",
+  "dt": "Designation",
+  "fieldname": "cbo",
+  "fieldtype": "Data",
+  "label": "CBO",
+  "description": "Código Brasileiro de Ocupações (vai no arquivo do RPA para a contabilidade).",
+  "insert_after": "talentos_antecedentes_motivo",
+  "module": "Apuracao",
+  "name": "Designation-cbo",
+  "modified": "2026-11-27 12:00:00.000000"
  }
 ]

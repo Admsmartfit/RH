@@ -66,7 +66,19 @@
   "estrelas_section",
   "nota_entrevista",
   "nota_plantoes",
-  "plantoes_avaliados"
+  "plantoes_avaliados",
+  "rpa_section",
+  "data_nascimento",
+  "nis",
+  "dependentes_ir",
+  "dependentes_anexo",
+  "col_rpa",
+  "endereco_logradouro",
+  "endereco_numero",
+  "endereco_cidade",
+  "endereco_uf",
+  "inscricao_municipal",
+  "municipio_inscricao"
  ],
  "fields": [
   {
@@ -449,10 +461,81 @@
    "fieldtype": "Int",
    "label": "Plantões avaliados",
    "read_only": 1
+  },
+  {
+   "fieldname": "rpa_section",
+   "fieldtype": "Section Break",
+   "label": "Dados para o RPA (autônomo)",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "data_nascimento",
+   "fieldtype": "Date",
+   "label": "Data de nascimento",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "nis",
+   "fieldtype": "Data",
+   "label": "NIS/PIS (opcional)",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "dependentes_ir",
+   "fieldtype": "Int",
+   "label": "Dependentes para o IR",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "dependentes_anexo",
+   "fieldtype": "Attach",
+   "label": "Declaração de dependentes",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "col_rpa",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "endereco_logradouro",
+   "fieldtype": "Data",
+   "label": "Endereço (rua)",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "endereco_numero",
+   "fieldtype": "Data",
+   "label": "Número",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "endereco_cidade",
+   "fieldtype": "Data",
+   "label": "Cidade",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "endereco_uf",
+   "fieldtype": "Data",
+   "label": "UF",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "inscricao_municipal",
+   "fieldtype": "Data",
+   "label": "Inscrição municipal (autônomo)",
+   "permlevel": 2,
+   "description": "Com inscrição no município da unidade, o ISS não é retido."
+  },
+  {
+   "fieldname": "municipio_inscricao",
+   "fieldtype": "Data",
+   "label": "Município da inscrição",
+   "permlevel": 2
   }
  ],
  "links": [],
- "modified": "2026-11-20 12:00:00.000000",
+ "modified": "2026-11-27 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Apuracao",
  "name": "Prestador Eventual",
@@ -505,6 +588,17 @@
    "role": "Gestor Ponto",
    "read": 1,
    "permlevel": 2
+  },
+  {
+   "role": "Financeiro RPA",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Financeiro RPA",
+   "permlevel": 2,
+   "read": 1
   }
  ],
  "sort_field": "modified",

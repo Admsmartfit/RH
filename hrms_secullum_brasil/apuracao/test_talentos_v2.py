@@ -246,17 +246,19 @@ class TestTalentosV2(FrappeTestCase):
 
 	# ------------------------------------------------------------------ modalidades
 
-	def test_mei_bloqueado_para_professor_e_informal_so_do_administrador(self):
+	def test_mei_bloqueado_para_professor_e_informal_do_administrador_rh_e_financeiro(self):
 		nome = self.ate_validacao()
+		frappe.set_user(usuario("Gestor Ponto"))
+		self.assertNotIn("Informal", [m["nome"] for m in talentos.modalidades_para(self.professor.name)])
 		frappe.set_user(self.rh)
 		with self.assertRaises(frappe.ValidationError):
 			bt.definir_modalidade(nome, "MEI")
-		with self.assertRaises(frappe.PermissionError):
-			bt.definir_modalidade(nome, "Informal")
-		self.assertNotIn("Informal", [m["nome"] for m in talentos.modalidades_para(self.professor.name)])
-		frappe.set_user("Administrator")
-		self.assertEqual(bt.definir_modalidade(nome, "Informal")["modalidade"], "Informal")
+		# RH, 27/11/2026: o RH e o financeiro também veem a Informal
 		self.assertIn("Informal", [m["nome"] for m in talentos.modalidades_para(self.professor.name)])
+		self.assertEqual(bt.definir_modalidade(nome, "Informal")["modalidade"], "Informal")
+		frappe.set_user(usuario("Financeiro RPA"))
+		self.assertIn("Informal", [m["nome"] for m in talentos.modalidades_para(self.professor.name)])
+		frappe.set_user("Administrator")
 		# Informal não pede CNPJ, mas pede conta ou PIX
 		self.assertEqual(bt.falta_completar(frappe.get_doc("Prestador Eventual", nome)), [])
 

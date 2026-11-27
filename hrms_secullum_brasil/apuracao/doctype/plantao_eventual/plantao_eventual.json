@@ -22,6 +22,8 @@
   "nfse_section",
   "nfse_recebida",
   "nfse_numero",
+  "nfse_anexo",
+  "rpa",
   "pago",
   "talentos_section",
   "modalidade",
@@ -201,10 +203,22 @@
    "fieldname": "comentario_gerente",
    "fieldtype": "Small Text",
    "label": "Comentário do gerente"
+  },
+  {
+   "fieldname": "nfse_anexo",
+   "fieldtype": "Attach",
+   "label": "NFS-e (PDF ou XML)"
+  },
+  {
+   "fieldname": "rpa",
+   "fieldtype": "Link",
+   "label": "RPA",
+   "options": "Recibo de Pagamento Autonomo",
+   "read_only": 1
   }
  ],
  "links": [],
- "modified": "2026-11-20 12:00:00.000000",
+ "modified": "2026-11-27 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Apuracao",
  "name": "Plantao Eventual",
@@ -242,6 +256,13 @@
    "export": 1,
    "create": 1,
    "delete": 1
+  },
+  {
+   "role": "Financeiro RPA",
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1
   }
  ],
  "sort_field": "modified",

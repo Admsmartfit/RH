@@ -1,0 +1,117 @@
+{
+ "actions": [],
+ "creation": "2026-11-27 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "competencia",
+  "arquivo_xlsx",
+  "arquivo_csv",
+  "column_break_1",
+  "cpfs",
+  "total_bruto",
+  "total_custo",
+  "rpas",
+  "mudancas"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Empresa",
+   "options": "Company",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "competencia",
+   "fieldtype": "Data",
+   "label": "Competência",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "arquivo_xlsx",
+   "fieldtype": "Attach",
+   "label": "Planilha (XLSX)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "arquivo_csv",
+   "fieldtype": "Attach",
+   "label": "CSV (por CPF)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cpfs",
+   "fieldtype": "Int",
+   "label": "CPFs",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "total_bruto",
+   "fieldtype": "Currency",
+   "label": "Total bruto",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_custo",
+   "fieldtype": "Currency",
+   "label": "Custo total (bruto + INSS da empresa)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rpas",
+   "fieldtype": "Small Text",
+   "label": "RPAs incluídos",
+   "read_only": 1
+  },
+  {
+   "fieldname": "mudancas",
+   "fieldtype": "Small Text",
+   "label": "Mudou desde a exportação anterior",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-11-27 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Apuracao",
+ "name": "Exportacao RPA",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "RH Ponto",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Financeiro RPA",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "description": "Arquivo do mês para a contabilidade (uma linha por CPF), que transmite o eSocial.",
+ "autoname": "format:EXP-RPA-{#####}",
+ "naming_rule": "Expression"
+}

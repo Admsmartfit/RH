@@ -18,7 +18,7 @@ import frappe
 from frappe import _
 
 CABECALHO_TESTE = "X-Ponto-Teste"
-SO_LEITURA = ("previa", "previa_resposta", "dados", "dados_resposta", "documento")
+SO_LEITURA = ("previa", "previa_resposta", "dados", "dados_resposta", "documento", "recibo")
 _FAIXA = """<div role="status" style="position:sticky;top:0;z-index:50;background:#b45309;color:#fff;padding:.6rem 1rem;
 font:600 15px/1.4 system-ui,sans-serif;text-align:center">Modo de teste: nada será gravado.</div>
 <script>(function(){{const f=window.fetch;window.fetch=function(u,o){{o=o||{{}};

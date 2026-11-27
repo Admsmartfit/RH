@@ -2980,7 +2980,7 @@ Pedido do RH: apagar as justificativas que o programa criou no Secullum. A empre
   - as 40 foram apagadas (DELETE `Justificativas?descricao=`, uma primeiro e conferida); as 23 originais estão
     intactas;
   - continuam com "Ajuste" ligado em FALECIM, L-GALA e L-PATER e com as opções de folga em FOLGA, mudanças que o
-    programa fez em 04/11 (o RH decide se volta).
+    programa fez em 04/11 (o RH decidiu manter, 27/11/2026).
 - **Programa:**
   - nunca cria nem altera justificativa: `JUSTIFICATIVA_CADASTRO`, `JUSTIFICATIVA_DIA` e `HORISTA` em `DESATIVADOS`;
     saíram `salvar_justificativa`, `preparar_justificativas`, `preparar_horistas` (job das 6h20), AT/FT, PAUSA15 e os
@@ -2995,3 +2995,43 @@ Pedido do RH: apagar as justificativas que o programa criou no Secullum. A empre
 - **Testes:** pytest 1563 (engine 99%) e ruff OK; Frappe `test_sincronizacao_secullum` (15), `test_envio_cartao`
   (11), `test_fechamento` (16), `test_tarefas` (11) e `test_importacao_secullum` (31) OK; migração de
   `testes.localhost` OK (o site `ponto.localhost` não foi migrado).
+
+## RPA do autônomo (27/11/2026; docs/PRD-rpa-autonomos.md)
+
+PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
+
+- **Regra pura `engine/rpa.py`:** quem gera RPA (só Informal), tabela fiscal e o que falta, INSS 11% com teto e
+  outros vínculos (competência = mês do serviço), ISS (5% padrão, isento com inscrição no município), IRRF pelo mês do
+  pagamento com dependentes, desconto simplificado e redução da Lei 15.270/2025, ajuste do RPA anterior, aviso de
+  habitualidade (8 RPAs ou 20 plantões em 90 dias), lembrete e exportação por CPF. 20 testes, 100%.
+- **Frappe `apuracao/rpa.py`:**
+  - consolidar (um RPA por prestador, empresa e mês), programar (líquido do PIX) e baixar (número, PDF, dossiê);
+  - e-mail ao prestador e dossiê ao administrador e ao RH; WhatsApp com o link `/ponto/recibo` (confirmação
+    opcional, um lembrete em 3 dias);
+  - cancelar, estornar e exportar o mês (XLSX com três abas e CSV com ponto e vírgula);
+  - a diferença do IRRF na baixa vai para o próximo RPA.
+- **DocTypes:** Recibo de Pagamento Autonomo (+ Plantao do RPA), Tabela Fiscal Autonomo (+ Faixa IRRF Autonomo; só o
+  System Manager edita), Aliquota ISS Municipio, Declaracao Outros Vinculos e Exportacao RPA. Papel novo "Financeiro
+  RPA", que usa o Desk (botões no formulário do RPA).
+- **Campos novos:**
+  - no prestador (permlevel 2): nascimento, NIS, endereço, dependentes e inscrição municipal;
+  - no plantão: rpa e anexo da NFS-e;
+  - na oferta de cobertura: IP e aparelho do aceite;
+  - CBO no cargo e % do INSS da empresa na Company.
+- **Regras e telas:**
+  - o "pago" do Informal só pela baixa do RPA; o de ME/MEI só com a NFS-e anexada;
+  - modalidade Informal visível para RH e financeiro;
+  - aba **Pagamentos** no Banco de Talentos (RH);
+  - cartão automático "tabela fiscal faltando" no quadro de tarefas (ligado pelo patch `rpa_inicial`, que cria a
+    tabela de 2026 com INSS 11% e ISS 5%);
+  - guia do Nahel `talentos-rpa`.
+- **Testes:**
+  - pytest e ruff OK;
+  - Frappe `test_rpa` (9), `test_talentos_v2` (8), `test_cobertura` (14), `test_tarefas` (11), `test_nahel` (7),
+    `test_acesso` (4) e `test_sincronizacao_secullum` (15) OK;
+  - `yarn lint` e `yarn build` OK; migração de `testes.localhost` OK (`ponto.localhost` não migrado); e2e não rodado.
+- **Pendências:**
+  - o administrador cadastra o teto do INSS e a tabela do IR quando a contabilidade mandar (até lá o RPA fica em
+    Prévia);
+  - D-8 (cada CNPJ como fonte) a confirmar com a contabilidade;
+  - cadastrar o CBO nos cargos e a data de nascimento dos autônomos.

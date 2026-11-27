@@ -28,6 +28,7 @@
 		</nav>
 
 		<FunilTalentos v-if="filtros.company && aba === 'funil'" :company="filtros.company" />
+		<PagamentosRpa v-if="filtros.company && aba === 'pagamentos'" :company="filtros.company" :competencia="filtros.competencia" />
 
 		<Bloco v-if="filtros.company && aba === 'limites'" titulo="Banco Ativo e limite do mês" :recurso="lista">
 			<template #acoes>
@@ -94,7 +95,8 @@
 			<p class="text-sm text-texto-suave">
 				Confirme cada plantão no dia e dê as estrelas (1 a 5). Hora-aula e diária não batem ponto: o valor é o combinado
 				na oferta (hora-aula cheia com domingo, feriado e noturno; diária negociada). Sem valor na modalidade, vale horas
-				realizadas × valor-hora da unidade. O financeiro paga pelo relatório "Plantoes Eventuais a Pagar".
+				realizadas × valor-hora da unidade. O autônomo (Informal) é pago pelo RPA, na aba Pagamentos; ME e MEI, pelo relatório "Plantoes Eventuais a Pagar",
+				com a NFS-e anexada.
 			</p>
 			<p v-if="plantoes.data && !plantoes.data.length" class="mt-2 text-sm text-texto-suave">Nenhum plantão no mês.</p>
 			<ul v-else-if="plantoes.data" class="mt-2 divide-y divide-borda rounded-md border border-borda text-sm">
@@ -147,6 +149,7 @@ import { call, createResource } from "frappe-ui";
 import Bloco from "@/components/Bloco.vue";
 import DialogoTexto from "@/components/DialogoTexto.vue";
 import FunilTalentos from "@/components/talentos/FunilTalentos.vue";
+import PagamentosRpa from "@/components/talentos/PagamentosRpa.vue";
 import { useFiltros } from "@/composables/useFiltros";
 import { mensagem } from "@/utils/erros";
 import { moeda } from "@/utils/escalas";
@@ -159,14 +162,17 @@ const SITUACOES = [
 	{ valor: "", rotulo: "Todos" },
 ];
 // docs/PRD-banco-talentos-v2.md: o funil entra neste painel (decisão do RH)
-const ABAS = [
+const ABAS_TODAS = [
 	{ valor: "funil", rotulo: "Funil" },
 	{ valor: "plantoes", rotulo: "Plantões" },
+	// docs/PRD-rpa-autonomos.md: RPA do autônomo (só RH e administrador no painel; o financeiro usa o Desk)
+	{ valor: "pagamentos", rotulo: "Pagamentos", rh: true },
 	{ valor: "limites", rotulo: "Limite do mês" },
 ];
 const aba = ref("funil");
 const sessao = inject("sessao", null);
 const rh = computed(() => Boolean(sessao?.data?.rh));
+const ABAS = computed(() => ABAS_TODAS.filter((a) => !a.rh || rh.value));
 const { filtros } = useFiltros();
 const situacao = ref("Aprovado");
 const aviso = ref("");

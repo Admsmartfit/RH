@@ -1,0 +1,103 @@
+{
+ "actions": [],
+ "creation": "2026-11-27 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "prestador",
+  "prestador_nome",
+  "competencia",
+  "column_break_1",
+  "remuneracao",
+  "inss_retido",
+  "anexo"
+ ],
+ "fields": [
+  {
+   "fieldname": "prestador",
+   "fieldtype": "Link",
+   "label": "Prestador",
+   "options": "Prestador Eventual",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "prestador_nome",
+   "fieldtype": "Data",
+   "label": "Nome",
+   "fetch_from": "prestador.nome",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "competencia",
+   "fieldtype": "Data",
+   "label": "Competência (AAAA-MM)",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "remuneracao",
+   "fieldtype": "Currency",
+   "label": "Remuneração em outros vínculos no mês",
+   "reqd": 1
+  },
+  {
+   "fieldname": "inss_retido",
+   "fieldtype": "Currency",
+   "label": "INSS já retido nos outros vínculos"
+  },
+  {
+   "fieldname": "anexo",
+   "fieldtype": "Attach",
+   "label": "Declaração assinada"
+  }
+ ],
+ "links": [],
+ "modified": "2026-11-27 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Apuracao",
+ "name": "Declaracao Outros Vinculos",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "RH Ponto",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Financeiro RPA",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "description": "Declaração do prestador de outros vínculos no mês: os 11% do INSS param no teto (RPA do autônomo).",
+ "track_changes": 1
+}

@@ -725,6 +725,8 @@ def responder(token: str, resposta: str) -> dict:
 	linha = next(x for x in doc.ofertas if x.name == linha.name)
 	if linha.situacao not in (c.ENVIADA, c.NAO_PODE):
 		frappe.throw(_("Esta oferta já foi encerrada. Obrigado!"))
+	# docs/PRD-rpa-autonomos.md (6.2): o dossiê do RPA mostra de onde veio a resposta
+	linha.ip_aceite, linha.aparelho_aceite = _ip_e_aparelho()
 	if resposta == NAO_POSSO:
 		linha.situacao, linha.respondido_em = c.NAO_PODE, now_datetime()
 		doc.save(ignore_permissions=True)
@@ -751,6 +753,13 @@ def responder(token: str, resposta: str) -> dict:
 		_confirmar(doc, linha)
 	frappe.db.commit()
 	return {"resultado": QUERO}
+
+
+def _ip_e_aparelho() -> tuple[str, str]:
+	try:
+		return frappe.local.request_ip or "", (frappe.get_request_header("User-Agent") or "")[:500]
+	except (AttributeError, RuntimeError):
+		return "", ""
 
 
 def _travas_no_aceite(doc, linha) -> str | None:

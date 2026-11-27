@@ -55,7 +55,13 @@ after_migrate = [
 fixtures = [
 	{
 		"dt": "Role",
-		"filters": [["name", "in", ["RH Ponto", "RH Saúde", "Gestor Ponto", "Colaborador", "Gestor DP"]]],
+		"filters": [
+			[
+				"name",
+				"in",
+				["RH Ponto", "RH Saúde", "Gestor Ponto", "Colaborador", "Gestor DP", "Financeiro RPA"],
+			]
+		],
 	},
 	# perfis de papéis prontos para o cadastro de usuário (campo "Perfis de Função" do Novo Usuário)
 	{
@@ -161,6 +167,8 @@ website_route_rules = [
 	{"from_route": "/ponto/talentos-completar", "to_route": "talentos_completar"},
 	# docs/PRD-quadro-tarefas.md (2.1): a tarefa do colaborador da equipe, pelo link do WhatsApp
 	{"from_route": "/ponto/minha-tarefa", "to_route": "minha_tarefa"},
+	# docs/PRD-rpa-autonomos.md (D-4): o recibo do autônomo e a confirmação do recebimento
+	{"from_route": "/ponto/recibo", "to_route": "recibo"},
 	{"from_route": "/ponto/<path:app_path>", "to_route": "ponto"},
 ]
 
@@ -301,6 +309,8 @@ scheduler_events = {
 		"hrms_secullum_brasil.apuracao.tarefas.limpar_ocultacoes_vencidas",
 		# docs/PRD-banco-talentos-v2.md (RF-02): revalidação do Banco Ativo (só com a triagem ligada)
 		"hrms_secullum_brasil.apuracao.triagem.revalidar",
+		# docs/PRD-rpa-autonomos.md (D-4): um lembrete da confirmação do recebimento, 3 dias depois do PIX
+		"hrms_secullum_brasil.apuracao.rpa.lembretes",
 	],
 }
 
