@@ -245,7 +245,11 @@ scheduler_events = {
 			# docs/PRD-substituicoes.md: vagas de cobertura passam de nível (unidade → rede → Banco de Talentos)
 			"hrms_secullum_brasil.apuracao.cobertura.tick",
 		],
-		"*/5 * * * *": ["hrms_secullum_brasil.ingestion.coleta_batidas.tick"],
+		"*/5 * * * *": [
+			"hrms_secullum_brasil.ingestion.coleta_batidas.tick",
+			# docs/PRD-simulador-funcionario.md: o próximo dia da semana simulada
+			"hrms_secullum_brasil.apuracao.simulador.avancar_pendentes",
+		],
 		# processa a fila Reapuracao Pendente (marcada pela coleta, por tratamentos e pelo job diário)
 		"*/10 * * * *": [
 			"hrms_secullum_brasil.apuracao.servico.tick_reapuracao",

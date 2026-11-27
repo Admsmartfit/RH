@@ -263,6 +263,19 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   - e-mail só à lista `auditoria_emails`. Fonte nova de alteração do ponto → nova `linha_*` no engine e a consulta no
     `coletar`.
 
+## Simulador de funcionário — docs/PRD-simulador-funcionario.md
+
+- Roteiro da semana, datas, CPF fictício e avanço automático em `engine/simulador.py`; gravação em
+  `apuracao/simulador.py` (DocType `Simulacao de Funcionario`, só System Manager; cron de 5 min `avancar_pendentes`).
+  O simulador só bate o ponto, reapura e dispara o D+1 (`dia_seguinte.avisar_dia`); o resto é o fluxo real feito pelo
+  participante.
+- **Empresa de simulação** (`Company.simulacao`): consulte por `configuracao_ponto/simulacao.py:e_simulacao`. Nada dela
+  vai ao Secullum (`sincronizacao.liberado`, `envio_cartao.agendar`, `ajuste_parcial.abrir`); o WhatsApp dela sai como
+  Ligado, liberado e na hora (`whatsapp.enviar`), sem mexer no interruptor geral e ainda exigindo o aceite. Rota nova
+  de escrita no Secullum ou trava nova de WhatsApp → respeite `e_simulacao`.
+- **Cartão ponto no formato do Secullum:** colunas e totais em `engine/cartao_secullum.py`, coleta e PDF em
+  `reports/cartao_secullum.py` (`baixar`, RH). Nunca CID: o atestado aparece só como ATESTAD.
+
 ## Convenções de código
 
 - **Traduções:** o HRMS v16 não traz pt-BR e o ERPNext traz pouco; texto em inglês visível nas cinco áreas é traduzido em `translations/pt-BR.csv` (origem, tradução, contexto), preservando os marcadores `{0}`; `engine/tests/test_traducoes.py` valida o arquivo.

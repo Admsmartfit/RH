@@ -1,0 +1,205 @@
+{
+ "actions": [],
+ "creation": "2026-11-28 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "participante",
+  "celular",
+  "avancar_a_cada",
+  "column_break_1",
+  "situacao",
+  "passo",
+  "passo_titulo",
+  "proximo_avanco",
+  "section_colaborador",
+  "employee",
+  "company",
+  "cpf",
+  "nascimento",
+  "column_break_2",
+  "inicio",
+  "fim",
+  "link_aceite",
+  "section_painel",
+  "painel",
+  "section_resultado",
+  "espelho",
+  "section_eventos",
+  "eventos"
+ ],
+ "fields": [
+  {
+   "fieldname": "participante",
+   "fieldtype": "Data",
+   "label": "Nome de quem vai participar",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Aparece como nome do colaborador simulado. Use o seu nome ou o de quem vai testar."
+  },
+  {
+   "fieldname": "celular",
+   "fieldtype": "Data",
+   "label": "Celular (WhatsApp)",
+   "options": "Phone",
+   "reqd": 1,
+   "description": "Recebe as mensagens do colaborador simulado (com DDD)."
+  },
+  {
+   "fieldname": "avancar_a_cada",
+   "fieldtype": "Int",
+   "label": "Avançar sozinho a cada (minutos)",
+   "default": "60",
+   "description": "Cada avanço é um dia da semana simulada. 0 = só pelo botão. O avanço automático espera o aceite do WhatsApp e a assinatura do termo."
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "situacao",
+   "fieldtype": "Select",
+   "label": "Situação",
+   "options": "Rascunho\nEm andamento\nConcluída\nEncerrada",
+   "default": "Rascunho",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "passo",
+   "fieldtype": "Int",
+   "label": "Passo atual",
+   "default": "-1",
+   "read_only": 1,
+   "description": "0 = admissão; 1 a 7 = dias da semana; 8 = termo, demissão e espelho."
+  },
+  {
+   "fieldname": "passo_titulo",
+   "fieldtype": "Data",
+   "label": "O que está acontecendo",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "proximo_avanco",
+   "fieldtype": "Datetime",
+   "label": "Próximo avanço automático",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_colaborador",
+   "fieldtype": "Section Break",
+   "label": "Colaborador simulado"
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Colaborador",
+   "options": "Employee",
+   "read_only": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Empresa",
+   "options": "Company",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cpf",
+   "fieldtype": "Data",
+   "label": "CPF (fictício)",
+   "read_only": 1,
+   "description": "Use este CPF nas páginas do celular (aceite, resposta e termo)."
+  },
+  {
+   "fieldname": "nascimento",
+   "fieldtype": "Date",
+   "label": "Data de nascimento (fictícia)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "inicio",
+   "fieldtype": "Date",
+   "label": "Semana simulada: de",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fim",
+   "fieldtype": "Date",
+   "label": "até",
+   "read_only": 1
+  },
+  {
+   "fieldname": "link_aceite",
+   "fieldtype": "Data",
+   "label": "Link do aceite do WhatsApp",
+   "options": "URL",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_painel",
+   "fieldtype": "Section Break",
+   "label": "O que fazer agora"
+  },
+  {
+   "fieldname": "painel",
+   "fieldtype": "HTML",
+   "label": "Painel"
+  },
+  {
+   "fieldname": "section_resultado",
+   "fieldtype": "Section Break",
+   "label": "Resultado"
+  },
+  {
+   "fieldname": "espelho",
+   "fieldtype": "Attach",
+   "label": "Cartão ponto (modelo Secullum)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_eventos",
+   "fieldtype": "Section Break",
+   "label": "Histórico",
+   "collapsible": 0
+  },
+  {
+   "fieldname": "eventos",
+   "fieldtype": "Table",
+   "label": "Eventos",
+   "options": "Simulacao Evento",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-11-28 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Apuracao",
+ "name": "Simulacao de Funcionario",
+ "owner": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "print": 1
+  }
+ ],
+ "description": "Simulador de funcionário: uma semana de teste, da admissão à demissão (docs/PRD-simulador-funcionario.md).",
+ "autoname": "format:SIM-{#####}",
+ "naming_rule": "Expression",
+ "title_field": "participante",
+ "show_title_field_in_link": 1
+}

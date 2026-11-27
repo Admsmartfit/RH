@@ -17,6 +17,7 @@ from frappe import _
 from frappe.utils import add_to_date, cint, get_datetime, getdate, now_datetime
 
 from hrms_secullum_brasil.apuracao.inconsistencias import registrar_inconsistencia, resolver_inconsistencias
+from hrms_secullum_brasil.configuracao_ponto.simulacao import e_simulacao
 from hrms_secullum_brasil.engine import aceite_whatsapp as aceite
 from hrms_secullum_brasil.engine import whatsapp_envio as envio
 from hrms_secullum_brasil.engine.comunicacao import aguarda_envio_manual
@@ -135,9 +136,14 @@ def enviar(
 	if doc.destinatario in ("Colaborador", "Prestador") and texto_externo.tem_texto_proibido(doc.texto):
 		doc.db_set({"situacao": "Barrada", "filtro": texto_externo.MOTIVO_BARRADA})
 		return doc.situacao
-	atual = modo()
+	# docs/PRD-simulador-funcionario.md: a empresa de simulação envia como Ligado, liberada e na hora, sem mexer no
+	# interruptor geral; o aceite do colaborador simulado continua valendo
+	simulacao = e_simulacao(doc.company)
+	atual = envio.LIGADO if simulacao else modo()
 	teste = atual == envio.TESTE and not ignorar_trava
 	cfg = _config()
+	if simulacao:
+		manual, ignorar_horario = True, True
 	# CE-09: regra em teste não envia sozinha; o RH confere e clica em Enviar (envio manual). No modo Teste ela sai
 	# (só para o número de teste): o modo existe para ver cada tipo de mensagem.
 	if (
@@ -157,8 +163,10 @@ def enviar(
 		)
 		return doc.situacao
 	# RH, 11/11/2026: em Ligado, a mensagem automática só sai sozinha nas unidades liberadas (uma por vez)
-	if not ignorar_trava and envio.segura_pela_unidade(
-		atual, doc.regra, manual, doc.company, unidades_liberadas()
+	if (
+		not ignorar_trava
+		and not simulacao
+		and envio.segura_pela_unidade(atual, doc.regra, manual, doc.company, unidades_liberadas())
 	):
 		doc.db_set({"situacao": "Aguardando envio manual", "filtro": envio.MOTIVO_UNIDADE_EM_TESTE})
 		return doc.situacao

@@ -28,7 +28,9 @@ def _codigo(chave: str, retirar: bool) -> str:
 def abrir(employee: str, data, minutos: int, motivo: str, *, chave: str, retirar: bool = False) -> str | None:
 	"""Tarefa do Ajuste parcial (uma por chave). Sem integração ou sem minutos, nada."""
 	minutos = cint(minutos)
-	if minutos <= 0 or not integracao_ativa():
+	from hrms_secullum_brasil.configuracao_ponto.simulacao import e_simulacao
+
+	if minutos <= 0 or not integracao_ativa() or e_simulacao(employee=employee):
 		return None
 	codigo = _codigo(chave, retirar)
 	if frappe.db.exists(TAREFA, {"codigo": codigo}):

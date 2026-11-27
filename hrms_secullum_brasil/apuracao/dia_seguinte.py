@@ -186,6 +186,35 @@ def processar(agora=None) -> int:
 	return criadas
 
 
+def avisar_dia(employee: str, dia, agora=None) -> int:
+	"""Simulador de funcionário (docs/PRD-simulador-funcionario.md): a rodada de um colaborador e um dia, sem esperar
+	a hora da regra. Passa pelos mesmos filtros de segurança e pelo `whatsapp.enviar`."""
+	agora = get_datetime(agora or now_datetime())
+	dia = getdate(dia)
+	emp = _emp(employee)
+	if not emp:
+		return 0
+	itens, vistas = [], set()
+	for nome in frappe.get_all(REGRA, filters={"ativa": 1}, pluck="name"):
+		regra = frappe.get_doc(REGRA, nome)
+		tipo = tipo_da_regra(regra)
+		empresas = [e.company for e in regra.get("empresas") or []]
+		cargos = [c.designation for c in regra.get("cargos") or []]
+		if not tipo or not com.alcanca(emp.company, emp.designation, empresas, cargos):
+			continue
+		for inc in frappe.get_all(
+			INCONSISTENCIA,
+			filters={"employee": employee, "tipo": tipo, "status": "Aberta", "data": dia},
+			fields=["name", "employee", "tipo", "descricao", "creation"],
+		):
+			if inc.name not in vistas:
+				vistas.add(inc.name)
+				itens.append((regra, inc))
+	if not itens:
+		return 0
+	return _avisar_pessoa(emp, dia, itens, agora, _cfg("d1_horas_estabilizar", d1.HORAS_ESTABILIZAR))
+
+
 def _avisar_pessoa(emp, dia, itens: list, agora: datetime, horas: int) -> int:
 	cobradas = set(
 		frappe.get_all(

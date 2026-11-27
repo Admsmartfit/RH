@@ -53,7 +53,9 @@ def agendar(
 	employee: str, data, *, motivo: str = "", justificativa=None, justificativa_retirada=None
 ) -> str | None:
 	"""Envio do dia na fila (um por colaborador e dia enquanto não sai). None se a trava estiver em Bloqueado."""
-	if modo() == BLOQUEADO or _em_teste_sem_caso(employee, data):
+	from hrms_secullum_brasil.configuracao_ponto.simulacao import e_simulacao
+
+	if modo() == BLOQUEADO or e_simulacao(employee=employee) or _em_teste_sem_caso(employee, data):
 		return None
 	data = getdate(data)
 	nome = frappe.db.get_value(

@@ -1348,5 +1348,19 @@
   "module": "Apuracao",
   "name": "Designation-cbo",
   "modified": "2026-11-27 12:00:00.000000"
+ },
+ {
+  "doctype": "Custom Field",
+  "dt": "Company",
+  "fieldname": "simulacao",
+  "fieldtype": "Check",
+  "label": "Empresa de simulação",
+  "default": "0",
+  "read_only": 1,
+  "description": "Criada pelo Simulador de funcionário: nada dela vai ao Secullum e o WhatsApp dela não depende do interruptor geral.",
+  "insert_after": "pct_inss_empresa_autonomo",
+  "module": "Apuracao",
+  "name": "Company-simulacao",
+  "modified": "2026-11-28 12:00:00.000000"
  }
 ]

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+	<meta charset="utf-8" />
+	<title>Cartão Ponto — {{ emp.employee_name }}</title>
+	<style>
+		body { font-family: Arial, sans-serif; font-size: 10px; color: #000; }
+		h1 { font-size: 15px; margin: 0; text-align: center; letter-spacing: 1px; }
+		.sub { text-align: center; font-size: 10px; margin: 2px 0 8px; }
+		table { width: 100%; border-collapse: collapse; }
+		.cab td { border: 1px solid #000; padding: 2px 4px; vertical-align: top; }
+		.cab .r { font-size: 8px; color: #333; display: block; }
+		.grade th, .grade td { border: 1px solid #000; padding: 2px 3px; text-align: center; white-space: nowrap; }
+		.grade th { background: #d9d9d9; font-size: 9px; }
+		.grade td.dia { text-align: left; }
+		.grade td.oc { font-weight: bold; }
+		.grade tr.fds td { background: #f2f2f2; }
+		.grade tr.total td { font-weight: bold; background: #d9d9d9; }
+		.horario { font-size: 9px; margin: 6px 0; }
+		.assin { margin-top: 28px; width: 100%; }
+		.assin td { width: 50%; text-align: center; padding-top: 22px; }
+		.assin span { border-top: 1px solid #000; padding: 2px 40px; }
+		.rodape { font-size: 8px; color: #444; margin-top: 10px; }
+	</style>
+</head>
+<body>
+	<h1>CARTÃO PONTO</h1>
+	<p class="sub">Período: {{ frappe.utils.formatdate(inicio, "dd/MM/yyyy") }} a {{ frappe.utils.formatdate(fim, "dd/MM/yyyy") }}</p>
+
+	<table class="cab">
+		<tr>
+			<td colspan="3"><span class="r">Empresa</span>{{ empresa.company_name }}</td>
+			<td><span class="r">CNPJ</span>{{ empresa.tax_id or "" }}</td>
+			<td><span class="r">Município</span>{{ empresa.municipio or "" }}{% if empresa.uf %}/{{ empresa.uf }}{% endif %}</td>
+		</tr>
+		<tr>
+			<td colspan="2"><span class="r">Funcionário</span>{{ emp.employee_name }}</td>
+			<td><span class="r">Nº Folha</span>{{ emp.matricula_secullum or emp.name }}</td>
+			<td><span class="r">PIS</span>{{ emp.pis or "" }}</td>
+			<td><span class="r">CPF</span>{{ emp.cpf or "" }}</td>
+		</tr>
+		<tr>
+			<td><span class="r">Função</span>{{ emp.designation or "" }}</td>
+			<td><span class="r">Departamento</span>{{ emp.department or "" }}</td>
+			<td><span class="r">CTPS</span>{{ emp.ctps or "" }}</td>
+			<td><span class="r">Admissão</span>{{ frappe.utils.formatdate(emp.date_of_joining, "dd/MM/yyyy") if emp.date_of_joining else "" }}</td>
+			<td><span class="r">Demissão</span>{{ frappe.utils.formatdate(emp.relieving_date, "dd/MM/yyyy") if emp.relieving_date else "" }}</td>
+		</tr>
+	</table>
+
+	{% if horario %}<p class="horario"><b>Horário:</b> {{ horario | join(" · ") }}</p>{% endif %}
+
+	<table class="grade">
+		<thead>
+			<tr>
+				<th>Dia</th>
+				{% for h in c.cabecalho_marcacoes %}<th>{{ h }}</th>{% endfor %}
+				<th>Normais</th>
+				<th>Faltas</th>
+				<th>Atraso</th>
+				{% for h in c.cabecalho_extras %}<th>{{ h }}</th>{% endfor %}
+				<th>Not.</th>
+				<th>B.Créd.</th>
+				<th>B.Déb.</th>
+				<th>B.Saldo</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for l in c.linhas %}
+			<tr class="{{ 'fds' if l.dia.endswith('Sáb') or l.dia.endswith('Dom') else '' }}">
+				<td class="dia">{{ l.dia }}{% if l.tratado %} *{% endif %}</td>
+				{% for m in l.marcacoes %}<td class="{{ 'oc' if m and ':' not in m else '' }}">{{ m }}</td>{% endfor %}
+				<td>{{ l.normais }}</td>
+				<td>{{ l.faltas }}</td>
+				<td>{{ l.atraso }}</td>
+				{% for x in l.extras %}<td>{{ x }}</td>{% endfor %}
+				<td>{{ l.noturno }}</td>
+				<td>{{ l.b_credito }}</td>
+				<td>{{ l.b_debito }}</td>
+				<td>{{ l.b_saldo }}</td>
+			</tr>
+			{% endfor %}
+			<tr class="total">
+				<td>Totais</td>
+				{% for h in c.cabecalho_marcacoes %}<td></td>{% endfor %}
+				<td>{{ c.totais.normais }}</td>
+				<td>{{ c.totais.faltas }}</td>
+				<td>{{ c.totais.atraso }}</td>
+				{% for x in c.totais.extras %}<td>{{ x }}</td>{% endfor %}
+				<td>{{ c.totais.noturno }}</td>
+				<td>{{ c.totais.b_credito }}</td>
+				<td>{{ c.totais.b_debito }}</td>
+				<td>{{ c.banco.atual }}</td>
+			</tr>
+		</tbody>
+	</table>
+
+	<p class="horario">
+		Previsto no período: {{ c.totais.previsto }} · Dias de falta: {{ c.dias_falta }} ·
+		Banco de horas: saldo anterior {{ c.banco.anterior }}, saldo do período {{ c.banco.atual }} ·
+		* dia com correção ou abono
+	</p>
+
+	<table class="assin">
+		<tr>
+			<td><span>{{ emp.employee_name }}</span></td>
+			<td><span>{{ empresa.company_name }}</span></td>
+		</tr>
+	</table>
+
+	<p class="rodape">
+		Reconheço a exatidão das marcações e dos totais deste cartão ponto. · Conferência gerada pelo programa de
+		ponto em {{ frappe.utils.format_datetime(gerado_em, "dd/MM/yyyy HH:mm") }} no formato do cartão do Secullum;
+		o espelho oficial (Portaria 671) é o do Secullum.
+	</p>
+</body>
+</html>

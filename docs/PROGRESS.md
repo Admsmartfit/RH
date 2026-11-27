@@ -3035,3 +3035,29 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
     Prévia);
   - D-8 (cada CNPJ como fonte) a confirmar com a contabilidade;
   - cadastrar o CBO nos cargos e a data de nascimento dos autônomos.
+
+## Simulador de funcionário e cartão ponto no formato do Secullum (28/11/2026; docs/PRD-simulador-funcionario.md)
+
+- **Pedido:** o administrador quer testar o sistema "como funcionário" por uma semana, do aceite do WhatsApp à
+  demissão, com o tempo acelerado e poucas mensagens, e ver o cartão ponto no formato do Secullum.
+- **Simulador** (`Simulacao de Funcionario`, só System Manager):
+  - cria a EMPRESA SIMULADA (TESTE) (`Company.simulacao`), a CCT, o perfil de 44h e o colaborador, com CPF e
+    nascimento fictícios;
+  - a cada avanço (botão ou cron de 5 min, padrão a cada 60 min), um dia do roteiro: batida, atraso compensado, hora
+    extra acima do limite com noturno, batida esquecida (D+1 na hora), intervalo curto, falta com atestado, saída
+    antecipada e domingo;
+  - o avanço automático espera o aceite; no fim vêm o termo de ocorrências, a demissão e o PDF.
+- **Isolamento** (`configuracao_ponto/simulacao.py`): a empresa simulada nunca vai ao Secullum; o WhatsApp dela sai
+  como Ligado, sem mexer no interruptor geral e ainda exigindo o aceite.
+- **Cartão ponto no formato do Secullum** (`engine/cartao_secullum.py`, `reports/cartao_secullum.py`): pares
+  Entrada/Saída, Normais, Faltas, Atraso, extras por percentual, noturno, banco e ocorrências (FALTA, ATESTAD, DSR...).
+- **Atualizador do servidor:** reinicia o `frontend` depois do backend. O nginx guardava o endereço antigo do backend e
+  dava 502 depois da atualização de 27/11; a seção Problemas do manual ganhou o caso.
+- **Guia do Nahel:** `simulador-funcionario`.
+- **Testes:**
+  - pytest 1618 (cobertura 98%) e ruff OK;
+  - Frappe `test_simulador` (4), `test_dia_seguinte` (16), `test_whatsapp_envio` (13),
+    `test_sincronizacao_secullum` (15), `test_envio_cartao` (11), `test_nahel` (7) e `test_termo_ocorrencias` (15) OK;
+  - a semana inteira simulada em `testes.localhost`, com o PDF conferido.
+- **Pendências:** `ponto.localhost` não migrado; e2e não rodado; o teste real com o celular será feito pelo
+  administrador no servidor.

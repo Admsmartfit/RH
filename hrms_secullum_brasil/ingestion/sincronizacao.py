@@ -81,6 +81,10 @@ def liberado(
 		return False, _("Integração com o Secullum desativada.")
 	if company is None and employee:
 		company = frappe.db.get_value("Employee", employee, "company")
+	from hrms_secullum_brasil.configuracao_ponto.simulacao import e_simulacao
+
+	if e_simulacao(company):
+		return False, _("Empresa de simulação: nada vai ao Secullum.")
 	return s.pode_enviar(
 		modo(tipo),
 		caso_aberto=bool(caso_aberto(tipo, employee, data)),
