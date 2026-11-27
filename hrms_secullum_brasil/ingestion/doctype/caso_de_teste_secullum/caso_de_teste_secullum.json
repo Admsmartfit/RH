@@ -32,7 +32,7 @@
    "fieldname": "caso",
    "fieldtype": "Select",
    "label": "Caso",
-   "options": "T-J1\nT-J2\nT-J3\nT-Q1\nT-F1\nT-F2\nT-F3\nT-F4\nT-F5\nT-L1\nT-A1\nT-A2\nT-Q2\nT-Q3\nT-Q4\nT-Q5\nT-Q6\nT-M1\nT-H1\nT-H2\nT-C1\nT-C2\nT-E1\nT-P1\nT-P2\nT-P3",
+   "options": "T-F1\nT-F2\nT-F3\nT-F4\nT-F5\nT-A1\nT-A2\nT-A3\nT-H1\nT-H2\nT-C1\nT-C2\nT-E1",
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1
@@ -163,7 +163,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-09 10:00:00.000000",
+ "modified": "2026-11-27 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Ingestion",
  "name": "Caso de Teste Secullum",

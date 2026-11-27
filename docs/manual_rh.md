@@ -532,10 +532,10 @@ balão ou digitando numa coluna livre), as outras se movem: 11:00, 12:07, 14:42 
 - Sem a pausa, o dia aceita até **jornada + 15 + 10 min** (4h sem pausa → até 4h25) sem pendência.
 - Se passar disso, abre **"Horas além da jornada sem autorização"**. As horas são pagas. O aviso oficial ao
   colaborador vai para a **fila do WhatsApp** (Painel → Fila do WhatsApp) e só sai quando o RH confere e envia.
-- **No Secullum** (13/11/2026): com o envio de correções ligado, o programa manda o intervalo (as duas batidas,
-  marcadas com "*") e, **uma vez por dia**, a justificativa **PAUSA15** no primeiro par livre do cartão. A PAUSA15 é
-  o aviso para você: no Cartão Ponto do Secullum, **apague a PAUSA15 e digite +00:15 na coluna Ajuste** (a API do
-  Secullum não grava o Ajuste). O programa não manda a PAUSA15 de novo naquele dia, mesmo que o dia seja reenviado.
+- **No Secullum** (27/11/2026): com o envio de correções ligado, o programa manda o intervalo (as duas batidas,
+  marcadas com "*") e abre, uma vez por dia, a **Tarefa Secullum "Ajuste parcial de 00:15"**. Lance o +00:15 pelo
+  **Ajuste parcial** do Cartão Ponto do Secullum (a API não grava o Ajuste) e clique em **Marquei como feita**: o
+  programa relê a coluna Ajuste. Enquanto a tarefa estiver aberta, o fechamento da unidade fica travado.
 - As duas regras acima (até 4h25 sem pendência e "Horas além da jornada sem autorização") valem para o **instrutor
   mensalista**. O instrutor **horista** segue a seção seguinte.
 
@@ -735,9 +735,11 @@ envia ao Secullum, sozinho, o que já está decidido aqui:
 | O que | Quando |
 |---|---|
 | Folgas da escala (justificativa FOLGA no dia) | ao publicar a escala, aprovar troca ou mudança urgente (só dias futuros) |
-| Falta e atestado do horista com as horas do dia (FT0300, AT0130…) | todo dia de manhã, sobre ontem e anteontem; a falta é retirada se a batida chegar depois |
-| Licenças (casamento, luto, doação de sangue…) | ao aprovar a licença; acima de 3 dias, férias e maternidade vão como afastamento |
-| Justificativas da regra | botão **Preparar justificativas** |
+| Atestado, férias e licenças (casamento, luto, doação de sangue…) | ao aprovar; **sempre como afastamento** (Cadastro de afastamento), de 1 dia ou mais |
+
+O programa **não cria justificativas** no Secullum: usa só as que já existem lá. O **abono de horas** (declaração de
+comparecimento ao médico, Tratamento "Abono parcial") vira a **Tarefa Secullum "Ajuste parcial"** com o passo a passo:
+lance no Secullum e clique em **Marquei como feita**.
 | Estrutura com o gestor da unidade | botão **Enviar estruturas** |
 
 **Como ligar com segurança (não há banco de testes):**
@@ -818,7 +820,7 @@ Empresa sem ninguém marcado continua usando o "Reporta a" do cadastro do colabo
 - Sem empresa escolhida no filtro, se as empresas fecham em dias diferentes, o painel avisa e mostra o mês cheio:
   escolha a empresa para analisar o período da folha.
 - **Fechamento de Ponto novo:** ao escolher a empresa, o período é preenchido com o último período já encerrado.
-- A escala do mês e o planejador continuam por mês do calendário.
+- A escala do mês continua por mês do calendário.
 
 ## Turno noturno: hora de virada e prorrogação
 
@@ -904,90 +906,11 @@ coluna **Horário correto** só fica aberta em **batida faltando**, **intervalo*
   colaborador: emitidos, assinados, recusados, tempo até assinar e taxa de recusa).
 - O texto do termo é de ciência e regularização, **não é advertência**. Peça a revisão do advogado antes do uso.
 
-## Planejador de escalas 5x2
+## Planejador de escalas (retirado em 18/11/2026)
 
-Painel → **Planejador** (só o administrador). É **só uma simulação**: nada muda na escala nem no contrato. Você
-salva, imprime e lança as mudanças à mão na tela Escalas.
-
-### Aba "Montar escala" (instrutores)
-
-1. Escolha a **unidade** (a Praia do Canto aparece numa grade só) e o **mês** do calendário e clique em **Nova
-   simulação**. Dê um título ("Vila Velha — 7 professores") e, se quiser, **cole a lista de horários** da unidade
-   (`Nome 05:00 às 09:00`, um por linha). Cada nome vira o horário base; quem não for achado no cadastro entra como
-   **pessoa prevista** (ex.: quem ainda vai ser contratado). Instrutores do cadastro que não estão na lista ficam como
-   "retirados" (dá para voltar). Sem lista, vale o horário do contrato. Entram também dois estagiários previstos (5 h,
-   segunda a sexta, nas horas de maior movimento).
-2. A simulação já nasce com o **rodízio sugerido** (2 folgas por semana, fins de semana divididos). Para refazer, use
-   **Sugerir rodízio**.
-3. **Grade da semana:** arraste uma célula para outro dia da mesma pessoa para trocar folga e trabalho. Clique numa
-   célula para editar entrada e saída, **Antecipar/Estender 1 h**, dar folga ou escolher o turno do fim de semana.
-   Teclado: F alterna folga/trabalho; + e − mudam a saída (com Shift, a entrada).
-4. **Linha das horas do dia** (05h às 23h): arraste a barra de cada pessoa para mover o horário e puxe as pontas para
-   esticar (de 15 em 15 min). **✕ vermelho** = hora sem instrutor; **azul com número** = 2 ou mais instrutores ao
-   mesmo tempo. O **mapa da semana** mostra o mesmo para os 7 dias.
-5. **Passou de 4 h** é só aviso (custo) e o turno ganha a **pausa de 15 min** não paga (acima de 6 h, 1 h). Se na
-   pausa não houver outro instrutor, aparece o aviso "pausa sem outro instrutor".
-6. **Pendências:** bloqueantes (menos de 2 folgas na semana, mais de 8 h no dia, descanso entre dias, estagiário
-   sozinho) e avisos (hora descoberta, folga em dia de alta demanda, turno de fim de semana, mês sem fim de semana
-   livre, desequilíbrio entre colegas). Clique na pendência para ir ao dia.
-7. **Equipe da simulação:** **retirar**, **voltar**, **incluir profissional** (do cadastro ou previsto) e
-   **substituir** (o novo herda os horários de quem sai, se quiser). Assim dá para comparar com 6, 7 ou 8 professores.
-8. Turnos de sábado/feriado (08h–13h e 12h–17h) e domingo (08h–14h) são o padrão e podem ser trocados na simulação.
-9. **Salvar** (Ctrl+Z desfaz). No menu **Mais**: Sugerir rodízio, **Imprimir** (PDF no formato dos slides),
-   **Duplicar** para testar outra ideia, **O que mudar** (a diferença para a escala de hoje, para lançar na tela
-   Escalas) e Excluir. Marque **Pronta** quando for levar à reunião.
-10. **Regras e instruções** (clique para abrir):
-    - **quanto a entrada de quem já trabalha pode mudar** (padrão: até 1 h; ou "não mudar"; ou até 2 h). O rodízio e
-      as sugestões nunca passam disso, e o aviso "entrada longe da de hoje" aparece se você passar à mão;
-    - **até 6 h por dia** (com 15 min de pausa): "só quem eu liberar" ou "qualquer um, para tapar hora descoberta".
-      4 h é o normal; acima de 6 h no dia de semana é alerta;
-    - **Instruções em texto**, uma por linha, e **Entender e refazer a escala**. Exemplos: "o que trabalha às 5:00
-      folga sempre sábado e domingo", "quem abre a academia folga no fim de semana", "Yago pode fazer 6 h", "Marcela
-      não muda o horário", "Pedro trabalha todo sábado", "Hugo pode mudar até 2 h", "Enzo horário 17:00 às 21:00",
-      "todos podem fazer 6 h". O programa mostra como entendeu cada linha (✓) e avisa a que não entendeu (?); a
-      escala é refeita respeitando as instruções e mexendo pouco no horário. Quem tem instrução aparece com
-      "instrução" na grade.
-11. Abaixo da grade, em abas: **Horas do dia**, **Semana** (mapa), **Pendências** (agrupadas por gravidade),
-    **Sugestões** e **Equipe** (incluir, retirados, lista importada). As ações de cada pessoa (substituir, retirar)
-    ficam no **⋯** ao lado do nome.
-12. **Sugestões:** ideias que tapam horas sem instrutor mexendo pouco ("Mudar a folga de X de sex para qua", "Mudar
-    Y em seg 07/12: 09:00 às 13:00 para 10:00 às 14:00", "Estender Z…" quando 6 h é permitido), cada uma com quanto
-    tapa e o botão **Aplicar** (só na simulação; dá para desfazer).
-13. Avisos novos: **horas por semana muito diferentes das de hoje** (2 h ou mais a mais ou a menos: evita tirar
-    horas de um e dar a outro), **passou de 4 h sem estar liberado** e **instrução não cumprida**. O turno de sábado
-    e domingo (5 h e 6 h) não avisa "passa de 4 h".
-
-### Aba "Modelo da rede" (o modelo da Smart)
-
-1. Escolha a unidade, o mês e o modelo ("Modelo Smart (3 semanas)"). Em **Partir de**, deixe **Escala de hoje** ou
-   escolha uma simulação já montada.
-2. **Quem vai para qual vaga:** o programa põe cada instrutor na vaga do modelo com o horário mais parecido com o de
-   hoje e mostra o horário novo em laranja. Troque a vaga de alguém na lista, se quiser; **Reforço** deixa a pessoa
-   na escala de hoje (quando a unidade tem mais de 7). Vaga sem ninguém aparece em vermelho; marque **Vaga sem
-   ninguém vira pessoa prevista** para simular com a contratação.
-3. Escolha a **semana** (o botão diz qual semana do modelo vale nela: 01, 02 ou 03). A grade mostra ✓ e FOLGA como
-   nos slides; a **borda laranja** marca o que muda em relação a hoje. Alterne **No modelo / Hoje**.
-4. **Cenário do dia** (clique no dia da grade; começa na sexta): as horas com ✕ hoje e no modelo.
-5. **O que muda para cada um:** a lista dia a dia, para lançar à mão na tela Escalas depois de decidir.
-6. **Criar simulação com o modelo** abre a simulação na aba Montar escala, para ajustar e imprimir.
-
-O modelo fica no Desk em **Modelo de Escala da Rede**: horário de cada vaga, folgas de cada semana ("sáb, dom"), o
-número de semanas do ciclo e a segunda-feira em que a semana 1 começa (14/12/2026 no da Smart). Dá para criar outro
-modelo se a rede mandar um novo.
-
-### Aba "Propostas"
-
-- **Simulações montadas, lado a lado:** todas as simulações da unidade no mês, com horas descobertas, horas com 2 ou
-  mais, pausas sem outro, bloqueantes e custo previsto (em verde, o melhor de cada coluna). Clique no nome para abrir.
-- **Propostas do otimizador** (o planejador antigo): escolha a empresa, o cargo, o início, as semanas e o regime,
-  ajuste as premissas e **Rodar simulação**; ele monta as propostas A (menor custo), B (qualidade técnica), C (rodízio
-  de folgas), D (contratar) e E (personalizada), com grade, mapa de calor e "O que mudar". Exporte em planilha para a
-  diretoria. Depois, o **Acompanhamento** compara o planejado com o realizado. Nas premissas, **Mudança máxima da
-  entrada de quem já trabalha** (padrão até 1 h) impede que o otimizador mude muito o horário de alguém.
-
-O índice de cada instrutor (0 a 100) vem do histórico de 90 dias: assiduidade, pontualidade, inconsistências e
-disponibilidade (convites aceitos). Mudança de contrato (ampliar a carga) é só recomendação: a Alteração de Jornada
-continua sendo aberta à mão.
+O planejador e as simulações saíram do programa (decisão do RH). A escala é montada direto na tela **Escalas** do
+painel, que mostra as **horas sem ninguém** de cada dia; os avisos para gerentes, RH e administrador ficam no
+**quadro de tarefas** (Painel → Tarefas).
 
 ## Conferência com o Secullum (para não divergir)
 

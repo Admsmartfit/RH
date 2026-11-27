@@ -2968,3 +2968,30 @@ Registro de andamento por etapa (PRD, Seção 11). Atualizar ao final de cada et
   - marcar nos cargos "Pede CREF" e "Pede CTPS";
   - ligar a agenda Google (Google Settings + Google Calendar) e escolhê-la na Configuração Banco de Talentos;
   - escolher o serviço de triagem.
+
+## Secullum sem justificativas novas; licenças como afastamento; Ajuste parcial (27/11/2026)
+
+Pedido do RH: apagar as justificativas que o programa criou no Secullum. A empresa usa o Cadastro de afastamento
+(que abona o dia inteiro) para atestado, férias e licenças, e o Ajuste parcial para o comparecimento ao médico.
+
+- **No Secullum real:**
+  - lidas as 63 justificativas: 23 originais (Id 1 a 23) e 40 criadas pelo programa;
+  - antes de apagar, conferido que nenhuma das 40 estava em cartão (setembro a dezembro) nem em afastamento;
+  - as 40 foram apagadas (DELETE `Justificativas?descricao=`, uma primeiro e conferida); as 23 originais estão
+    intactas;
+  - continuam com "Ajuste" ligado em FALECIM, L-GALA e L-PATER e com as opções de folga em FOLGA, mudanças que o
+    programa fez em 04/11 (o RH decide se volta).
+- **Programa:**
+  - nunca cria nem altera justificativa: `JUSTIFICATIVA_CADASTRO`, `JUSTIFICATIVA_DIA` e `HORISTA` em `DESATIVADOS`;
+    saíram `salvar_justificativa`, `preparar_justificativas`, `preparar_horistas` (job das 6h20), AT/FT, PAUSA15 e os
+    casos T-J1-3, T-Q1-6, T-M1, T-L1 e T-P1-3;
+  - toda Leave Application aprovada vai como afastamento, de 1 dia ou mais, com a justificativa que já existe
+    (`LICENCAS`; a licença do Atestado Medico sempre ATESTAD; licenças legais curtas com LICENÇA; sem linha, não vai);
+  - caso novo T-A3 (atestado de 1 dia), obrigatório para ligar Afastamentos;
+  - Tarefa Secullum de **Ajuste parcial** (`ingestion/ajuste_parcial.py`): Tratamento "Abono parcial" aprovado e a pausa
+    paga do dia (+00:15). Bloqueia o fechamento só da empresa do colaborador, e "Marquei como feita" relê a coluna
+    Ajuste. Cancelado antes do lançamento → Dispensada; depois → tarefa de retirar;
+  - patch `sem_justificativas_secullum`: travas retiradas em Bloqueado e envios desses tipos na fila cancelados.
+- **Testes:** pytest 1563 (engine 99%) e ruff OK; Frappe `test_sincronizacao_secullum` (15), `test_envio_cartao`
+  (11), `test_fechamento` (16), `test_tarefas` (11) e `test_importacao_secullum` (31) OK; migração de
+  `testes.localhost` OK (o site `ponto.localhost` não foi migrado).

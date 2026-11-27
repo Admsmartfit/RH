@@ -45,5 +45,11 @@ def test_motivos_do_programa_ja_sao_neutros():
 	from hrms_secullum_brasil.integrations.secullum import sincronizacao as s
 
 	assert not t.tem_texto_proibido(ih.MOTIVO)
-	assert not t.tem_texto_proibido(s.MOTIVO_PAUSA)
-	assert not t.tem_texto_proibido(s.PAUSA_PAGA.nome_completo)
+	assert not t.tem_texto_proibido(t.MOTIVO_NEUTRO)
+	# o passo a passo do Ajuste parcial da pausa (RH, 27/11/2026) que o RH copia para o Secullum
+	from datetime import date
+
+	passo = s.ajuste_parcial(
+		"Ana", date(2026, 11, 3), 15, t.motivo_para_o_secullum("Pausa paga por liberalidade")
+	)
+	assert not any(t.tem_texto_proibido(p) for p in [passo.titulo, *passo.passos])

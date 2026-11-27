@@ -302,14 +302,18 @@
    "label": "Falta e atestado do horista (AT/FT)",
    "options": "Bloqueado\nTeste\nLigado",
    "default": "Bloqueado",
-   "fieldtype": "Select"
+   "fieldtype": "Select",
+   "hidden": 1,
+   "read_only": 1
   },
   {
    "fieldname": "envio_licencas",
    "label": "Licenças do dia",
    "options": "Bloqueado\nTeste\nLigado",
    "default": "Bloqueado",
-   "fieldtype": "Select"
+   "fieldtype": "Select",
+   "hidden": 1,
+   "read_only": 1
   },
   {
    "fieldname": "column_break_sinc",
@@ -320,14 +324,17 @@
    "label": "Afastamentos",
    "options": "Bloqueado\nTeste\nLigado",
    "default": "Bloqueado",
-   "fieldtype": "Select"
+   "fieldtype": "Select",
+   "description": "Licenças do programa (atestado de 1 dia ou mais, férias, licenças) vão ao Cadastro de afastamento do Secullum, que abona o dia inteiro (RH, 27/11/2026)."
   },
   {
    "fieldname": "envio_justificativas",
    "label": "Cadastro de justificativas",
    "options": "Bloqueado\nTeste\nLigado",
    "default": "Bloqueado",
-   "fieldtype": "Select"
+   "fieldtype": "Select",
+   "hidden": 1,
+   "read_only": 1
   },
   {
    "fieldname": "envio_estrutura",
@@ -395,7 +402,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-02 18:00:00.000000",
+ "modified": "2026-11-27 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Ingestion",
  "name": "Configuracao Secullum",

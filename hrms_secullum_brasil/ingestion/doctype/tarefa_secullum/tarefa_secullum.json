@@ -14,6 +14,14 @@
   "horario_numero",
   "id_banco",
   "verificavel",
+  "section_ajuste",
+  "colaborador",
+  "colaborador_nome",
+  "company",
+  "column_break_aj",
+  "data",
+  "minutos",
+  "retirar",
   "section_passos",
   "atual",
   "esperado",
@@ -48,7 +56,7 @@
    "fieldname": "tipo",
    "fieldtype": "Select",
    "label": "Tipo",
-   "options": "ajustar_horario\ncriar_horario\ncadastrar_feriado\ncriar_justificativa\nconfigurar_banco\noutro",
+   "options": "ajustar_horario\ncriar_horario\ncadastrar_feriado\ncriar_justificativa\nconfigurar_banco\najuste_parcial\noutro",
    "in_standard_filter": 1,
    "read_only": 1
   },
@@ -152,10 +160,62 @@
    "fieldtype": "Datetime",
    "label": "Confirmado em",
    "read_only": 1
+  },
+  {
+   "fieldname": "section_ajuste",
+   "fieldtype": "Section Break",
+   "label": "Ajuste parcial",
+   "depends_on": "eval:doc.tipo=='ajuste_parcial'"
+  },
+  {
+   "fieldname": "colaborador",
+   "fieldtype": "Link",
+   "label": "Colaborador",
+   "options": "Employee",
+   "read_only": 1,
+   "ignore_user_permissions": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "colaborador_nome",
+   "fieldtype": "Data",
+   "label": "Nome",
+   "read_only": 1,
+   "fetch_from": "colaborador.employee_name"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Empresa",
+   "options": "Company",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "column_break_aj",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "data",
+   "fieldtype": "Date",
+   "label": "Dia",
+   "read_only": 1
+  },
+  {
+   "fieldname": "minutos",
+   "fieldtype": "Int",
+   "label": "Minutos do ajuste",
+   "read_only": 1
+  },
+  {
+   "fieldname": "retirar",
+   "fieldtype": "Check",
+   "label": "Retirar o ajuste",
+   "read_only": 1
   }
  ],
  "links": [],
- "modified": "2026-11-02 18:00:00.000000",
+ "modified": "2026-11-27 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Ingestion",
  "name": "Tarefa Secullum",

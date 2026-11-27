@@ -1,5 +1,20 @@
 # PRD — Sincronização Programa → Secullum (cadastro único, envio controlado e configuração guiada)
 
+> **Mudança do RH em 27/11/2026 (vale sobre o resto deste PRD):**
+>
+> - O programa **não cria nem altera justificativas** no Secullum. As 40 que ele tinha criado (AT0030…AT0800,
+>   FT0030…FT0800, PAUSA15, DOASANG, ELEITOR, JUIZO, VESTIB, ACOMPGE, FILHO6, EXAMECA) foram apagadas; ficaram as 23
+>   originais.
+> - **Toda licença vai como afastamento** (Cadastro de afastamento: início, fim, justificativa, motivo), de 1 dia ou
+>   mais: atestado (ATESTAD), férias (FERIAS), gala, luto, paternidade, maternidade e as licenças legais (LICENÇA). O
+>   afastamento abona o dia inteiro. Não há mais justificativa de licença no cartão nem o limite de 3 dias.
+> - **Horista:** não há mais AT/FT por quantidade (seção 7.3 e SS-4 retiradas).
+> - **Abono de horas** (declaração de comparecimento ao médico) e o **+00:15 da pausa paga** vão pelo **Ajuste
+>   parcial** do Secullum, que a API não grava: o programa abre uma Tarefa Secullum com o passo a passo, que trava o
+>   fechamento da empresa até o RH lançar e o programa conferir a coluna Ajuste.
+> - Casos retirados da matriz: T-J1, T-J2, T-J3, T-Q1 a T-Q6, T-M1, T-L1, T-P1 a T-P3. Caso novo: T-A3 (atestado de 1
+>   dia como afastamento).
+
 Versão 2 — 02/11/2026 (respostas do RH: cargas variáveis da ginástica, fim de semana pela escala, funcionário de
 teste qualquer, banco do Secullum). Base técnica: [integracao-secullum-envio.md](integracao-secullum-envio.md) (o que a API
 permite) e [plano-conformidade-2026-11.md](plano-conformidade-2026-11.md) (arquitetura A: Secullum oficial).

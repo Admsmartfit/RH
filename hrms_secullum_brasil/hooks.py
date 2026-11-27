@@ -248,8 +248,7 @@ scheduler_events = {
 			# docs/PRD-banco-talentos-v2.md (RF-03): lembrete da entrevista 2 h antes
 			"hrms_secullum_brasil.apuracao.entrevistas.lembretes",
 		],
-		# falta e atestado dos horistas de ontem e anteontem (AT/FT com a carga do dia) e auditoria dos horários
-		"20 6 * * *": ["hrms_secullum_brasil.ingestion.envios_secullum.preparar_horistas"],
+		# auditoria dos horários do Secullum
 		"0 3 * * *": ["hrms_secullum_brasil.ingestion.auditoria_secullum.auditar"],
 		# docs/PRD-monitoramento-horistas.md: contagem do mês às 19h e WhatsApp que ficou na fila (8h-20h)
 		"0 19 * * *": ["hrms_secullum_brasil.apuracao.monitoramento_horistas.verificar"],

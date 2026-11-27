@@ -118,8 +118,15 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
 
 - O Secullum é o sistema oficial (batida, cartão, espelho, totais). O programa envia o que a API aceita **só pela
   fila** `Envio Secullum` (`ingestion/sincronizacao.py:agendar`); o que enviar fica puro em
-  `integrations/secullum/sincronizacao.py` (operações, catálogo de casos, justificativas AT/FT). Quando enviar:
-  `ingestion/envios_secullum.py` (folgas da escala, horista, licenças/afastamentos, justificativas, estrutura).
+  `integrations/secullum/sincronizacao.py` (operações, catálogo de casos, `LICENCAS`). Quando enviar:
+  `ingestion/envios_secullum.py` (folgas da escala, licenças como afastamento, estrutura).
+- **O programa nunca cria nem altera justificativas no Secullum** (RH, 27/11/2026): só usa as que já existem lá
+  (`sincronizacao.LICENCAS`; teste contra `fixtures/reais/justificativas.json`). Toda licença (atestado de 1 dia ou
+  mais, férias, licenças) vai como **afastamento** (`FuncionariosAfastamentos`, abona o dia inteiro). Cadastro de
+  justificativas, licença do dia e AT/FT do horista ficam em `DESATIVADOS`. Abono de horas (Tratamento "Abono
+  parcial", declaração de comparecimento) e o +00:15 da pausa paga viram **Tarefa Secullum de Ajuste parcial**
+  (`ingestion/ajuste_parcial.py`: bloqueia o fechamento da empresa do colaborador; "Marquei como feita" relê a coluna
+  Ajuste do GET Batidas). A API não tem a rota do Ajuste parcial.
 - Toda trava por tipo: Bloqueado → Teste (só quem tem `Caso de Teste Secullum` aberto) → Ligado (empresas liberadas);
   Ligado só com os casos obrigatórios aprovados (`validar_travas`). "Suspender todos os envios" vence tudo.
 - Nunca cobrir batida original: justificativa em dia com batida é cancelada. Depois de enviar, relê o Secullum
@@ -178,10 +185,9 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   **incluída pelo sistema** (tratamento: WhatsApp, termo, RH; `EntradaDia.marcacoes_incluidas`) é paga, na rubrica
   PAUSA_PAGA, e não é trabalho; a batida no relógio é só trabalho. Pelo WhatsApp, uma pausa por dia
   (`d1.pausas_incluidas`); passar disso + tolerância abre `excesso_jornada_nao_autorizada`, cujo aviso é
-  `dia_seguinte.SEMPRE_CONFERIR` (sempre fila manual). No Secullum (RH, 13/11/2026): o intervalo vai como batida
-  pelo envio do cartão e, **uma vez por dia**, a PAUSA15 no primeiro par livre (`edicao_cartao.operacoes(pausa_paga=)`,
-  `envio_cartao.marcador_da_pausa`, campo `pausa_enviada`); o RH apaga a PAUSA15 no Secullum e lança +00:15 no
-  Ajuste (a API não grava o Ajuste). Sem lista, conferência ou trava.
+  `dia_seguinte.SEMPRE_CONFERIR` (sempre fila manual). No Secullum (RH, 13/11/2026; 27/11/2026): o intervalo vai
+  como batida pelo envio do cartão e o +00:15 vira tarefa de Ajuste parcial, uma por dia
+  (`envio_cartao.ajuste_da_pausa`). Não existe mais a PAUSA15.
 - **Nunca "pausa/intervalo pago, remunerado ou por liberalidade" fora do programa** (RH, 13/11/2026): no Secullum
   (motivo da batida, nome da justificativa) e no WhatsApp ao colaborador/prestador. Regra pura em
   `engine/texto_externo.py`: `edicao_cartao.operacoes` troca o motivo pelo neutro (`motivo_para_o_secullum`) e

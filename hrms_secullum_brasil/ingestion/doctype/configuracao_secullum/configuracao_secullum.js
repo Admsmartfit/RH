@@ -64,10 +64,6 @@ frappe.ui.form.on("Configuracao Secullum", {
 			grupo
 		);
 		frm.add_custom_button(__("Tarefas no Secullum"), () => frappe.set_route("List", "Tarefa Secullum", { situacao: ["in", ["Pendente", "Divergente", "Feita (RH)"]] }), grupo);
-		frm.add_custom_button(__("Preparar justificativas"), () =>
-			frappe.call("hrms_secullum_brasil.ingestion.envios_secullum.preparar_justificativas").then((r) => frappe.msgprint(r.message)),
-			grupo
-		);
 		frm.add_custom_button(__("Enviar estruturas"), () =>
 			frappe.call("hrms_secullum_brasil.ingestion.envios_secullum.enviar_estruturas").then((r) => frappe.msgprint(r.message)),
 			grupo

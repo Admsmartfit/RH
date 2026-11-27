@@ -184,7 +184,7 @@ flowchart TD
     %% =========================================================== 11. EFEITOS
     subgraph S11["11 · Efeitos do tratamento"]
         J1["Reapura o dia"]
-        J2["Envio ao Secullum pela fila<br/>(Envio Cartão Secullum, trava envio_correcoes)<br/>batida muda de coluna por Troca;<br/>PAUSA15 1x por dia se tiver pausa paga<br/>🔗 /app/envio-cartao-secullum"]
+        J2["Envio ao Secullum pela fila<br/>(Envio Cartão Secullum, trava envio_correcoes)<br/>batida muda de coluna por Troca;<br/>pausa paga: tarefa de Ajuste parcial 1x por dia<br/>🔗 /app/envio-cartao-secullum"]
         J3{"Secullum confirmou?"}
         J4["Confirmado"]
         J5["Divergente / Erro → pendência<br/>(nunca desfaz o programa)<br/>🔗 /ponto/inconsistencias"]

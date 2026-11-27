@@ -17,3 +17,4 @@ hrms_secullum_brasil.patches.licencas_sem_saldo
 hrms_secullum_brasil.patches.cobertura_padroes
 hrms_secullum_brasil.patches.remover_planejador
 hrms_secullum_brasil.patches.talentos_v2
+hrms_secullum_brasil.patches.sem_justificativas_secullum

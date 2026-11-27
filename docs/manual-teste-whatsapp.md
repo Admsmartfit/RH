@@ -1,7 +1,8 @@
 # Manual: configurar e testar o WhatsApp do programa (passo a passo)
 
-Escrito para o RH, em 05/11/2026 (docs/PRD-whatsapp-aceite-auditoria.md, etapa 5). Não precisa saber programação:
-siga os passos na ordem.
+Escrito para o RH, em 05/11/2026 (docs/PRD-whatsapp-aceite-auditoria.md, etapa 5); revisado em 27/11/2026 com as
+unidades liberadas, os gestores, a cobertura de faltas, o Banco de Talentos e o quadro de tarefas. Não precisa saber
+programação: siga os passos na ordem.
 
 > **Os links** abaixo abrem o programa **neste computador** (`http://localhost:8000`). Se estiver em outro computador,
 > troque `localhost:8000` pelo endereço que você usa para entrar no programa.
@@ -10,8 +11,18 @@ siga os passos na ordem.
 
 ## 1. Entenda antes de começar (3 minutos)
 
-O programa manda pelo WhatsApp os avisos do ponto (dia seguinte, termo, escala, convite de turno, horista). Três
-cuidados protegem o número da empresa contra bloqueio e os colaboradores contra mensagem errada:
+O programa manda pelo WhatsApp:
+
+- **ao colaborador** (só com aceite): dia seguinte (D+1), termo de ocorrências, escala (turno incluído, alterado ou
+  removido), pedido de disponibilidade, documento para assinar (troca de horário), convite e oferta de turno,
+  cobrança de inconsistência, aviso de atraso (botão da tela Termos) e tarefa do quadro mandada à equipe;
+- **ao gestor e ao RH** (sem aceite): resposta do colaborador ao D+1, termo pendente, vaga de cobertura preenchida ou
+  não, falta sem batida, horista além de 4h sem intervalo e o resumo da manhã do quadro de tarefas;
+- **ao prestador e ao candidato do Banco de Talentos:** código de confirmação do cadastro, oferta e confirmação de
+  plantão, convite e lembrete de entrevista e as mensagens do funil.
+
+Toda mensagem passa pelas mesmas travas. Três cuidados protegem o número da empresa contra bloqueio e os
+colaboradores contra mensagem errada:
 
 | Cuidado | O que faz |
 |---|---|
@@ -26,7 +37,10 @@ O interruptor geral fica na [Configuração Apuração](http://localhost:8000/ap
 |---|---|
 | **Desligado** | Nada sai. A mensagem fica registrada como "Não enviada (desligado)". |
 | **Teste** | Tudo vai só para o **Número de teste**. Situação da mensagem: "Enviada (teste)". |
-| **Ligado** | Envio de verdade, para quem aceitou. |
+| **Ligado** | Envio de verdade, para quem aceitou, **só nas unidades liberadas** (passo 9). Nas outras, a mensagem fica "Aguardando envio manual". |
+
+**Nenhum texto que sai do programa fala de "pausa paga", "intervalo remunerado" ou "liberalidade".** Se uma mensagem
+tiver isso, ela é barrada e fica registrada com o motivo.
 
 O programa **não lê** as mensagens que chegam no número da empresa.
 
@@ -81,8 +95,10 @@ Para cada passo: **faça**, **confira** o que deve aparecer e, se não aparecer,
   **Envio de WhatsApp** para **Teste** e salve. Deixe o programa trabalhar um dia (ou gere as mensagens: emita um
   termo, publique uma escala, mande um convite de turno).
 - **Confira:**
-  - chega no seu celular **uma mensagem de cada tipo** (dia seguinte, termo, escala, convite, horista), cada uma
-    começando com `[TESTE] para: Nome — Colaborador (final 1234)`;
+  - chega no seu celular **uma mensagem de cada tipo** que você gerou (dia seguinte, termo, escala, convite, oferta de
+    cobertura, horista), cada uma começando com `[TESTE] para: Nome — Colaborador (final 1234)`;
+  - as **regras que estão "Em teste"** também vão para o seu número no modo Teste (no Ligado, elas ficam na fila do
+    RH, passo 9);
   - abra um link de uma dessas mensagens: aparece a **faixa laranja "Modo de teste: nada será gravado"**. Ao tentar
     confirmar, o programa responde "Modo de teste: nada foi gravado.";
   - na [lista de mensagens](http://localhost:8000/app/notificacao-whatsapp?situacao=Enviada%20%28teste%29), a
@@ -123,14 +139,45 @@ Para cada passo: **faça**, **confira** o que deve aparecer e, se não aparecer,
     (ou no Secullum, se a origem for o Secullum) e peça para ler o QR code de novo. **Quando o celular muda, o
     aceite volta a Pendente**: o número novo precisa aceitar.
 
-### Passo 9: ligar para valer, regra por regra
+### Passo 9: gestores e RH que recebem avisos
 
-- **Faça:** quando os aceites estiverem colhidos, mude **Envio de WhatsApp** para **Ligado**. Deixe **Exigir o aceite
-  do colaborador** marcado. Depois ligue cada regra de envio (Regra Envio WhatsApp) como já era: primeiro "Em teste"
-  (o RH confere e envia à mão), depois "Em produção".
-- **Confira:** quem aceitou recebe. Quem não aceitou aparece em **"Barradas pelos filtros de segurança"** na fila de
-  WhatsApp da central de inconsistências, com o motivo **"sem aceite do WhatsApp"** e a contagem por unidade. Os
-  gestores recebem sem precisar de aceite (decisão do RH).
+- **Faça:** na Configuração Apuração, tabela do **gestor da unidade** (uma linha por empresa), marque **Recebe
+  avisos** para quem deve receber os avisos de gestor por WhatsApp (pode ser colaborador ou usuário que não é
+  funcionário). Confira o **celular** de cada um. Em **WhatsApp do RH: instrutor horista sem intervalo**, ponha o
+  número do RH que recebe essa lista diária.
+- **Confira:** no modo Teste, gere um aviso de gestor (ex.: um termo pendente ou uma vaga de cobertura) e veja chegar
+  `[TESTE] para: Nome — Gestor`.
+- Gestores e RH **não precisam de aceite** (decisão do RH).
+
+### Passo 10: Banco de Talentos e cobertura (se for usar)
+
+- **Prestador e candidato não leem o cartaz:** o aceite deles é o **Termo de Credenciamento** aceito no cadastro pelo
+  QR code da unidade.
+- **No modo Teste**, o código de confirmação do cadastro vai para o **seu** número: para testar o cadastro, use o
+  seu celular como o do candidato.
+- **Ofertas de turno** e confirmações saem **na hora** (não esperam o ritmo), só entre as horas da configuração
+  ("Ofertas a partir de" 5h, "até" 22h).
+- **Confira:** com o modo Teste, abra uma vaga de cobertura de teste e veja chegar a oferta; o link abre com a faixa
+  de teste e o "Quero este turno" não grava.
+
+### Passo 11: ligar para valer, unidade por unidade e regra por regra
+
+- **Faça:**
+  1. quando os aceites de uma unidade estiverem colhidos, mude **Envio de WhatsApp** para **Ligado** e deixe **Exigir o
+     aceite do colaborador** marcado;
+  2. na tabela **Unidades liberadas para o envio automático**, inclua **uma unidade** e salve. O programa aceita **só
+     uma unidade nova por gravação**: libere a próxima depois de conferir a primeira por alguns dias;
+  3. ligue cada regra de envio (Regra Envio WhatsApp): primeiro **Em teste** (a mensagem fica "Aguardando envio
+     manual" e o RH confere e envia pela fila), depois **Em produção**. As regras do **dia seguinte** só vão a "Em
+     produção" depois de algumas mensagens conferidas e enviadas em teste; o aviso oficial de "Horas além da jornada
+     sem autorização" fica **sempre** em teste (o RH confere cada um).
+- **Confira:**
+  - nas unidades liberadas, quem aceitou recebe sozinho;
+  - nas outras unidades, as mensagens ficam **"Aguardando envio manual"** na fila (Painel → Fila do WhatsApp);
+  - quem não aceitou aparece em **"Barradas pelos filtros de segurança"**, com o motivo **"sem aceite do WhatsApp"**
+    e a contagem por unidade.
+- **Mensagens manuais** (código de confirmação, "Enviar teste", reenviar, convite do Banco de Talentos, aviso de
+  atraso) não dependem da unidade liberada, mas continuam exigindo o aceite do colaborador.
 
 ---
 
@@ -153,4 +200,6 @@ A situação vira **Revogado** e nada mais é enviado a ele. Para voltar, ele l�
 | Tudo "Barrada" com "sem aceite do WhatsApp" | Está em Ligado e as pessoas não aceitaram: imprima o cartaz (passo 8) ou volte para Teste. |
 | Muitas "Na fila" | Normal com o ritmo: saem espaçadas, das 8h às 20h, até o limite do dia. |
 | "Sem telefone" | Celular vazio ou inválido no cadastro. |
+| Tudo "Aguardando envio manual" numa unidade | A unidade não está em **Unidades liberadas** ou a regra está "Em teste". Envie pela fila ou libere a unidade (passo 11). |
+| "Barrada" com "texto fala de pausa ou intervalo pago" | O texto da regra ou da mensagem fala de pausa paga, remunerada ou liberalidade. Corrija o texto da regra. |
 | Número bloqueado pelo WhatsApp | Pare tudo (Desligado). Confira se os colaboradores salvaram o contato e mandaram a primeira mensagem. A alternativa é o WhatsApp oficial (API da Meta), que é pago. |

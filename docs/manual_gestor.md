@@ -153,11 +153,11 @@ O prazo é de **3 dias úteis**. Depois dele, você recebe um WhatsApp por dia �
 avisado. O colaborador também pode assinar pelo celular, pelo link do WhatsApp dele (CPF e código): aí você não precisa
 registrar nada.
 
-## Planejador de escalas 5x2
+## Quadro de tarefas
 
-Painel → **Planejador**: simula propostas de escala dos instrutores com o ponto real e as regras da jornada. Nada é
-gravado: escolha a proposta, abra a tela Escalas e lance as mudanças da lista "O que mudar" (o painel do planejador
-aparece lá); marque cada uma como lançada.
+Painel → **Tarefas**: os avisos para você, o RH e o administrador, em quatro colunas. Você cria tarefas para o RH, para
+você e para a sua equipe (a equipe recebe só pelo WhatsApp, e só quem aceitou). O planejador de escalas foi retirado
+em 18/11/2026: a escala é montada na tela **Escalas**.
 
 ## Escala e trocas
 

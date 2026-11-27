@@ -91,8 +91,16 @@ class TratamentodePonto(Document):
 
 	def _enviar_ao_secullum(self, **justificativas):
 		"""CP-10: correção marcada para enviar vai ao cartão do Secullum só depois de aprovada (fila, com a trava)."""
-		# abono parcial fica só no programa (a API do Secullum não tem abono por minutos)
-		if not cint(self.enviar_secullum) or self.tipo in (COMPENSACAO, ABONO_PARCIAL):
+		if self.tipo == ABONO_PARCIAL:
+			# a API do Secullum não tem o Ajuste parcial: vira tarefa do RH (RH, 27/11/2026)
+			from hrms_secullum_brasil.ingestion import ajuste_parcial
+
+			if self.docstatus == 2:
+				ajuste_parcial.abono_parcial_cancelado(self)
+			else:
+				ajuste_parcial.abono_parcial_aprovado(self)
+			return
+		if not cint(self.enviar_secullum) or self.tipo == COMPENSACAO:
 			return
 		from hrms_secullum_brasil.ingestion.envio_cartao import agendar
 

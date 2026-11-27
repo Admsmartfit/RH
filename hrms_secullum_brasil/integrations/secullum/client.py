@@ -394,9 +394,6 @@ class HttpSecullumClient(SecullumClient):
 
 	# --- envio de cadastros (docs/PRD-sincronizacao-secullum.md); POST = inclui ou altera pela chave
 
-	def salvar_justificativa(self, corpo: dict) -> None:
-		self._api("POST", "Justificativas", json_body=corpo)
-
 	def salvar_afastamento(self, corpo: dict) -> None:
 		self._api("POST", "FuncionariosAfastamentos", json_body=corpo)
 

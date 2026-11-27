@@ -283,19 +283,6 @@ class MockSecullumClient(SecullumClient):
 
 	# ------------------------------------------------------------------ envio de cadastros (sincronização)
 
-	def salvar_justificativa(self, corpo: dict) -> None:
-		"""Upsert pelo nome abreviado, devolvido no formato do GET (PascalCase)."""
-		self._chamada("POST", "Justificativas", corpo)
-		if not corpo.get("nomeAbreviado"):
-			raise SecullumValidacaoError([{"Property": "NomeAbreviado", "Message": "Obrigatório."}])
-		lista = self.cadastros["justificativas"]
-		atual = next((j for j in lista if j.get("NomeAbreviado") == corpo["nomeAbreviado"]), None)
-		novo = {k[0].upper() + k[1:]: v for k, v in corpo.items()}
-		if atual:
-			atual.update(novo)
-		else:
-			lista.append({"Id": len(lista) + 1000, **novo})
-
 	def salvar_afastamento(self, corpo: dict) -> None:
 		self._chamada("POST", "FuncionariosAfastamentos", corpo)
 		self.cadastros["afastamentos"].append(

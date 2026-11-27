@@ -112,7 +112,11 @@ def marcar_feita(tarefa: str) -> str:
 	doc = frappe.get_doc(TAREFA, tarefa)
 	doc.update({"confirmado_por": frappe.session.user, "confirmado_em": now_datetime()})
 	esperados = json.loads(doc.valores_esperados or "[]")
-	if not cint(doc.verificavel) or not esperados:
+	if doc.tipo == "ajuste_parcial":
+		from hrms_secullum_brasil.ingestion import ajuste_parcial
+
+		doc.situacao, doc.divergencia = ajuste_parcial.conferir(doc)
+	elif not cint(doc.verificavel) or not esperados:
 		if not doc.evidencia:
 			frappe.throw(
 				_("Esta alteração o programa não consegue ler pela API: anexe o print da tela do Secullum.")

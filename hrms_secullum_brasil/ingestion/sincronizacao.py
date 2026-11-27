@@ -192,8 +192,6 @@ def executar(client, op: dict) -> None:
 	rota, metodo = op["rota"], op["metodo"]
 	if rota.startswith("CartaoPonto"):
 		client.editar_cartao(metodo, rota, op["corpo"])
-	elif rota == "Justificativas":
-		client.salvar_justificativa(op["corpo"])
 	elif rota == "FuncionariosAfastamentos":
 		client.salvar_afastamento(op["corpo"])
 	elif rota == "FuncionariosAfastamentos/Cpf":
@@ -248,17 +246,6 @@ def _conferir(doc, client, ops: list[dict]) -> tuple[str, str]:
 		return "Confirmado", _("Afastamento {0} no Secullum.").format(
 			_("retirado") if doc.desfazer else _("lançado")
 		)
-	if doc.tipo == s.JUSTIFICATIVA_CADASTRO:
-		atuais = {j.get("NomeAbreviado"): j for j in client.listar_justificativas()}
-		faltas = []
-		for o in ops:
-			nome = o["corpo"]["nomeAbreviado"]
-			regra = next((j for j in s.todas_as_justificativas() if j.nome == nome), None)
-			if regra:
-				faltas += [f"{nome}: {f}" for f in s.justificativa_diverge(regra, atuais.get(nome))]
-		return (
-			("Divergente", "; ".join(faltas)) if faltas else ("Confirmado", _("Justificativas conferidas."))
-		)
 	if doc.tipo == s.ESTRUTURA:
 		descricao = ops[0]["corpo"]["descricao"]
 		ok = any(e.get("Descricao") == descricao for e in client.listar_estruturas())
@@ -305,7 +292,7 @@ def processar(nome: str) -> str | None:
 		if doc.tipo in DIA_A_DIA and doc.employee:
 			registro = _registro_do_dia(client, cpf_de(doc.employee), getdate(doc.data))
 			doc.antes = json.dumps(registro or {}, ensure_ascii=False, default=str)
-			cabe, motivo = s.cabe_no_dia(registro, ops)
+			cabe, motivo = s.cabe_no_dia(registro)
 			if not doc.desfazer and not cabe:
 				doc.update(
 					{
@@ -390,11 +377,15 @@ def bloqueios_do_fechamento(doc) -> list[str]:
 				len(ruins), ", ".join(ruins[:5])
 			)
 		)
-	tarefas = frappe.get_all(
-		"Tarefa Secullum",
-		filters={"bloqueia_fechamento": 1, "situacao": ["in", ["Pendente", "Feita (RH)", "Divergente"]]},
-		pluck="titulo",
-	)
+	tarefas = [  # sem empresa (horário, feriado) vale para todas; o Ajuste parcial só para a do colaborador
+		t.titulo
+		for t in frappe.get_all(
+			"Tarefa Secullum",
+			filters={"bloqueia_fechamento": 1, "situacao": ["in", ["Pendente", "Feita (RH)", "Divergente"]]},
+			fields=["titulo", "company"],
+		)
+		if not t.company or t.company == doc.company
+	]
 	if tarefas:
 		saida.append(
 			_("{0} tarefa(s) no Secullum pendente(s) (Tarefa Secullum): {1}.").format(

@@ -1,10 +1,12 @@
 """Sincronização programa → Secullum (docs/PRD-sincronizacao-secullum.md). Python puro: travas, catálogo de casos de
-teste, justificativas por quantidade e as operações (rota, método, corpo) de cada tipo de envio.
+teste e as operações (rota, método, corpo) de cada tipo de envio.
+
+O programa **nunca cria nem altera justificativas** no Secullum (RH, 27/11/2026): usa só as que já existem lá.
 
 O Frappe (ingestion/sincronizacao.py) decide **quando** enviar e grava a fila; aqui fica **o que** enviar.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date
 
 # ------------------------------------------------------------------ tipos de envio e travas (SS-1)
@@ -43,6 +45,11 @@ NOMES_TIPOS = {
 # tirar daqui. Estrutura (04/11/2026): os gestores não usam o Secullum, trabalham no painel do programa.
 DESATIVADOS = {
 	ESTRUTURA: "Envio da estrutura (gestor da unidade) desativado no programa: os gestores não usam o Secullum.",
+	# RH, 27/11/2026: o programa não cria justificativas no Secullum; licenças e atestados vão como afastamento
+	JUSTIFICATIVA_CADASTRO: "O programa não cria nem altera justificativas no Secullum (RH, 27/11/2026).",
+	JUSTIFICATIVA_DIA: "Licenças e atestados vão ao Secullum como afastamento (RH, 27/11/2026).",
+	HORISTA: "Falta e atestado do horista não vão mais como AT/FT (RH, 27/11/2026): atestado vai como afastamento "
+	"e o abono de horas vira tarefa de Ajuste parcial.",
 }
 
 BLOQUEADO, TESTE, LIGADO = "Bloqueado", "Teste", "Ligado"
@@ -82,34 +89,6 @@ class CasoDeTeste:
 
 CATALOGO = (
 	CasoDeTeste(
-		"T-J1",
-		JUSTIFICATIVA_CADASTRO,
-		'Ajustar a justificativa "FOLGA" com "Calcular como folga"',
-		"Justificativas → FOLGA: opção Calcular como folga marcada",
-		precisa_colaborador=False,
-	),
-	CasoDeTeste(
-		"T-J2",
-		JUSTIFICATIVA_CADASTRO,
-		"Criar uma licença que não existe (DOASANG — doação de sangue)",
-		"Justificativas → DOASANG aparece com Ajuste marcado",
-		precisa_colaborador=False,
-	),
-	CasoDeTeste(
-		"T-J3",
-		JUSTIFICATIVA_CADASTRO,
-		'Atualizar as opções de uma existente (ATESTAD com "Ajuste")',
-		"Justificativas → ATESTAD com Ajuste marcado; o resto igual",
-		precisa_colaborador=False,
-	),
-	CasoDeTeste(
-		"T-Q1",
-		JUSTIFICATIVA_CADASTRO,
-		"Criar as justificativas por quantidade (AT0130 e FT0130, valor do dia 01:30)",
-		"Justificativas → AT0130 (Ajuste, valor 01:30) e FT0130 (Lançar como falta, valor 01:30)",
-		precisa_colaborador=False,
-	),
-	CasoDeTeste(
 		"T-F1",
 		FOLGA_ESCALA,
 		"Folga num dia futuro de trabalho",
@@ -129,39 +108,13 @@ CATALOGO = (
 		"Secullum recusa; o programa mostra o aviso e nada muda no cartão",
 	),
 	CasoDeTeste("T-F5", FOLGA_ESCALA, "Folga num domingo (revezamento)", "Cartão do domingo: FOLGA"),
-	CasoDeTeste(
-		"T-L1",
-		JUSTIFICATIVA_DIA,
-		"Licença legal de um dia (doação de sangue)",
-		"Cartão do dia: DOASANG; dia abonado, sem perda de DSR",
-	),
 	CasoDeTeste("T-A1", AFASTAMENTO, "Afastamento de 3 dias", "Os 3 dias com a justificativa do afastamento"),
 	CasoDeTeste("T-A2", AFASTAMENTO, "Desfazer o afastamento", "Os 3 dias voltam ao normal"),
 	CasoDeTeste(
-		"T-Q2", HORISTA, "Atestado do horista num dia de 1h30 (AT0130)", "Cartão: AT0130; 1:30 abonadas"
-	),
-	CasoDeTeste("T-Q3", HORISTA, "Falta do horista num dia de 3h (FT0300)", "Cartão: FT0300; 3:00 em FALTAS"),
-	CasoDeTeste(
-		"T-Q4",
-		HORISTA,
-		"Desfazer a falta (a batida chegou depois)",
-		"Cartão: FT retirado; o dia mostra as horas trabalhadas",
-	),
-	CasoDeTeste(
-		"T-Q5", HORISTA, "Atestado num sábado de escala de 5h (AT0500)", "Cartão: AT0500; 5:00 abonadas"
-	),
-	CasoDeTeste(
-		"T-Q6",
-		HORISTA,
-		"Carga fora do passo de 30 min (1h15)",
-		"Atestado AT0130 / falta FT0100 e o aviso de arredondamento",
-	),
-	CasoDeTeste(
-		"T-M1",
-		HORISTA,
-		"Musculação: trabalho em horário diferente da referência (ex.: 18h-22h)",
-		"Totais do dia: 4:00 normais, sem atraso nem extra",
-		envia=False,
+		"T-A3",
+		AFASTAMENTO,
+		"Atestado de 1 dia como afastamento (ATESTAD)",
+		"Cadastro de afastamento com o dia e ATESTAD; o dia inteiro abonado no cartão",
 	),
 	CasoDeTeste(
 		"T-H1",
@@ -194,33 +147,6 @@ CATALOGO = (
 		"Estruturas → a unidade com o responsável e os funcionários",
 		precisa_colaborador=False,
 	),
-	# pausa paga por liberalidade do instrutor (RH, 04/11/2026): não obrigatórios (só se for usar o envio)
-	CasoDeTeste(
-		"T-P1",
-		JUSTIFICATIVA_CADASTRO,
-		"Criar a justificativa da pausa paga (PAUSA15, valor do dia 00:15, Ajuste)",
-		"Justificativas → PAUSA15 com Ajuste marcado e valor do dia 00:15",
-		obrigatorio=False,
-		precisa_colaborador=False,
-	),
-	CasoDeTeste(
-		"T-P2",
-		JUSTIFICATIVA_DIA,
-		"Lançar a PAUSA15 no primeiro grupo livre de um dia trabalhado (as batidas ficam)",
-		"Cartão do dia: as batidas iguais e PAUSA15 no grupo livre; Totais do dia: Ajuste com 0:15 a mais e as horas "
-		"trabalhadas sem mudar (se o Ajuste não somar, anotar: o Secullum não paga a pausa pela justificativa)",
-		obrigatorio=False,
-	),
-	# o T-P2 lançou só a justificativa e o Ajuste ficou 0:00 (RH, 09/11/2026): o fluxo completo, com o intervalo
-	CasoDeTeste(
-		"T-P3",
-		JUSTIFICATIVA_DIA,
-		"Pausa paga completa: a saída vai para a Saída 2, o intervalo de 15 min entra no meio da jornada e a PAUSA15 "
-		"no 3º par",
-		"Cartão do dia: Entrada 1 e Saída 2 com as batidas do relógio (sem lápis), Saída 1 e Entrada 2 com o intervalo "
-		"(manual, 15 min) e PAUSA15 no 3º par; o caso mostra o Ajuste que o Secullum calculou (o certo é 00:15)",
-		obrigatorio=False,
-	),
 )
 POR_CODIGO = {c.codigo: c for c in CATALOGO}
 
@@ -234,145 +160,89 @@ def faltando_para_ligar(tipo: str, aprovados: set[str]) -> list[str]:
 	return [c.codigo for c in casos_do_tipo(tipo) if c.obrigatorio and c.codigo not in aprovados]
 
 
-# ------------------------------------------------------------------ justificativas (seção 6 e 7.3)
-
-PASSO_MIN = 30
-MAXIMO_MIN = 480
+# ------------------------------------------------------------------ afastamentos e Ajuste parcial (RH, 27/11/2026)
 
 
 def hhmm(minutos: int) -> str:
 	return f"{minutos // 60:02d}:{minutos % 60:02d}"
 
 
-def quantidade_arredondada(minutos: int, *, para_cima: bool) -> int:
-	"""SS-D8: passos de 30 min, a favor do empregado (atestado para cima, falta para baixo), de 0h30 a 8h."""
-	if minutos <= 0:
-		return 0
-	passos = -(-minutos // PASSO_MIN) if para_cima else minutos // PASSO_MIN
-	return min(max(passos * PASSO_MIN, PASSO_MIN), MAXIMO_MIN)
-
-
-def nome_quantidade(prefixo: str, minutos: int) -> str:
-	"""("AT", 90) -> "AT0130"."""
-	return f"{prefixo}{minutos // 60:02d}{minutos % 60:02d}"
-
-
-def justificativa_horista(tipo: str, minutos: int) -> tuple[str, int, bool]:
-	"""(nome, minutos enviados, arredondou?) — tipo "atestado" ou "falta"."""
-	atestado = tipo == "atestado"
-	quantidade = quantidade_arredondada(minutos, para_cima=atestado)
-	return nome_quantidade("AT" if atestado else "FT", quantidade), quantidade, quantidade != minutos
-
-
-@dataclass(frozen=True)
-class Justificativa:
-	nome: str  # nome abreviado (7)
-	nome_completo: str
-	opcoes: dict = field(default_factory=dict)  # campos do POST Justificativas (camelCase), só os ligados
-	valor_dia: str = ""
-
-
-def _ajuste(nome, completo, **extra) -> Justificativa:
-	return Justificativa(nome, completo, {"ajuste": True, **extra})
-
-
-# Seção 6: as que já existem no Secullum (lidas em 02/11/2026) mantêm o nome; as outras são criadas.
-LEGAIS = (
-	Justificativa("FOLGA", "FOLGA", {"calcularComoFolga": True, "naoPermitirFuncionariosUtilizar": True}),
-	_ajuste("ATESTAD", "ATESTADO MEDICO"),
-	_ajuste("FALECIM", "FALECIMENTO"),
-	_ajuste("L-GALA", "LICENCA GALA"),
-	_ajuste("L-PATER", "LICENCA PATERNIDADE"),
-	_ajuste("DOASANG", "DOACAO DE SANGUE"),
-	_ajuste("ELEITOR", "ALISTAMENTO ELEITORAL"),
-	_ajuste("JUIZO", "COMPARECIMENTO EM JUIZO"),
-	_ajuste("VESTIB", "VESTIBULAR"),
-	_ajuste("ACOMPGE", "ACOMPANHAR CONSULTA GESTANTE"),
-	_ajuste("FILHO6", "FILHO ATE 6 ANOS AO MEDICO"),
-	_ajuste("EXAMECA", "EXAMES PREVENTIVOS DE CANCER"),
-)
-
-# Leave Type do programa -> justificativa do Secullum (dia a dia ou afastamento)
+# Leave Type do programa -> justificativa que JÁ EXISTE no Secullum. Toda licença (atestado de 1 dia ou mais, férias,
+# licenças) vai como afastamento (Cadastro de afastamento), que abona o dia inteiro sozinho. Licença sem linha aqui
+# (ex.: não remunerada) não vai ao Secullum.
 LICENCAS = {
+	"Atestado Médico": "ATESTAD",
+	"Férias": "FERIAS",
 	"Casamento": "L-GALA",
 	"Falecimento": "FALECIM",
 	"Licença-paternidade": "L-PATER",
 	"Licença-maternidade": "L-MATER",
-	"Doação de sangue": "DOASANG",
-	"Alistamento eleitoral": "ELEITOR",
-	"Comparecimento em juízo": "JUIZO",
-	"Vestibular": "VESTIB",
-	"Acompanhar consulta da gestante": "ACOMPGE",
-	"Filho até 6 anos ao médico": "FILHO6",
-	"Exames preventivos de câncer": "EXAMECA",
-	"Férias": "FERIAS",
-	"Atestado Médico": "ATESTAD",
-}
-# acima deste número de dias a licença vai como afastamento (FuncionariosAfastamentos), não dia a dia
-DIAS_PARA_AFASTAMENTO = 3
-
-
-def justificativas_por_quantidade() -> list[Justificativa]:
-	saida = []
-	for minutos in range(PASSO_MIN, MAXIMO_MIN + 1, PASSO_MIN):
-		valor = hhmm(minutos)
-		saida.append(
-			Justificativa(
-				nome_quantidade("AT", minutos), f"ATESTADO HORISTA {valor}", {"ajuste": True}, valor
-			)
-		)
-		saida.append(
-			Justificativa(
-				nome_quantidade("FT", minutos),
-				f"FALTA HORISTA {valor}",
-				{"lancarComoHorasFalta": True},
-				valor,
-			)
-		)
-	return saida
-
-
-# pausa paga por liberalidade do instrutor (RH, 04/11/2026): a API não aceita minutos livres (cada justificativa tem
-# valor fixo e o cartão só recebe "Justificativa no Grupo"); como a pausa é sempre de 15 min, uma justificativa fixa
-# de 0:15 com Ajuste, lançada num grupo livre do dia (as batidas ficam). Precisa dos casos T-P1 e T-P2.
-# RH, 13/11/2026: o nome no Secullum nunca fala de pausa paga/remunerada (fica no espelho homologado)
-PAUSA_PAGA = Justificativa("PAUSA15", "PAUSA 15 MINUTOS", {"ajuste": True}, "00:15")
-# justificativas que podem ir num dia com batida (num grupo livre): nunca cobrem uma batida
-PODE_COM_BATIDA = frozenset({PAUSA_PAGA.nome})
-
-
-def todas_as_justificativas() -> list[Justificativa]:
-	return [*LEGAIS, *justificativas_por_quantidade(), PAUSA_PAGA]
-
-
-OPCOES_GET = {  # campo do POST (camelCase) -> campo do GET (PascalCase)
-	"ajuste": "Ajuste",
-	"calcularComoFolga": "CalcularComoFolga",
-	"lancarComoHorasFalta": "LancarComoHorasFalta",
-	"naoPermitirFuncionariosUtilizar": "NaoPermitirFuncionariosUtilizar",
-	"descontarDsr": "DescontarDsr",
+	"Recesso de Estagio": "RECES",
+	"Doação de sangue": "LICENÇA",
+	"Alistamento eleitoral": "LICENÇA",
+	"Comparecimento em juízo": "LICENÇA",
+	"Vestibular": "LICENÇA",
+	"Acompanhar consulta da gestante": "LICENÇA",
+	"Filho até 6 anos ao médico": "LICENÇA",
+	"Exames preventivos de câncer": "LICENÇA",
 }
 
 
-def corpo_justificativa(j: Justificativa, atual: dict | None = None) -> dict:
-	"""Corpo do POST Justificativas. Com `atual` (GET), mantém as opções que já estavam e liga as da regra."""
-	corpo = {"nomeAbreviado": j.nome, "nomeCompleto": (atual or {}).get("NomeCompleto") or j.nome_completo}
-	for chave_post, chave_get in OPCOES_GET.items():
-		corpo[chave_post] = bool((atual or {}).get(chave_get))
-	corpo.update(j.opcoes)
-	if j.valor_dia:
-		corpo["valorDia"] = j.valor_dia
-	return corpo
+def motivo_do_afastamento(leave_type: str, referencia: str) -> str:
+	"""Motivo do Cadastro de afastamento (nunca o CID: só o tipo e o número do registro do programa)."""
+	return f"{leave_type} ({referencia})"[:100]
 
 
-def justificativa_diverge(j: Justificativa, atual: dict | None) -> list[str]:
-	"""O que falta no Secullum para a justificativa ficar como a regra (vazio = igual)."""
-	if not atual:
-		return ["não existe"]
-	faltas = [f"{chave} desligado" for chave in j.opcoes if not atual.get(OPCOES_GET.get(chave, chave))]
-	if j.valor_dia and str(atual.get("ValorDia") or "")[:5] != j.valor_dia:
-		faltas.append(f"valor do dia {atual.get('ValorDia') or '—'} (esperado {j.valor_dia})")
-	return faltas
+@dataclass(frozen=True)
+class AjusteParcial:
+	"""Tarefa do RH no Secullum: a API não tem a rota do Ajuste parcial (abono de horas do dia)."""
+
+	titulo: str
+	passos: list[str]
+
+
+def ajuste_parcial(
+	nome: str, dia: date, minutos: int, motivo: str, *, retirar: bool = False
+) -> AjusteParcial:
+	"""Passo a passo do Ajuste parcial de `minutos` no dia (comparecimento ao médico, intervalo incluído...).
+	`motivo` vai ao Secullum: precisa ser neutro (engine/texto_externo.py)."""
+	quanto, quando = hhmm(minutos), dia.strftime("%d/%m/%Y")
+	if retirar:
+		return AjusteParcial(
+			f"Retirar Ajuste parcial de {quanto} de {nome} em {quando}",
+			[
+				f"Secullum → Movimentações → Cartão Ponto → {nome} → período com o dia {quando}.",
+				f"No dia {quando}, abra o Ajuste parcial e apague o lançamento de {quanto}.",
+				'Volte aqui e clique em "Marcar como feita": o programa relê o Ajuste do dia.',
+			],
+		)
+	return AjusteParcial(
+		f"Ajuste parcial de {quanto} para {nome} em {quando}",
+		[
+			f"Secullum → Movimentações → Cartão Ponto → {nome} → período com o dia {quando}.",
+			f"No dia {quando}, abra o Ajuste parcial e lance {quanto} com o motivo: {motivo}.",
+			"Confira nos totais do dia que a coluna Ajuste aumentou.",
+			'Volte aqui e clique em "Marcar como feita": o programa relê o Ajuste do dia.',
+		],
+	)
+
+
+def minutos_hhmm(valor) -> int:
+	""" "01:30" → 90; vazio/None → 0."""
+	texto = str(valor or "").strip()
+	if ":" not in texto:
+		return 0
+	h, m = texto.split(":")[:2]
+	try:
+		return int(h) * 60 + int(m)
+	except ValueError:
+		return 0
+
+
+def ajuste_conferido(registro: dict | None, minutos: int, *, retirar: bool = False) -> bool:
+	"""O Ajuste do dia no cartão do Secullum mostra o lançamento? (retirar: não sobrou nenhum)."""
+	ajuste = minutos_hhmm((registro or {}).get("Ajuste"))
+	return ajuste == 0 if retirar else ajuste >= minutos
 
 
 # ------------------------------------------------------------------ operações
@@ -384,14 +254,11 @@ class Operacao:
 	rota: str
 	corpo: dict | None = None
 	params: dict | None = None
-	# DELETE de uma batida que o próprio programa incluiu (desfazer do T-P3): só sai se a coluna ainda tem esta hora
-	apagar_hora: str | None = None
 
 	def descricao(self) -> str:
 		corpo = self.corpo or {}
 		alvo = (
 			corpo.get("Justificativa")
-			or corpo.get("nomeAbreviado")
 			or corpo.get("justificativaNome")
 			or corpo.get("Hora")
 			or (f"{corpo['ColunaOrigem']} → {corpo['ColunaDestino']}" if "ColunaOrigem" in corpo else "")
@@ -401,10 +268,7 @@ class Operacao:
 		return f"{self.metodo} {self.rota} {alvo}".strip()
 
 	def como_dict(self) -> dict:
-		saida = {"metodo": self.metodo, "rota": self.rota, "corpo": self.corpo, "params": self.params}
-		if self.apagar_hora:
-			saida["apagar_hora"] = self.apagar_hora
-		return saida
+		return {"metodo": self.metodo, "rota": self.rota, "corpo": self.corpo, "params": self.params}
 
 
 def op_justificativa_dia(cpf: str, dia: date, nome: str, grupos: int = 1) -> list[Operacao]:
@@ -418,127 +282,11 @@ def op_justificativa_dia(cpf: str, dia: date, nome: str, grupos: int = 1) -> lis
 	]
 
 
-def op_justificativa_grupo(cpf: str, dia: date, nome: str, grupo: int) -> Operacao:
-	"""Justificativa num grupo só (ex.: PAUSA15 no primeiro grupo livre, depois das batidas)."""
-	return Operacao(
-		"POST",
-		"CartaoPonto/Justificativa",
-		{"Cpf": cpf, "Data": dia.isoformat(), "Grupo": grupo, "Justificativa": nome},
-	)
-
-
-def grupo_livre(registro: dict | None, minimo: int = 1) -> int | None:
-	"""O primeiro grupo (par Entrada/Saída) sem nada no cartão do Secullum, a partir de `minimo`; None se não houver."""
-	registro = registro or {}
-	for g in range(max(minimo, 1), 6):
-		if (
-			not str(registro.get(f"Entrada{g}") or "").strip()
-			and not str(registro.get(f"Saida{g}") or "").strip()
-		):
-			return g
-	return None
-
-
-def cabe_no_dia(registro: dict | None, operacoes: list[dict]) -> tuple[bool, str]:
-	"""Pode lançar as justificativas do dia? A regra geral é não lançar em dia com batida; as de PODE_COM_BATIDA vão
-	num grupo livre (o grupo da operação precisa estar vazio). (pode, motivo)."""
-	justificativas = [
-		o["corpo"] for o in operacoes if o.get("rota") == "CartaoPonto/Justificativa" and o.get("corpo")
-	]
-	if justificativas and all(c.get("Justificativa") in PODE_COM_BATIDA for c in justificativas):
-		for c in justificativas:
-			g = int(c.get("Grupo") or 1)
-			if grupo_livre(registro, g) != g:
-				return False, f"o grupo {g} do cartão já está ocupado"
-		return True, ""
+def cabe_no_dia(registro: dict | None) -> tuple[bool, str]:
+	"""Pode lançar a justificativa do dia (folga)? Nunca em dia com batida. (pode, motivo)."""
 	if tem_batida(registro):
 		return False, "o colaborador bateu ponto no dia"
 	return True, ""
-
-
-# ------------------------------------------------------------------ pausa paga completa (T-P3)
-
-MOTIVO_PAUSA = "Intervalo de {0} min incluído no cartão ponto"  # neutro: vai ao Secullum (RH, 13/11/2026)
-
-
-def _horas_do_dia(atuais: dict[str, str]) -> list[str]:
-	from hrms_secullum_brasil.integrations.secullum import edicao_cartao as ec
-
-	return [atuais[c] for c in ec.COLUNAS if ec.HORA.match(atuais.get(c, ""))]
-
-
-def horario_da_pausa(entrada: str, saida: str, minutos: int = 15) -> tuple[str, str]:
-	"""O intervalo no meio da jornada: (início, fim), com `minutos` de pausa. Ex.: 16:55-21:27 → 19:03-19:18."""
-
-	def m(h: str) -> int:
-		hh, mm = (int(x) for x in h.split(":"))
-		return hh * 60 + mm
-
-	ini, fim = m(entrada), m(saida)
-	if fim <= ini:
-		fim += 24 * 60
-	if fim - ini <= minutos + 60:
-		raise ValueError(
-			f"A jornada {entrada}-{saida} é curta demais para um intervalo de {minutos} min no meio."
-		)
-	inicio = ini + (fim - ini - minutos) // 2
-
-	def h(x: int) -> str:
-		x %= 24 * 60
-		return f"{x // 60:02d}:{x % 60:02d}"
-
-	return h(inicio), h(inicio + minutos)
-
-
-def ops_pausa_paga(
-	cpf: str, dia: date, registro: dict | None, minutos: int = 15
-) -> tuple[list[Operacao], tuple[str, str]]:
-	"""T-P3: o dia do Secullum com só a entrada e a saída (do relógio) ganha o intervalo no meio — a saída muda de
-	coluna pela Troca (continua original), o intervalo entra como batida manual — e a PAUSA15 no par seguinte.
-	(operações na ordem, (início, fim) do intervalo)."""
-	from hrms_secullum_brasil.integrations.secullum import edicao_cartao as ec
-
-	atuais = ec.colunas_do_registro(registro)
-	horas = _horas_do_dia(atuais)
-	if len(horas) != 2 or len(atuais) != 2:
-		raise ValueError(
-			"Escolha um dia em que o Secullum tem só a entrada e a saída (uma batida em cada, sem justificativa); "
-			f"o dia tem: {', '.join(f'{c}={v}' for c, v in atuais.items()) or 'nada'}."
-		)
-	pausa = horario_da_pausa(horas[0], horas[1], minutos)
-	motivo = MOTIVO_PAUSA.format(minutos)
-	ops = [
-		Operacao(o.metodo, o.rota, ec.com_identificador(o, cpf))
-		for o in ec.operacoes(dia, atuais, [horas[0], *pausa, horas[1]], motivo)
-	]
-	if any(o.metodo == "DELETE" for o in ops):  # nunca tirar batida do relógio para abrir espaço
-		raise ValueError("O envio apagaria uma batida do dia: escolha outro dia.")
-	return [*ops, op_justificativa_grupo(cpf, dia, PAUSA_PAGA.nome, 3)], pausa
-
-
-def ops_desfazer_pausa(cpf: str, dia: date, registro: dict | None, pausa: tuple[str, str]) -> list[Operacao]:
-	"""Volta o dia do T-P3: tira a PAUSA15 e as duas batidas do intervalo (só elas) e devolve a saída à Saída 1."""
-	from hrms_secullum_brasil.integrations.secullum import edicao_cartao as ec
-
-	atuais = ec.colunas_do_registro(registro)
-	horas = _horas_do_dia(atuais)
-	if len(pausa) != 2 or any(h not in horas for h in pausa):
-		raise ValueError(
-			f"O cartão do Secullum não tem o intervalo {'-'.join(p or '?' for p in pausa)} do teste: confira na tela."
-		)
-	ficam = [h for h in horas if h not in pausa]
-	saida = []
-	for o in ec.operacoes(
-		dia, atuais, ficam, "Teste: desfazer a pausa paga", justificativa_retirada=PAUSA_PAGA.nome
-	):
-		valor = atuais.get(o.corpo.get("Coluna", ""), "") if o.metodo == "DELETE" else ""
-		hora = valor if ec.HORA.match(valor) else None
-		if hora and hora not in pausa:
-			raise ValueError(
-				f"O desfazer apagaria a batida {hora}, que não é do intervalo: ajuste no Secullum."
-			)
-		saida.append(Operacao(o.metodo, o.rota, ec.com_identificador(o, cpf), apagar_hora=hora))
-	return saida
 
 
 def sem_apagar_batida(registro: dict | None, operacoes: list[dict]) -> tuple[list[dict], list[str]]:
@@ -549,12 +297,7 @@ def sem_apagar_batida(registro: dict | None, operacoes: list[dict]) -> tuple[lis
 	for op in operacoes:
 		coluna = (op.get("corpo") or {}).get("Coluna")
 		valor = str(registro.get(coluna) or "")
-		if (
-			op.get("metodo") == "DELETE"
-			and op.get("rota") == "CartaoPonto"
-			and ":" in valor
-			and op.get("apagar_hora") != valor.zfill(5)  # só a batida que o programa incluiu (T-P3)
-		):
+		if op.get("metodo") == "DELETE" and op.get("rota") == "CartaoPonto" and ":" in valor:
 			puladas.append(f"{coluna}={registro.get(coluna)}")
 			continue
 		vao.append(op)
@@ -605,10 +348,6 @@ def op_estrutura(descricao: str, responsaveis: list[str], funcionarios: list[str
 			"funcionariosVinculados": [{"cpf": c} for c in funcionarios],
 		},
 	)
-
-
-def op_justificativa_cadastro(j: Justificativa, atual: dict | None = None) -> Operacao:
-	return Operacao("POST", "Justificativas", corpo_justificativa(j, atual))
 
 
 # ------------------------------------------------------------------ conferência depois do envio

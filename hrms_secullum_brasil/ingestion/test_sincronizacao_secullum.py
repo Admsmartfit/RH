@@ -1,5 +1,5 @@
 """Sincronização programa → Secullum (docs/PRD-sincronizacao-secullum.md) com o mock: travas, casos de teste, folgas da
-escala, horista (AT/FT), licenças e afastamentos, justificativas, auditoria dos horários e bloqueio do fechamento."""
+escala, licenças como afastamento, Ajuste parcial, auditoria dos horários e bloqueio do fechamento."""
 
 from datetime import timedelta
 from unittest.mock import patch
@@ -106,33 +106,14 @@ class TestSincronizacaoSecullum(FrappeTestCase):
 		matriz = {m["caso"]: m["situacao"] for m in casos.matriz()}
 		self.assertEqual((matriz["T-F1"], matriz["T-F2"]), ("Aprovado", "Sem teste"))
 
-	def test_pausa_paga_completa_t_p3(self):
-		# RH, 09/11/2026: o caso não tem empresa (o banco vem do colaborador); envia, lê os totais e desfaz
-		frappe.db.set_single_value(CONFIG, "envio_licencas", "Teste")
-		dia = amanha()
-		self.mock.cartao.append(
-			{
-				"FuncionarioCpf": self.cpf_digitos,
-				"Data": f"{dia}T00:00:00",
-				"Entrada1": "16:55",
-				"Saida1": "21:27",
-			}
-		)
-		self.mock.totais[self.cpf_digitos] = {"Normais": "04:00", "Horas Ad.": "00:17", "Ajuste": "00:15"}
-		doc = self.caso("T-P3", dia)
+	def test_caso_atestado_de_um_dia_vai_como_afastamento(self):
+		frappe.db.set_single_value(CONFIG, "envio_afastamentos", "Teste")
+		doc = self.caso("T-A3")
+		self.assertIn("ATESTAD", doc.previa)
 		r = casos.enviar(doc.name)
 		self.assertEqual(r["situacao"], "Confirmado", r["resposta"])
-		self.assertIn("Ajuste 00:15 (certo)", r["resposta"])
-		cartao = self.cartao(dia)
-		self.assertEqual(
-			[cartao.get(c) for c in ("Entrada1", "Saida1", "Entrada2", "Saida2", "Entrada3")],
-			["16:55", "19:03", "19:18", "21:27", "PAUSA15"],
-		)
-		desfeito = casos.desfazer(doc.name)
-		self.assertEqual(desfeito["situacao"], "Confirmado", desfeito["resposta"])
-		cartao = self.cartao(dia)
-		self.assertEqual((cartao.get("Entrada1"), cartao.get("Saida1")), ("16:55", "21:27"))
-		self.assertFalse(any(cartao.get(c) for c in ("Entrada2", "Saida2", "Entrada3", "Saida3")))
+		afs = self.mock.listar_afastamentos(amanha(), amanha())
+		self.assertEqual([a["JustificativaNome"] for a in afs], ["ATESTAD"])
 
 	def test_folga_em_dia_com_batida_e_cancelada(self):
 		self.mock.cartao.append(
@@ -190,50 +171,11 @@ class TestSincronizacaoSecullum(FrappeTestCase):
 		frappe.db.set_single_value(CONFIG, {"envio_folgas": "Ligado", "envio_suspenso": 1})
 		self.assertIsNone(envios.folga(self.employee, amanha()))
 
-	# ------------------------------------------------------------------ horista (AT/FT)
-
-	def test_horista_falta_vai_como_ft_e_volta_quando_a_batida_chega(self):
-		frappe.db.set_single_value(CONFIG, "envio_horista", "Ligado")
-		frappe.db.set_value("Employee", self.employee, "tipo_remuneracao", "Horista")
-		ontem = getdate(add_days(today(), -1))
-		ap = frappe.get_doc(
-			{
-				"doctype": "Apuracao Diaria",
-				"employee": self.employee,
-				"data": ontem,
-				"previsto": 180,
-				"falta": 180,
-			}
-		).insert(ignore_permissions=True)
-		self.assertEqual(envios.preparar_horistas(ontem), 1)
-		envio = frappe.get_all(fila.ENVIO, filters={"employee": self.employee}, fields=["name", "descricao"])[
-			0
-		]
-		self.assertTrue(envio.descricao.startswith("FT0300"))
-		self.assertEqual(fila.processar(envio.name), "Confirmado")
-		self.assertEqual(envios.preparar_horistas(ontem), 0)  # não duplica
-		ap.db_set({"trabalhado": 175, "falta": 0})
-		self.assertEqual(envios.preparar_horistas(ontem), 1)  # a batida chegou: retira o FT
-		retira = frappe.get_all(fila.ENVIO, filters={"employee": self.employee, "desfazer": 1}, pluck="name")
-		self.assertEqual(fila.processar(retira[0]), "Confirmado")
-
-	def test_caso_de_horista_com_carga_fora_do_passo(self):
-		doc = self.caso("T-Q6", carga_minutos=75)
-		self.assertIn("AT0130", doc.previa)
-		r = casos.enviar(doc.name)
-		self.assertEqual(r["situacao"], "Confirmado")
-		self.assertIn("arredondada", frappe.db.get_value(fila.ENVIO, r["envio"], "descricao"))
-
-	def test_caso_de_horista_sem_carga_nao_manda_ft0000(self):
-		doc = self.caso("T-Q3", data=add_days(today(), 400))  # dia sem apuração e sem carga
-		with self.assertRaises(frappe.ValidationError):
-			casos.enviar(doc.name)
-		self.assertIsNone(envios.horista(self.employee, today(), "falta", 0))
-
 	# ------------------------------------------------------------------ licenças, afastamentos, cadastro
 
-	def test_licenca_curta_dia_a_dia_e_longa_como_afastamento(self):
-		frappe.db.set_single_value(CONFIG, {"envio_licencas": "Ligado", "envio_afastamentos": "Ligado"})
+	def test_toda_licenca_vai_como_afastamento(self):
+		# RH, 27/11/2026: atestado de 1 dia ou mais, férias e licenças → Cadastro de afastamento
+		frappe.db.set_single_value(CONFIG, "envio_afastamentos", "Ligado")
 		curta = frappe._dict(
 			name="LA-1",
 			employee=self.employee,
@@ -244,31 +186,94 @@ class TestSincronizacaoSecullum(FrappeTestCase):
 		nomes = envios.licenca(curta)
 		self.assertEqual(len(nomes), 1)
 		self.assertEqual(fila.processar(nomes[0]), "Confirmado")
-		self.assertEqual(self.cartao(amanha())["Entrada1"], "DOASANG")
-		longa = frappe._dict(
+		self.assertEqual(frappe.db.get_value(fila.ENVIO, nomes[0], "tipo"), s.AFASTAMENTO)
+		self.assertIsNone(self.cartao(amanha()))  # nada no cartão do dia
+		atestado = frappe._dict(
 			name="LA-2",
 			employee=self.employee,
-			leave_type="Licença-maternidade",
-			from_date=amanha(5),
-			to_date=amanha(124),
+			leave_type="Licença médica",  # o tipo configurado pode ser outro: vale o vínculo com o atestado
+			atestado_medico="AT-1",
+			from_date=amanha(3),
+			to_date=amanha(3),
 		)
-		nome = envios.licenca(longa)[0]
+		nome = envios.licenca(atestado)[0]
 		self.assertEqual(fila.processar(nome), "Confirmado")
-		cancelada = envios.licenca(longa, desfazer=True)[0]
+		afs = self.mock.listar_afastamentos(amanha(3), amanha(3))
+		self.assertEqual([a["JustificativaNome"] for a in afs], ["ATESTAD"])
+		cancelada = envios.licenca(atestado, desfazer=True)[0]
 		self.assertEqual(fila.processar(cancelada), "Confirmado")
-		self.assertEqual(envios.licenca(frappe._dict(longa, leave_type="Atestado Médico")), [])
+		self.assertEqual(self.mock.listar_afastamentos(amanha(3), amanha(3)), [])
+		sem_justificativa = frappe._dict(curta, name="LA-3", leave_type="Leave Without Pay")
+		self.assertEqual(envios.licenca(sem_justificativa), [])
 
-	def test_justificativas_da_regra_vao_uma_vez(self):
-		frappe.db.set_single_value(CONFIG, "envio_justificativas", "Ligado")
-		nomes = envios.justificativa_cadastro([j.nome for j in s.todas_as_justificativas()])
-		self.assertGreater(len(nomes), 30)  # AT/FT + licenças que não existem + FOLGA/ATESTAD com opções
-		for nome in nomes:
-			self.assertEqual(
-				fila.processar(nome), "Confirmado", frappe.db.get_value(fila.ENVIO, nome, "resposta")
-			)
-		self.assertEqual(envios.justificativa_cadastro([j.nome for j in s.todas_as_justificativas()]), [])
-		at = next(j for j in self.mock.cadastros["justificativas"] if j.get("NomeAbreviado") == "AT0130")
-		self.assertEqual((at["ValorDia"], at["Ajuste"]), ("01:30", True))
+	def test_programa_nao_cria_justificativa_nem_manda_licenca_do_dia(self):
+		for tipo in (s.JUSTIFICATIVA_CADASTRO, s.JUSTIFICATIVA_DIA, s.HORISTA):
+			self.assertFalse(fila.liberado(tipo)[0])
+			cfg = frappe.get_single(CONFIG)
+			cfg.set(fila.TRAVAS[tipo], s.TESTE)
+			with self.assertRaises(frappe.ValidationError):
+				cfg.save()
+		self.assertFalse(hasattr(self.mock, "salvar_justificativa"))
+		self.assertFalse(hasattr(envios, "preparar_justificativas"))
+
+	# ------------------------------------------------------------------ Ajuste parcial (tarefa do RH)
+
+	def test_abono_parcial_vira_tarefa_e_confere_o_ajuste(self):
+		from hrms_secullum_brasil.ingestion import ajuste_parcial
+
+		dia = amanha(-2)
+		nome = ajuste_parcial.abrir(self.employee, dia, 90, "Consulta no cardiologista", chave="TP|X")
+		self.assertEqual(ajuste_parcial.abrir(self.employee, dia, 90, "x", chave="TP|X"), nome)  # uma vez só
+		tarefa = frappe.get_doc("Tarefa Secullum", nome)
+		self.assertEqual((tarefa.tipo, tarefa.minutos, tarefa.company), ("ajuste_parcial", 90, EMPRESA))
+		self.assertIn("lance 01:30", tarefa.passos)
+		# só a empresa do colaborador fica com o fechamento travado
+		fechamento = frappe._dict(company=EMPRESA, periodo_inicio=amanha(-10), periodo_fim=amanha(-1))
+		self.assertTrue(any("tarefa" in b for b in fila.bloqueios_do_fechamento(fechamento)))
+		outra = frappe._dict(fechamento, company="_Test Company 1")
+		self.assertFalse(any("tarefa" in b for b in fila.bloqueios_do_fechamento(outra)))
+		# o RH marca feita antes de lançar: o programa relê a coluna Ajuste
+		self.mock.cartao.append(
+			{"FuncionarioCpf": self.cpf_digitos, "Data": f"{dia}T00:00:00", "Ajuste": None}
+		)
+		self.assertEqual(aud.marcar_feita(nome), "Divergente")
+		self.cartao(dia)["Ajuste"] = "01:30"
+		self.assertEqual(aud.marcar_feita(nome), "Verificada")
+		# abono cancelado depois de lançado: tarefa de retirar
+		ajuste_parcial.desfazer("TP|X", self.employee, dia, 90)
+		retirar = frappe.get_doc("Tarefa Secullum", {"codigo": "AJP-R-TP|X"})
+		self.assertTrue(retirar.retirar)
+		self.assertEqual(aud.marcar_feita(retirar.name), "Divergente")
+		self.cartao(dia)["Ajuste"] = None
+		self.assertEqual(aud.marcar_feita(retirar.name), "Verificada")
+
+	def test_tratamento_abono_parcial_abre_e_dispensa_a_tarefa(self):
+		with patch.object(frappe, "enqueue"):
+			tp = frappe.get_doc(
+				{
+					"doctype": "Tratamento de Ponto",
+					"employee": self.employee,
+					"data": amanha(-3),
+					"tipo": "Abono parcial",
+					"minutos_abonados": 60,
+					"motivo": "Consulta médica com declaração",
+				}
+			).insert()
+			tp.submit()
+			tarefa = frappe.get_doc("Tarefa Secullum", {"codigo": f"AJP-TP|{tp.name}"})
+			self.assertEqual((tarefa.minutos, tarefa.situacao), (60, "Pendente"))
+			self.assertNotIn("Consulta", tarefa.passos)  # o texto livre do RH não vai ao Secullum
+			tp.cancel()
+		self.assertEqual(frappe.db.get_value("Tarefa Secullum", tarefa.name, "situacao"), "Dispensada")
+
+	def test_abono_parcial_cancelado_antes_do_lancamento_dispensa_a_tarefa(self):
+		from hrms_secullum_brasil.ingestion import ajuste_parcial
+
+		nome = ajuste_parcial.abrir(self.employee, amanha(-1), 30, "x", chave="TP|Y")
+		ajuste_parcial.desfazer("TP|Y", self.employee, amanha(-1), 30)
+		self.assertEqual(frappe.db.get_value("Tarefa Secullum", nome, "situacao"), "Dispensada")
+		self.assertFalse(frappe.db.exists("Tarefa Secullum", {"codigo": "AJP-R-TP|Y"}))
+		self.assertIsNone(ajuste_parcial.abrir(self.employee, amanha(-1), 0, "x", chave="TP|Z"))
 
 	def test_estrutura_da_unidade_desativada_no_programa(self):
 		# RH, 04/11/2026: os gestores não usam o Secullum; nem o caso de teste envia e a trava não sai de Bloqueado
@@ -309,7 +314,7 @@ class TestSincronizacaoSecullum(FrappeTestCase):
 				aud.marcar_feita(nao_verificavel.name)  # sem print
 
 	def test_envio_com_erro_bloqueia_o_fechamento(self):
-		frappe.db.set_single_value(CONFIG, "envio_licencas", "Ligado")
+		frappe.db.set_single_value(CONFIG, "envio_afastamentos", "Ligado")
 		curta = frappe._dict(
 			name="LA-3", employee=self.employee, leave_type="Vestibular", from_date=amanha(), to_date=amanha()
 		)
