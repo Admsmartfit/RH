@@ -14,6 +14,7 @@ from hrms_secullum_brasil.engine import tarefas as t
 
 SECULLUM, FECHAMENTO, INCONSISTENCIA = "tarefa_secullum", "fechamento_bloqueado", "inconsistencia_alta"
 TABELA_FISCAL = "tabela_fiscal_rpa"
+APROVACAO = "aprovacao_pendente"
 SITUACOES_SECULLUM_ABERTAS = ("Pendente", "Feita (RH)", "Divergente")
 
 
@@ -201,6 +202,80 @@ def _tabela_fiscal() -> set[str]:
 	return abertas
 
 
+def _responsavel(company: str | None) -> str:
+	return t.GRUPO_GESTORES if tf.gestores_da_unidade(company) else t.GRUPO_RH
+
+
+def _aprovacoes() -> set[str]:
+	"""Correção de ponto esperando aprovação: a resposta do colaborador pelo WhatsApp (gestor da unidade ou RH aprova)
+	e o tratamento lançado pelo gestor que espera o RH. Um cartão por resposta e um por colaborador e dia."""
+	abertas = set()
+	dias_da_resposta = set()
+	for r in frappe.get_all(
+		"Resposta WhatsApp Ponto",
+		filters={"situacao": "Aguardando aprovação"},
+		fields=["name", "employee", "employee_name", "company"],
+	):
+		datas = sorted(
+			{
+				getdate(d)
+				for d in frappe.get_all(
+					"Resposta WhatsApp Ponto Dia",
+					filters={"parent": r.name, "parenttype": "Resposta WhatsApp Ponto"},
+					pluck="data",
+				)
+				if d
+			}
+		)
+		dias_da_resposta |= {(r.employee, d) for d in datas}
+		chave = f"resposta:{r.name}"
+		garantir(
+			APROVACAO,
+			chave,
+			_("Aprovar a correção de ponto que {0} informou pelo WhatsApp").format(
+				r.employee_name or r.employee
+			),
+			descricao=_("Dia(s): {0}. Aprove ou recuse no cartão ponto do colaborador.").format(
+				", ".join(f"{d:%d/%m}" for d in datas) or "-"
+			),
+			responsavel_tipo=_responsavel(r.company),
+			prioridade=t.ALTA,
+			company=r.company,
+			employee=r.employee,
+			origem_doctype="Resposta WhatsApp Ponto",
+			link_origem=f"/ponto/cartao/{r.employee}",
+		)
+		abertas.add(chave)
+	por_dia: dict[tuple, list] = {}
+	for x in frappe.get_all(
+		"Tratamento de Ponto",
+		filters={"docstatus": 0},
+		fields=["name", "employee", "employee_name", "company", "data", "tipo"],
+	):
+		dia = getdate(x.data)
+		if x.employee and (x.employee, dia) not in dias_da_resposta:
+			por_dia.setdefault((x.employee, dia), []).append(x)
+	for (employee, dia), linhas in por_dia.items():
+		chave = f"tratamento:{employee}:{dia}"
+		garantir(
+			APROVACAO,
+			chave,
+			_("Aprovar a correção de ponto de {0} em {1:%d/%m}").format(
+				linhas[0].employee_name or employee, dia
+			),
+			descricao=_("{0} correção(ões) aguardando aprovação: {1}.").format(
+				len(linhas), ", ".join(sorted({x.tipo for x in linhas}))
+			),
+			responsavel_tipo=t.GRUPO_RH,
+			company=linhas[0].company,
+			employee=employee,
+			origem_doctype="Tratamento de Ponto",
+			link_origem=f"/ponto/cartao/{employee}",
+		)
+		abertas.add(chave)
+	return abertas
+
+
 def _fontes_ligadas() -> list:
 	cfg = frappe.get_cached_doc(tf.CONFIG)
 	fontes = []
@@ -213,6 +288,8 @@ def _fontes_ligadas() -> list:
 		fontes.append((INCONSISTENCIA, lambda: _inconsistencias_alta(dias)))
 	if cint(cfg.get("auto_tabela_fiscal")):
 		fontes.append((TABELA_FISCAL, _tabela_fiscal))
+	if cint(cfg.get("auto_aprovacao")):
+		fontes.append((APROVACAO, _aprovacoes))
 	return fontes
 
 
@@ -232,6 +309,18 @@ def _rodar(fontes) -> dict:
 def sincronizar() -> dict:
 	"""Job de hora em hora: cria e fecha os cartões das fontes ligadas."""
 	return _rodar(_fontes_ligadas())
+
+
+def atualizar_aprovacoes() -> None:
+	"""Depois de uma resposta, aprovação ou correção: os cartões de aprovação na hora, em fila (sem pesar no clique)."""
+	frappe.enqueue(
+		"hrms_secullum_brasil.apuracao.tarefas_auto.sincronizar_tipo",
+		queue="short",
+		tipo=APROVACAO,
+		job_id="tarefas-aprovacoes",
+		deduplicate=True,
+		enqueue_after_commit=True,
+	)
 
 
 def sincronizar_tipo(tipo: str) -> dict:

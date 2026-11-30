@@ -74,7 +74,27 @@ def _empresa(ano: int) -> str:
 		},
 	)
 	frappe.clear_document_cache("Company", sim.EMPRESA)
+	_lista_da_empresa(sim.EMPRESA, nome_lista, ano)
 	return sim.EMPRESA
+
+
+def _lista_da_empresa(company: str, lista: str, ano: int) -> None:
+	"""HRMS v16: sem a Holiday List Assignment da empresa, atestado e férias não são aceitos."""
+	if frappe.db.exists(
+		"Holiday List Assignment", {"assigned_to": company, "holiday_list": lista, "docstatus": 1}
+	):
+		return
+	doc = frappe.get_doc(
+		{
+			"doctype": "Holiday List Assignment",
+			"applicable_for": "Company",
+			"assigned_to": company,
+			"holiday_list": lista,
+			"from_date": f"{ano - 1}-01-01",
+		}
+	)
+	doc.insert(ignore_permissions=True)
+	doc.submit()
 
 
 def _cargo() -> str:

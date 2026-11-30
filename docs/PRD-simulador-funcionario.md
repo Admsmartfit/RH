@@ -76,3 +76,31 @@ O aceite começa pela página `/ponto/whatsapp`, cujo link aparece na tela, como
 
 - Nada é enviado ao Secullum (nem em teste) e nada vai à folha: a simulação não faz Fechamento de Ponto.
 - A simulação não apaga dados. Para limpar a empresa simulada, só manualmente e com backup.
+
+## 6. Roteiros completos (pedido do administrador, 30/11/2026: "não exclua nada") — EM IMPLEMENTAÇÃO
+
+A simulação ganha o campo **Roteiro**. Cada roteiro é uma lista de passos (`engine/simulador.py`). Cada passo pode
+ter quatro elementos:
+- **batidas** do dia; os dias sem evento entre dois passos recebem o horário normal;
+- **ações do sistema**: o que um job ou o relógio faria (D+1, prazo vencido, cobrança, monitoramento, alertas,
+  feriado, vaga de cobertura);
+- **tarefas** do participante: o que o colaborador, o gestor ou o RH fazem na tela, cada uma conferida no banco;
+- **escolha de data**: passado para batidas, futuro para planejar escala, convite e cobertura.
+
+Cada simulação ganha uma empresa própria ("SIMULAÇÃO SIM-xxxxx"). Assim o fechamento de uma não trava o período da
+outra. O gestor da unidade simulada é o próprio administrador, e o celular dele recebe as mensagens de gestor (opção
+"Receber também as mensagens do gestor", ligada por padrão).
+
+| Roteiro | Período | Cobre |
+|---|---|---|
+| Semana do mensalista | semana passada | tolerância, batida repetida, atraso, HE acima do limite, noturno, batida esquecida (D+1), interjornada, intrajornada, falta com atestado, saída antecipada, domingo, termo, demissão |
+| Mês do mensalista | mês passado inteiro | banco de horas (crédito, débito, fechamento), D+1 recusado pelo gestor, falta sem justificativa e perda do DSR, feriado trabalhado, declaração de comparecimento (abono parcial), falta justificada, 7º dia seguido, D+1 sem resposta (prazo → termo), licença não remunerada, licença (falecimento), atestado, aviso de atraso, termo com "não reconheço", cobrança do gestor, VA e prêmio de assiduidade, ASO e entrega de uniforme, Fechamento de Ponto até a folha e relatório de auditoria, demissão |
+| Instrutor horista | semana passada | horista 4h, monitoramento (tolerância, limite do mês, aviso ao gestor, "Ciente"), intervalo não marcado (lista ao RH, lançar intervalo), pausa paga pela resposta do WhatsApp, excesso de jornada (fila manual), CREF vencendo |
+| Escala e cobertura | semana passada + próximos dias | perfil de escala, jornada fragmentada, pedido de disponibilidade, rascunho e publicação com aviso, convite para turno, cobertura de falta (oferta ao interno, "primeiro ganha"), troca de escala, feriado em dia de escala, dia sem escala publicada, horas sem ninguém |
+| Estagiário | semana passada | jornada do TCE, excesso do estágio, falta que desconta a bolsa |
+| Professor | semana passada | grade de aulas, aula não dada, recesso escolar |
+| Mudança de horário e comunicação | semana passada + futuro | alteração de horário fixo com assinatura (colaborador e gestor), cobrança manual, termo recusado com testemunhas, revogação do aceite, troca de celular e novo aceite |
+| Ausências longas | mês passado | férias (concessão e gozo), licenças (gala, paternidade, maternidade), atestado com CID (RH Saúde) acima de 15 dias e alerta previdenciário |
+
+Tudo o que não é do colaborador simulado continua igual: mensagens das empresas reais seguem o interruptor geral e
+nada da simulação vai ao Secullum.

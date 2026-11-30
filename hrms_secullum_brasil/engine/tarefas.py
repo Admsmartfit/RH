@@ -26,6 +26,7 @@ TIPOS_AUTOMATICOS = {
 	"fechamento_bloqueado": "Fechamento bloqueado",
 	"inconsistencia_alta": "Inconsistências Alta",
 	"tabela_fiscal_rpa": "Tabela fiscal do autônomo (RPA)",
+	"aprovacao_pendente": "Aprovações pendentes",
 }
 SILENCIAR_DIAS = (1, 7, 30)
 

@@ -784,6 +784,9 @@ def responder(t: str, cpf: str, codigo: str, dias, observacoes: str | None = Non
 				linha.db_set("tratamentos", "\n".join(criados))
 		doc.db_set({"resposta_colaborador": resposta.name, "codigo_hash": None})
 		_avisar_gestor(resposta, d1.resumo_da_resposta(resumo))
+	from hrms_secullum_brasil.apuracao.tarefas_auto import atualizar_aprovacoes
+
+	atualizar_aprovacoes()  # cartão "Aprovações pendentes" no quadro de tarefas
 	frappe.db.commit()
 	return dados_resposta(t)
 
@@ -952,6 +955,9 @@ def aprovar_resposta(nome: str, aprovar=1, motivo: str | None = None, confirmar_
 				"motivo_recusa": None if aprovar else motivo.strip(),
 			}
 		)
+	from hrms_secullum_brasil.apuracao.tarefas_auto import atualizar_aprovacoes
+
+	atualizar_aprovacoes()
 	return _resposta_dict(frappe.get_doc(RESPOSTA, nome))
 
 

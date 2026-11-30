@@ -19,3 +19,4 @@ hrms_secullum_brasil.patches.remover_planejador
 hrms_secullum_brasil.patches.talentos_v2
 hrms_secullum_brasil.patches.sem_justificativas_secullum
 hrms_secullum_brasil.patches.rpa_inicial
+hrms_secullum_brasil.patches.aprovacoes_no_quadro

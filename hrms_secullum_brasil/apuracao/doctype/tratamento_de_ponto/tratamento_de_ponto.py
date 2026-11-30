@@ -68,7 +68,21 @@ class TratamentodePonto(Document):
 	def before_cancel(self):
 		self._validar_periodo()
 
+	def after_insert(self):
+		if self.docstatus == 0:  # correção aguardando aprovação: cartão no quadro de tarefas
+			from hrms_secullum_brasil.apuracao.tarefas_auto import atualizar_aprovacoes
+
+			atualizar_aprovacoes()
+
+	def on_trash(self):
+		from hrms_secullum_brasil.apuracao.tarefas_auto import atualizar_aprovacoes
+
+		atualizar_aprovacoes()
+
 	def on_submit(self):
+		from hrms_secullum_brasil.apuracao.tarefas_auto import atualizar_aprovacoes
+
+		atualizar_aprovacoes()
 		self.db_set({"aprovado_por": frappe.session.user, "aprovado_em": now_datetime()})
 		self._reapurar()
 		if self.tipo == FALTA_JUSTIFICADA:  # a falta do dia segue valendo, mas sai da fila do RH com o motivo

@@ -327,3 +327,46 @@ class TestTarefas(FrappeTestCase):
 		destinos = [c.kwargs["recipients"] for c in enviar.call_args_list]
 		self.assertIn([self.gestor], destinos)
 		self.assertNotIn([self.rh], destinos)
+
+	def test_correcao_aguardando_aprovacao_vira_cartao_e_fecha_sozinha(self):
+		"""Pedido do administrador (30/11/2026): a resposta do colaborador e a correção do gestor que esperam
+		aprovação aparecem no quadro; aprovou ou recusou, o cartão conclui sozinho."""
+		frappe.set_user("Administrator")
+		with patch.object(frappe, "enqueue"):
+			emp = make_employee(f"aprova-{hash_curto()}@example.com", company=EMPRESA, cpf=gerar_cpf())
+		dia = add_days(getdate(), -3)
+		resposta = frappe.get_doc(
+			{
+				"doctype": "Resposta WhatsApp Ponto",
+				"employee": emp,
+				"situacao": "Aguardando aprovação",
+				"dias": [{"data": dia, "horarios_informados": "08:00 12:00 13:00 17:00"}],
+			}
+		).insert(ignore_permissions=True)
+		with patch.object(frappe, "enqueue"):
+			tratamento = frappe.get_doc(
+				{
+					"doctype": "Tratamento de Ponto",
+					"employee": emp,
+					"data": add_days(dia, -1),
+					"tipo": "Inclusao de marcacao",
+					"data_hora": f"{add_days(dia, -1)} 17:00:00",
+					"motivo": "Esqueceu de bater o ponto",
+				}
+			).insert(ignore_permissions=True)
+		abertas = auto._aprovacoes()
+		self.assertIn(f"resposta:{resposta.name}", abertas)
+		self.assertIn(f"tratamento:{emp}:{add_days(dia, -1)}", abertas)
+		nome = frappe.db.get_value(
+			tf.DOCTYPE, {"origem_tipo": auto.APROVACAO, "origem_chave": f"resposta:{resposta.name}"}
+		)
+		doc = self.cartao(nome)
+		self.assertEqual((doc.employee, doc.prioridade), (emp, t.ALTA))
+		self.assertEqual(doc.link_origem, f"/ponto/cartao/{emp}")
+		# aprovada a resposta e apagado o tratamento, os dois cartões concluem na próxima sincronização
+		frappe.db.set_value("Resposta WhatsApp Ponto", resposta.name, "situacao", "Aprovada")
+		frappe.db.set_value("Tratamento de Ponto", tratamento.name, "docstatus", 2)
+		abertas = auto._aprovacoes()
+		self.assertFalse({k for k in abertas if emp in k or resposta.name in k})
+		auto.fechar_resolvidos(auto.APROVACAO, abertas)
+		self.assertEqual(self.cartao(nome).coluna, t.FEITO)
