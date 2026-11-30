@@ -3,13 +3,14 @@ id: simulador-funcionario
 titulo: Testar o sistema como funcionário (simulador)
 publico: TI
 tema: Técnico
-palavras_chave: simulador, simulacao, teste, testar, funcionario ficticio, semana de teste, cartao secullum, espelho, treinamento
+palavras_chave: simulador, simulacao, teste, testar, funcionario ficticio, semana de teste, roteiro, cartao secullum, espelho, treinamento
 manual: PRD-simulador-funcionario.md
 telas: cartao
 ---
 ## Objetivo
-Viver uma semana de funcionário de teste: aceite do WhatsApp, batida esquecida, atraso, hora extra, falta com
-atestado, termo de ocorrências e demissão. No fim sai o cartão ponto no formato do Secullum.
+Testar o sistema como funcionário, num dos 8 roteiros: semana do mensalista, mês com banco de horas e fechamento,
+instrutor horista, escala e cobertura, estagiário, professor, mudança de horário e comunicação, ausências longas.
+No fim sai o cartão ponto no formato do Secullum.
 
 ## Pré-requisitos
 - Ser administrador (System Manager).
@@ -17,23 +18,24 @@ atestado, termo de ocorrências e demissão. No fim sai o cartão ponto no forma
 
 ## Passo a passo
 ### Começar
-- O que fazer: crie uma simulação com o seu nome e o seu celular, salve e clique em **Iniciar**. A tela mostra o
-  CPF e a data de nascimento fictícios e o link do aceite.
+- O que fazer: crie uma simulação, escolha o **Roteiro**, informe o seu nome e o seu celular, salve e clique em
+  **Iniciar**. A tela mostra o CPF e a data de nascimento fictícios, o link do aceite e o roteiro com as datas.
 - Onde acessar: [[desk-lista:Simulacao de Funcionario|Simulações de funcionário]]
 
 ### Aceitar o WhatsApp pelo celular
 - O que fazer: abra o link do aceite no celular, informe o CPF e a data de nascimento da simulação e aceite. Sem o
   aceite a semana não anda sozinha.
 
-### Viver a semana
-- O que fazer: cada avanço é um dia, pelo botão **Avançar um dia** ou sozinho no intervalo escolhido. Na quarta
-  chega o WhatsApp da batida esquecida: responda pelo link informando a saída de 17:00. Depois aprove a resposta e
-  lance o atestado de sexta no cartão do colaborador.
+### Seguir o roteiro
+- O que fazer: cada avanço é um passo do roteiro, pelo botão **Avançar** ou sozinho no intervalo escolhido. O quadro
+  "O que você faz" diz o que fazer em cada passo, como colaborador (pelo celular), gestor ou RH (no painel). Cada
+  tarefa ganha ✅ quando o sistema confirma; as de conferir na tela têm o botão **Marquei como feita**.
 - Onde acessar: [[painel:cartao|Cartão ponto]]
 
 ### Termo e conclusão
-- O que fazer: emita o termo de ocorrências da semana, assine pelo celular e clique em **Concluir**. O colaborador é
-  demitido no último dia e o cartão ponto no formato do Secullum fica anexado à simulação.
+- O que fazer: no último passo, faça o que o quadro pede (termo, fechamento...) e clique em **Concluir**. O
+  colaborador é demitido no último dia (menos no roteiro de ausências) e o cartão ponto no formato do Secullum fica
+  anexado à simulação.
 - Onde acessar: [[painel:termos|Termos de ocorrências]]
 
 ## Como testar

@@ -265,10 +265,12 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
 
 ## Simulador de funcionário — docs/PRD-simulador-funcionario.md
 
-- Roteiro da semana, datas, CPF fictício e avanço automático em `engine/simulador.py`; gravação em
-  `apuracao/simulador.py` (DocType `Simulacao de Funcionario`, só System Manager; cron de 5 min `avancar_pendentes`).
-  O simulador só bate o ponto, reapura e dispara o D+1 (`dia_seguinte.avisar_dia`); o resto é o fluxo real feito pelo
-  participante.
+- Roteiros (`ROTEIROS`: passos com batidas, ações do sistema e tarefas), datas, CPF fictício e avanço automático em
+  `engine/simulador.py`; gravação em `apuracao/simulador.py` (DocType `Simulacao de Funcionario`, só System Manager;
+  cron de 5 min `avancar_pendentes`). O simulador bate o ponto, reapura, dispara o D+1 (`dia_seguinte.avisar_dia`) e
+  faz o que um job faria (`ACOES`), sempre só para o colaborador simulado; o resto é o fluxo real feito pelo
+  participante, conferido em `VERIFICACOES` (`simulador.verificar`). Tarefa ou ação nova entra no catálogo do engine e
+  em algum roteiro (há teste: "não exclua nada"). Uma empresa por simulação.
 - **Empresa de simulação** (`Company.simulacao`): consulte por `configuracao_ponto/simulacao.py:e_simulacao`. Nada dela
   vai ao Secullum (`sincronizacao.liberado`, `envio_cartao.agendar`, `ajuste_parcial.abrir`); o WhatsApp dela sai como
   Ligado, liberado e na hora (`whatsapp.enviar`), sem mexer no interruptor geral e ainda exigindo o aceite. Rota nova

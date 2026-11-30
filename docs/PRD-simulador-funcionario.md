@@ -77,7 +77,7 @@ O aceite começa pela página `/ponto/whatsapp`, cujo link aparece na tela, como
 - Nada é enviado ao Secullum (nem em teste) e nada vai à folha: a simulação não faz Fechamento de Ponto.
 - A simulação não apaga dados. Para limpar a empresa simulada, só manualmente e com backup.
 
-## 6. Roteiros completos (pedido do administrador, 30/11/2026: "não exclua nada") — EM IMPLEMENTAÇÃO
+## 6. Roteiros completos (pedido do administrador, 30/11/2026: "não exclua nada")
 
 A simulação ganha o campo **Roteiro**. Cada roteiro é uma lista de passos (`engine/simulador.py`). Cada passo pode
 ter quatro elementos:
@@ -104,3 +104,27 @@ outra. O gestor da unidade simulada é o próprio administrador, e o celular del
 
 Tudo o que não é do colaborador simulado continua igual: mensagens das empresas reais seguem o interruptor geral e
 nada da simulação vai ao Secullum.
+
+### 6.1 Como ficou (30/11/2026)
+
+- **Roteiro:** o campo da simulação aceita `semana`, `mes`, `horista`, `escala`, `estagiario`, `professor`,
+  `comunicacao` ou `ausencias`. A tela mostra o resumo e os passos com as datas.
+- **Empresa e gestor:** cada simulação nova cria a sua empresa, "SIMULAÇÃO SIM-xxxxx", com lista de feriados própria
+  e Holiday List Assignment. O administrador entra como gestor da unidade (linha em Gestores e responsáveis); com
+  "Receber também as mensagens do gestor", o celular da simulação recebe os avisos de gestor.
+- **Dias normais:** ao avançar para um passo com data, os dias anteriores sem evento recebem o horário normal do
+  roteiro e são apurados. O passo do fim do mês completa o mês.
+- **WhatsApp do dia seguinte:** na empresa simulada, todo tipo do D+1 é avisado. Sem regra ativa, vale o texto
+  padrão, só para o colaborador (`dia_seguinte.avisar_dia`). O gestor recebe só pelas regras de verdade. Ausência
+  planejada (férias, licenças, licença não remunerada) não gera aviso de falta (`Passo.aviso`).
+- **Prazos:** `escalonar` e `cobrar_pendentes` aceitam `employee`. O simulador adianta o prazo só do colaborador
+  simulado, sem mexer nos outros.
+- **Monitoramento do horista:** a simulação usa a configuração com o monitoramento ligado e limite 2, só para o
+  colaborador simulado. A lista diária dos horistas sem intervalo vai ao celular da simulação, que faz o papel do RH.
+- **Cobertura:** um colega fictício, sem celular, avisa a falta para daqui a 3 dias, por causa da regra das 48h da
+  escala. A oferta vai ao colaborador simulado.
+- **Mudança de horário:** o roteiro `comunicacao` cria o perfil SIM-40H com número de horário fictício (9040), que faz
+  o papel do perfil do Secullum. A auditoria de horários do Secullum ignora as empresas de simulação.
+- **Tarefas de conferência visual:** cada uma tem o botão "Marquei como feita".
+- **Conclusão:** espera o termo resolvido, que pode ser assinado, com "não reconheço" ou recusado. O roteiro de
+  ausências não tem termo nem demissão: o colaborador termina o mês afastado.

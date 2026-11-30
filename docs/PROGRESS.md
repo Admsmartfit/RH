@@ -3077,3 +3077,29 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
 - **Testes:** Frappe `test_tarefas` (12), `test_simulador` (4), `test_dia_seguinte` (16), `test_cartao_ponto` (14),
   `test_lancamentos` (9) e `test_termo_ocorrencias` (15) OK; pytest 1618 OK.
 - **Em andamento:** os roteiros completos do simulador (PRD-simulador-funcionario.md, seção 6).
+
+## Simulador: roteiros completos (30/11/2026; PRD-simulador-funcionario.md, seção 6)
+
+- **Pedido do administrador:** "preciso de roteiros completos, não exclua nada". Também relatou que, na semana de
+  teste, só uma mensagem chegou.
+- **Causa da mensagem única:** o D+1 só avisa os tipos com regra ativa, e no sistema só a batida esquecida tem regra
+  ativa. Na empresa simulada, os tipos sem regra ativa usam o texto padrão, e só o colaborador recebe.
+- **Roteiros (8):** `semana`, `mes`, `horista`, `escala`, `estagiario`, `professor`, `comunicacao` e `ausencias`.
+  Juntos cobrem todas as tarefas e ações do catálogo (há teste).
+- **Frappe:**
+  - uma empresa por simulação, com o administrador como gestor da unidade;
+  - dias normais entre os passos;
+  - ações do sistema só para o colaborador simulado (`escalonar` e `cobrar_pendentes` ganharam `employee`);
+  - conferência de cada tarefa e o botão "Marquei como feita";
+  - auditoria de horários e envio de horário ao Secullum ignoram a simulação.
+- **Testes:**
+  - pytest do engine (roteiros, datas, catálogo completo);
+  - Frappe `test_simulador` (9), que roda os 8 roteiros de ponta a ponta sem erro.
+- **Também:**
+  - a vaga de cobertura do roteiro de escala abre para daqui a 3 dias, por causa da regra das 48h; fora do horário
+    das ofertas (5h-22h), o histórico avisa que elas saem no tick;
+  - testes com data fixa que quebraram com o calendário: `test_jornada_assinatura` (prazo de assinatura) e
+    `test_dia_seguinte` (a fila mostra 200 por vez, o teste filtra pelo dia).
+- **Testes Frappe OK:** `test_simulador` (9), `test_dia_seguinte` (16), `test_termo_ocorrencias` (15),
+  `test_jornada_assinatura` (9), `test_tarefas` (12), `test_nahel` (7), `test_whatsapp_envio` (13) e
+  `test_sincronizacao_secullum` (15).

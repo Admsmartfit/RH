@@ -210,6 +210,31 @@ def avisar_dia(employee: str, dia, agora=None) -> int:
 			if inc.name not in vistas:
 				vistas.add(inc.name)
 				itens.append((regra, inc))
+	from hrms_secullum_brasil.configuracao_ponto.simulacao import e_simulacao
+
+	if e_simulacao(emp.company):
+		# a simulação cobre todos os tipos do D+1: sem regra ativa, vale o texto padrão (só para a empresa simulada)
+		padrao = frappe._dict(
+			name=None,
+			situacao="Em produção",
+			para_colaborador=1,
+			para_gestor=0,  # o gestor só recebe pelas regras de verdade (menos mensagens no celular do teste)
+			mensagem_colaborador=None,
+			mensagem_gestor=None,
+		)
+		for inc in frappe.get_all(
+			INCONSISTENCIA,
+			filters={
+				"employee": employee,
+				"tipo": ["in", list(d1.TIPOS_D1)],
+				"status": "Aberta",
+				"data": dia,
+			},
+			fields=["name", "employee", "tipo", "descricao", "creation"],
+		):
+			if inc.name not in vistas:
+				vistas.add(inc.name)
+				itens.append((padrao, inc))
 	if not itens:
 		return 0
 	return _avisar_pessoa(emp, dia, itens, agora, _cfg("d1_horas_estabilizar", d1.HORAS_ESTABILIZAR))
@@ -971,15 +996,17 @@ def _feriados(employee: str) -> set:
 	return set(feriados_da_lista(lista)) if lista else set()
 
 
-def escalonar(hoje=None) -> int:
+def escalonar(hoje=None, employee: str | None = None) -> int:
 	"""Job diário: aviso enviado sem resposta no prazo (dias úteis) fica marcado; o termo de ocorrências do
-	fechamento diz que houve aviso. Devolve quantos foram marcados."""
+	fechamento diz que houve aviso. Devolve quantos foram marcados. `employee`: só um colaborador (o simulador de
+	funcionário adianta o prazo só do colaborador simulado)."""
 	hoje = getdate(hoje or today())
 	prazo = _cfg("d1_dias_resposta", d1.DIAS_UTEIS_RESPOSTA)
 	marcados = 0
 	for n in frappe.get_all(
 		NOTIFICACAO,
 		filters={
+			**({"employee": employee} if employee else {}),
 			"destinatario": "Colaborador",
 			"dia": ["is", "set"],
 			"situacao": ["in", list(ENVIADAS)],

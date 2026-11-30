@@ -670,6 +670,10 @@ def acompanhar() -> None:
 
 def envio_liberado(employee: str | None = None) -> bool:
 	"""Trava "Envio de horários": Sempre enviar; ou Teste, só para quem tem Caso de Teste Secullum aberto."""
+	from hrms_secullum_brasil.configuracao_ponto.simulacao import e_simulacao
+
+	if employee and e_simulacao(employee=employee):  # empresa de simulação: nada vai ao Secullum
+		return False
 	valor = frappe.db.get_single_value("Configuracao Secullum", "envio_horarios")
 	if valor == "Teste" and employee:
 		from hrms_secullum_brasil.ingestion.sincronizacao import caso_aberto

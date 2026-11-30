@@ -157,7 +157,7 @@ class TestDiaSeguinte(FrappeTestCase):
 		[nota] = self.da_pessoa(destinatario="Colaborador")
 		self.assertEqual(nota.situacao, "Barrada")
 		self.assertIn(d1.JA_COBRADO, nota.filtro)
-		self.assertIn(nota.name, [x["name"] for x in ds.fila()["barradas"]])
+		self.assertIn(nota.name, [x["name"] for x in ds.fila(DIA)["barradas"]])  # a fila mostra 200 por vez
 		celular = frappe.db.get_value("Employee", self.pessoa, "cell_number")
 		# (pessoas de outros testes podem ter recebido: o pedir_codigo grava no banco)
 		self.assertFalse([m for m in self.mock.enviadas if m["number"].endswith(celular)])

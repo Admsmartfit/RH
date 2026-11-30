@@ -1052,12 +1052,14 @@ def _avisar_rh(doc, emp, texto: str, chave: str) -> str | None:
 	return situacao
 
 
-def cobrar_pendentes(hoje: date | None = None) -> dict:
-	"""Job diário (TO-09): cobra o gestor todo dia útil depois do prazo e avisa o RH no dia útil configurado."""
+def cobrar_pendentes(hoje: date | None = None, employee: str | None = None) -> dict:
+	"""Job diário (TO-09): cobra o gestor todo dia útil depois do prazo e avisa o RH no dia útil configurado.
+	`employee`: só um colaborador (o simulador de funcionário adianta o prazo só do colaborador simulado)."""
 	hoje = getdate(hoje or today())
 	prazo, aviso = _prazo_cfg()
 	contagem = {"gestor": 0, "rh": 0}
-	for nome in frappe.get_all(DOCTYPE, filters={"status": AGUARDANDO_ASSINATURA}, pluck="name"):
+	filtros = {"status": AGUARDANDO_ASSINATURA, **({"employee": employee} if employee else {})}
+	for nome in frappe.get_all(DOCTYPE, filters=filtros, pluck="name"):
 		doc = frappe.get_doc(DOCTYPE, nome)
 		emp = frappe.get_cached_doc("Employee", doc.employee)
 		feriados = _feriados(emp)

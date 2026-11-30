@@ -9,6 +9,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, now_datetime
 
+from hrms_secullum_brasil.configuracao_ponto.simulacao import e_simulacao
 from hrms_secullum_brasil.ingestion.coleta_batidas import bancos_configurados
 from hrms_secullum_brasil.ingestion.secullum import get_client, id_banco_da_empresa, integracao_ativa
 from hrms_secullum_brasil.integrations.secullum import auditoria_horarios as au
@@ -28,6 +29,8 @@ def horarios_em_uso() -> dict[tuple[str, int], bool]:
 		where e.status = 'Active' and ifnull(p.numero_horario_secullum, 0) > 0""",
 		as_dict=True,
 	):
+		if e_simulacao(linha.company):  # o horário da simulação não existe no Secullum
+			continue
 		chave = (id_banco_da_empresa(linha.company), cint(linha.n))
 		saida[chave] = saida.get(chave, False) or linha.tipo == "Horista"
 	return saida

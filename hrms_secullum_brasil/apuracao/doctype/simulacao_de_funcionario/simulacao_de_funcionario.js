@@ -4,7 +4,7 @@ const SIM_API = "hrms_secullum_brasil.apuracao.simulador";
 frappe.ui.form.on("Simulacao de Funcionario", {
 	refresh(frm) {
 		if (frm.is_new()) {
-			frm.set_intro(__("Informe quem vai participar e o celular, salve e clique em Iniciar."), "blue");
+			frm.set_intro(__("Escolha o roteiro, informe quem vai participar e o celular, salve e clique em Iniciar."), "blue");
 			return;
 		}
 		const chamar = (metodo, args = {}, aviso = null) =>
@@ -17,10 +17,11 @@ frappe.ui.form.on("Simulacao de Funcionario", {
 		if (s === "Rascunho") {
 			frm.add_custom_button(__("Iniciar"), () => chamar("iniciar", {}, __("Colaborador admitido."))).addClass("btn-primary");
 		}
-		if (s === "Em andamento" && passo < 8) {
-			frm.add_custom_button(__("Avançar um dia"), () => chamar("avancar")).addClass("btn-primary");
+		const ultimo = frm.__sim_ultimo ?? 8;
+		if (s === "Em andamento" && passo < ultimo) {
+			frm.add_custom_button(__("Avançar"), () => chamar("avancar")).addClass("btn-primary");
 		}
-		if (s === "Em andamento" && passo >= 8) {
+		if (s === "Em andamento" && passo >= ultimo) {
 			frm.add_custom_button(__("Concluir (demissão e espelho)"), () => chamar("concluir", {}, __("Simulação concluída."))).addClass("btn-primary");
 			frm.add_custom_button(__("Concluir sem o termo"), () =>
 				frappe.confirm(__("Concluir sem o termo assinado?"), () => chamar("concluir", { forcar: 1 }))
@@ -36,20 +37,32 @@ frappe.ui.form.on("Simulacao de Funcionario", {
 				__("Mais")
 			);
 		}
-		frm.call({ method: `${SIM_API}.estado`, args: { nome: frm.doc.name } }).then(({ message: e }) => desenhar(frm, e));
+		frm.call({ method: `${SIM_API}.estado`, args: { nome: frm.doc.name } }).then(({ message: e }) => {
+			if (frm.__sim_ultimo !== e.ultimo) {
+				frm.__sim_ultimo = e.ultimo;
+				frm.refresh(); // os botões dependem do tamanho do roteiro
+				return;
+			}
+			desenhar(frm, e);
+		});
 	},
 });
 
 function desenhar(frm, e) {
 	const esc = frappe.utils.escape_html;
 	const tarefas = e.tarefas.length
-		? e.tarefas.map((t) => `<li style="margin:4px 0">${t.feita ? "✅" : "⏳"} ${esc(t.texto)}</li>`).join("")
+		? e.tarefas
+				.map((t) => {
+					const botao = t.manual && !t.feita ? ` <button class="btn btn-xs btn-default sim-manual" data-id="${esc(t.id)}">${__("Marquei como feita")}</button>` : "";
+					return `<li style="margin:4px 0">${t.feita ? "✅" : "⏳"} <small>(${t.passo})</small> ${esc(t.texto)}${botao}</li>`;
+				})
+				.join("")
 		: `<li>${__("Nada por enquanto: clique em Iniciar.")}</li>`;
 	const atalhos = [];
 	if (e.cpf) atalhos.push(`<b>${__("CPF")}:</b> ${esc(e.cpf)} · <b>${__("Nascimento")}:</b> ${esc(frappe.datetime.str_to_user(frm.doc.nascimento) || "")}`);
 	if (e.link_aceite) atalhos.push(`<b>${__("Aceite do WhatsApp")}:</b> <a href="${esc(e.link_aceite)}" target="_blank">${esc(e.link_aceite)}</a>`);
 	if (e.cartao) atalhos.push(`<a href="${esc(e.cartao)}" target="_blank">${__("Abrir o cartão ponto do colaborador no painel")}</a> · <a href="/ponto/termos" target="_blank">${__("Termos")}</a> · <a href="/ponto/inconsistencias" target="_blank">${__("Central de inconsistências")}</a>`);
-	const roteiro = e.roteiro
+	const roteiro = e.passos
 		.map((p) => {
 			const marca = p.indice === e.passo ? "▶" : p.feito ? "✔" : "·";
 			const data = p.data ? ` (${frappe.datetime.str_to_user(p.data)})` : "";
@@ -65,8 +78,12 @@ function desenhar(frm, e) {
 				<p style="margin-top:8px">${atalhos.join("<br>")}</p>
 			</div>
 			<div>
-				<h5>${__("Roteiro da semana")}</h5>
+				<h5>${__("Roteiro")}: ${esc(e.roteiro.titulo)}</h5>
+				<p style="font-size:12px">${esc(e.roteiro.resumo)}</p>
 				<table class="table table-sm" style="font-size:12px">${roteiro}</table>
 			</div>
 		</div>`);
+	frm.get_field("painel").$wrapper.find(".sim-manual").on("click", function () {
+		frm.call({ method: `${SIM_API}.marcar_manual`, args: { nome: frm.doc.name, tarefa: $(this).data("id") } }).then(() => frm.reload_doc());
+	});
 }

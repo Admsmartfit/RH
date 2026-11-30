@@ -14,7 +14,9 @@ from hrms_secullum_brasil.engine import comunicacao as com
 from hrms_secullum_brasil.ingestion.test_sync_colaboradores import gerar_cpf
 from hrms_secullum_brasil.integrations.evolution.client import MockEvolutionClient
 
-INICIO = date(2026, 12, 1)
+# relativo a hoje: com data fixa o teste quebra quando o calendário passa do prazo de assinatura
+INICIO = date.today() + timedelta(days=30)
+PRAZO = INICIO - timedelta(days=3)
 
 
 def perfil(entrada1, saida1, entrada2, saida2, numero=0, dias=DIAS_UTEIS):
@@ -87,7 +89,7 @@ class TestJornadaAssinatura(FrappeTestCase):
 				"doctype": "Alteracao de Jornada",
 				"company": EMPRESA,
 				"data_inicio": INICIO,
-				"prazo_assinatura": date(2026, 11, 28),
+				"prazo_assinatura": PRAZO,
 				"linhas": [
 					{
 						"employee": employee or self.employee,
@@ -256,7 +258,9 @@ class TestJornadaAssinatura(FrappeTestCase):
 			patch.object(
 				ja,
 				"getdate",
-				side_effect=lambda x=None: date(2026, 11, 29) if x is None else frappe.utils.getdate(x),
+				side_effect=lambda x=None: PRAZO + timedelta(days=1)
+				if x is None
+				else frappe.utils.getdate(x),
 			),
 			patch.object(ja, "enviar_ao_secullum"),
 		):
