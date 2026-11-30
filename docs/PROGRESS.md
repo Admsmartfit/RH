@@ -3061,3 +3061,19 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
   - a semana inteira simulada em `testes.localhost`, com o PDF conferido.
 - **Pendências:** `ponto.localhost` não migrado; e2e não rodado; o teste real com o celular será feito pelo
   administrador no servidor.
+
+## Aprovações pendentes no quadro de tarefas (30/11/2026, pedido do administrador)
+
+- **Problema relatado:** a resposta do colaborador simulado esperando aprovação não aparecia nas tarefas do
+  administrador. O quadro não tinha cartão automático para aprovação.
+- **Feito:**
+  - fonte nova `aprovacao_pendente` (`tarefas_auto._aprovacoes`): um cartão por Resposta WhatsApp Ponto aguardando
+    aprovação (gestores da unidade ou RH, prioridade Alta) e um por colaborador e dia com Tratamento de Ponto em
+    rascunho (RH);
+  - fecha sozinho quando aprovado, recusado ou apagado;
+  - o cartão nasce na hora (fila curta depois da resposta, da aprovação e do tratamento), além do job de hora em hora;
+  - liga/desliga na Configuracao Tarefas, ligado pelo patch `aprovacoes_no_quadro`.
+- **Simulador:** a empresa simulada ganhou a Holiday List Assignment. Sem ela, o atestado era recusado.
+- **Testes:** Frappe `test_tarefas` (12), `test_simulador` (4), `test_dia_seguinte` (16), `test_cartao_ponto` (14),
+  `test_lancamentos` (9) e `test_termo_ocorrencias` (15) OK; pytest 1618 OK.
+- **Em andamento:** os roteiros completos do simulador (PRD-simulador-funcionario.md, seção 6).
