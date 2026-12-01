@@ -1,10 +1,34 @@
 // docs/PRD-simulador-funcionario.md: os botões chamam apuracao/simulador.py; o roteiro vem do servidor.
 const SIM_API = "hrms_secullum_brasil.apuracao.simulador";
 
+// lista do Roteiro com o nome e o número de passos; abaixo do campo, o resumo do escolhido (01/12/2026)
+function mostrarRoteiros(frm) {
+	const aplicar = (lista) => {
+		frm.__sim_roteiros = lista;
+		frm.set_df_property(
+			"roteiro",
+			"options",
+			lista.map((r) => ({ value: r.chave, label: `${r.titulo} (${r.passos - 1} passos)` }))
+		);
+		const r = lista.find((x) => x.chave === frm.doc.roteiro);
+		frm.set_df_property("roteiro", "description", r ? r.resumo : "");
+	};
+	if (frm.__sim_roteiros) return aplicar(frm.__sim_roteiros);
+	frappe.call({ method: `${SIM_API}.roteiros` }).then(({ message }) => aplicar(message || []));
+}
+
 frappe.ui.form.on("Simulacao de Funcionario", {
+	roteiro(frm) {
+		mostrarRoteiros(frm);
+	},
 	refresh(frm) {
+		mostrarRoteiros(frm);
+		frm.toggle_enable("roteiro", frm.is_new() || frm.doc.situacao === "Rascunho");
 		if (frm.is_new()) {
-			frm.set_intro(__("Escolha o roteiro, informe quem vai participar e o celular, salve e clique em Iniciar."), "blue");
+			frm.set_intro(
+				__("Escolha o roteiro (cada um é um tipo de funcionário; o Completo junta tudo do mensalista num mês), informe quem vai participar e o celular, salve e clique em Iniciar."),
+				"blue"
+			);
 			return;
 		}
 		const chamar = (metodo, args = {}, aviso = null) =>

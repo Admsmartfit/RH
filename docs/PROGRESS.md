@@ -3131,3 +3131,11 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
 - Testes: engine 1407; Frappe dia_seguinte 15, termo 15, whatsapp_envio 13, tarefas 13, simulador 9.
 - Pendências: aviso de atraso manual (tela Termos) ainda pode sair no mesmo dia do D+1 de atraso; a foto da
   declaração é arquivo privado visível a quem vê a resposta (não está no nível de saúde, para o gestor aprovar).
+
+## Simulador: roteiro "Completo" e lista de roteiros clara (01/12/2026, pedido do administrador)
+
+- Roteiro `completo` (`engine/simulador.COMPLETO`, montado por `_juntar`): o mês do mensalista + os dias da semana
+  e da comunicação nos dias livres, 27 passos. Horista, estagiário, professor, escala e ausências longas continuam
+  nos roteiros próprios (outros contratos).
+- Formulário: o campo Roteiro mostra nome e número de passos, o resumo do escolhido e fica travado depois de iniciar.
+- Testes: engine 1409; Frappe test_simulador 10.

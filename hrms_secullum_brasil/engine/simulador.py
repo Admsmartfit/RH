@@ -799,11 +799,58 @@ AUSENCIAS = Roteiro(
 	demitir=False,
 )
 
+
+def _juntar(base: Roteiro, extras: tuple[tuple[Roteiro, int, int], ...]) -> tuple[Passo, ...]:
+	"""Os passos de `base` com os de outros roteiros, cada um num dia livre (roteiro, índice do passo, dia novo).
+	Renumera em ordem: admissão, dias, e por fim os passos sem dia (termo, fechamento)."""
+	from dataclasses import replace
+
+	passos = list(base.passos)
+	for r, indice, dia in extras:
+		passos.append(replace(r.passos[indice], dia=dia))
+	inicio = [p for p in passos if p.dia is None and not p.fim and p is base.passos[0]]
+	dias = sorted((p for p in passos if p.dia is not None), key=lambda p: p.dia)
+	fim = [p for p in base.passos[1:] if p.dia is None]
+	return tuple(replace(p, indice=n) for n, p in enumerate(inicio + dias + fim))
+
+
+# Pedido do administrador (01/12/2026): um mês com tudo o que cabe numa pessoa só (mensalista 44h). Horista,
+# estagiário, professor, escala e ausências longas são outros contratos: ficam nos roteiros próprios.
+COMPLETO = Roteiro(
+	"completo",
+	"Completo (mês do mensalista com tudo)",
+	"O mês do mensalista inteiro somado à semana e à comunicação: batida repetida, atraso e hora extra noturna, "
+	"interjornada com resposta aprovada, sábado e domingo, cobrança, novo horário com assinatura, troca de celular, "
+	"aceite revogado, banco de horas, feriado, declaração, licenças, atestado, termo e fechamento.",
+	MES,
+	"SIM-44H",
+	"Recepcionista",
+	"Mensalista",
+	2000,
+	NORMAL_44H,
+	_juntar(
+		MES_MENSALISTA,
+		(
+			(SEMANA_MENSALISTA, 1, 0),
+			(SEMANA_MENSALISTA, 6, 5),
+			(SEMANA_MENSALISTA, 7, 6),
+			(SEMANA_MENSALISTA, 2, 7),
+			(SEMANA_MENSALISTA, 3, 8),
+			(COMUNICACAO, 2, 12),
+			(COMUNICACAO, 3, 15),
+			(COMUNICACAO, 5, 18),
+			(COMUNICACAO, 4, 19),
+		),
+	),
+	banco_horas=MES_MENSALISTA.banco_horas,
+)
+
 ROTEIROS = {
 	r.chave: r
 	for r in (
 		SEMANA_MENSALISTA,
 		MES_MENSALISTA,
+		COMPLETO,
 		HORISTA,
 		ESCALA,
 		ESTAGIARIO,

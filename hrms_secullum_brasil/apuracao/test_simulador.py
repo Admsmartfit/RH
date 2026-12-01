@@ -151,6 +151,11 @@ class TestSimulador(FrappeTestCase):
 		dias = frappe.db.count("Apuracao Diaria", {"employee": doc.employee})
 		self.assertGreaterEqual(dias, (getdate(doc.fim) - getdate(doc.inicio)).days)
 
+	def test_completo_sem_erro(self):
+		doc = self.ate_o_fim(self.nova("completo"))
+		self.assertEqual(self.erros(doc), [])
+		self.assertEqual(doc.passo, sim.COMPLETO.ultimo)
+
 	def test_horista_monitoramento_e_lista_do_rh(self):
 		doc = self.ate_o_fim(self.nova("horista"))
 		self.assertEqual(self.erros(doc), [])

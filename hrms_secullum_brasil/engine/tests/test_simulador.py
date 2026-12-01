@@ -145,3 +145,14 @@ def test_lista_de_tarefas_cresce_com_o_roteiro():
 	]
 	assert sim.proximo_avanco(datetime(2026, 1, 1, 8), 30) == datetime(2026, 1, 1, 8, 30)
 	assert sim.proximo_avanco(datetime(2026, 1, 1, 8), 0) is None
+
+
+def test_completo_junta_o_mes_a_semana_e_a_comunicacao():
+	titulos = {p.titulo for p in sim.COMPLETO.passos}
+	assert {p.titulo for p in sim.MES_MENSALISTA.passos} <= titulos
+	for r in (sim.SEMANA_MENSALISTA, sim.COMUNICACAO):
+		do_dia = {p.titulo for p in r.passos if p.dia is not None and p.batidas and p.titulo != "Dia normal"}
+		assert do_dia - {"Sábado"} <= titulos
+	assert [p.indice for p in sim.COMPLETO.passos] == list(range(len(sim.COMPLETO.passos)))
+	dias = [p.dia for p in sim.COMPLETO.passos if p.dia is not None]
+	assert dias == sorted(dias) and len(dias) == len(set(dias))
