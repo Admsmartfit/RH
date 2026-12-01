@@ -28,6 +28,151 @@ TIPOS_AUTOMATICOS = {
 	"tabela_fiscal_rpa": "Tabela fiscal do autônomo (RPA)",
 	"aprovacao_pendente": "Aprovações pendentes",
 }
+
+
+# ------------------------------------------------------------------ resumos por unidade (pedido de 01/12/2026)
+# Um cartão por assunto e unidade, com a contagem no título: lembra que existe algo parado sem poluir o quadro.
+# "A fazer" = depende de quem vê o quadro; "Aguardando" = está com outra pessoa (só lembrete, sem sininho).
+RH, UNIDADE = "rh", "unidade"
+
+
+@dataclass(frozen=True)
+class Resumo:
+	nome: str  # nome do tipo (pilha, silenciar)
+	singular: str
+	plural: str
+	coluna: str
+	para: str  # RH ou UNIDADE (gestores da unidade; sem gestor, o RH)
+	link: str
+	prioridade: str = NORMAL
+
+
+RESUMOS = {
+	"licenca_aguardando_rh": Resumo(
+		"Licenças para o RH aprovar",
+		"licença lançada pelo gestor aguardando o RH",
+		"licenças lançadas pelo gestor aguardando o RH",
+		A_FAZER,
+		RH,
+		"/app/leave-application?status=Open",
+	),
+	"whatsapp_envio_manual": Resumo(
+		"Mensagens aguardando envio manual",
+		"mensagem de WhatsApp aguardando envio manual",
+		"mensagens de WhatsApp aguardando envio manual",
+		A_FAZER,
+		RH,
+		"/ponto/inconsistencias",
+	),
+	"disponibilidade_a_decidir": Resumo(
+		"Disponibilidades a decidir",
+		"indisponibilidade informada aguardando decisão",
+		"indisponibilidades informadas aguardando decisão",
+		A_FAZER,
+		UNIDADE,
+		"/ponto/escalas",
+	),
+	"candidato_a_aprovar": Resumo(
+		"Candidatos a aprovar",
+		"candidato do Banco de Talentos aguardando aprovação",
+		"candidatos do Banco de Talentos aguardando aprovação",
+		A_FAZER,
+		UNIDADE,
+		"/ponto/banco-talentos",
+	),
+	"rpa_a_pagar": Resumo(
+		"RPAs a pagar",
+		"RPA aguardando pagamento",
+		"RPAs aguardando pagamento",
+		A_FAZER,
+		RH,
+		"/app/recibo-de-pagamento-autonomo?situacao=Aguardando%20pagamento",
+	),
+	"termo_sem_assinatura": Resumo(
+		"Termos aguardando assinatura",
+		"termo de ocorrências aguardando assinatura",
+		"termos de ocorrências aguardando assinatura",
+		AGUARDANDO,
+		UNIDADE,
+		"/ponto/termos",
+	),
+	"horario_sem_assinatura": Resumo(
+		"Novos horários aguardando assinatura",
+		"novo horário aguardando assinatura",
+		"novos horários aguardando assinatura",
+		AGUARDANDO,
+		UNIDADE,
+		"/app/alteracao-de-jornada?situacao=Em%20assinatura",
+	),
+	"convite_sem_resposta": Resumo(
+		"Convites para turno sem resposta",
+		"convite para turno aberto",
+		"convites para turno abertos",
+		AGUARDANDO,
+		UNIDADE,
+		"/ponto/escalas",
+	),
+	"vaga_aberta": Resumo(
+		"Vagas de cobertura abertas",
+		"vaga de cobertura aberta",
+		"vagas de cobertura abertas",
+		AGUARDANDO,
+		UNIDADE,
+		"/ponto/escalas",
+	),
+	"aviso_sem_resposta": Resumo(
+		"Avisos do WhatsApp sem resposta",
+		"aviso do dia seguinte sem resposta do colaborador",
+		"avisos do dia seguinte sem resposta dos colaboradores",
+		AGUARDANDO,
+		UNIDADE,
+		"/ponto/inconsistencias",
+	),
+	"plantao_a_confirmar": Resumo(
+		"Plantões a confirmar",
+		"plantão já passado aguardando confirmação",
+		"plantões já passados aguardando confirmação",
+		AGUARDANDO,
+		UNIDADE,
+		"/ponto/banco-talentos",
+	),
+}
+TIPOS_AUTOMATICOS.update({tipo: r.nome for tipo, r in RESUMOS.items()})
+# a correção de ponto aguardando aprovação também é resumo (liga/desliga próprio: auto_aprovacao)
+APROVACOES = Resumo(
+	"Aprovações pendentes",
+	"correção de ponto aguardando aprovação",
+	"correções de ponto aguardando aprovação",
+	A_FAZER,
+	UNIDADE,
+	"/ponto/inconsistencias",
+	ALTA,
+)
+LIMITE_NOMES = 8
+
+
+@dataclass(frozen=True)
+class Pendencia:
+	nome: str
+	desde: date | None = None
+
+
+def texto_do_resumo(
+	r: Resumo, itens: Iterable[Pendencia], hoje: date, unidade: str | None = None
+) -> tuple[str, str]:
+	"""Título com a contagem (e a unidade) e a lista dos mais antigos primeiro (até LIMITE_NOMES)."""
+	lista = sorted(itens, key=lambda x: (x.desde or hoje, x.nome))
+	n = len(lista)
+	titulo = f"{n} {r.singular if n == 1 else r.plural}" + (f" — {unidade}" if unidade else "")
+	linhas = []
+	for x in lista[:LIMITE_NOMES]:
+		dias = (hoje - x.desde).days if x.desde else 0
+		linhas.append(f"• {x.nome}" + (f" (há {dias} dia{'s' if dias != 1 else ''})" if dias > 0 else ""))
+	if n > LIMITE_NOMES:
+		linhas.append(f"… e mais {n - LIMITE_NOMES}.")
+	return titulo, "\n".join(linhas)
+
+
 SILENCIAR_DIAS = (1, 7, 30)
 
 _DIAS_SEMANA = {

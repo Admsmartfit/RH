@@ -3103,3 +3103,18 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
 - **Testes Frappe OK:** `test_simulador` (9), `test_dia_seguinte` (16), `test_termo_ocorrencias` (15),
   `test_jornada_assinatura` (9), `test_tarefas` (12), `test_nahel` (7), `test_whatsapp_envio` (13) e
   `test_sincronizacao_secullum` (15).
+
+## Quadro de tarefas: resumos por unidade (01/12/2026, pedido do administrador)
+
+- **Pedido:** termos aguardando assinatura precisam de cartão; tudo o que está aguardando alguém deve aparecer no
+  quadro, mas sem poluir.
+- **Feito:**
+  - um cartão por assunto e unidade, com a contagem no título e os mais antigos na descrição (`engine/tarefas.RESUMOS`,
+    `tarefas_auto.CONSULTAS` e `garantir_resumo`);
+  - "A fazer": aprovações (agora resumo, eram 88 cartões no site de testes), licenças aguardando o RH, envio manual
+    do WhatsApp, indisponibilidades, candidatos e RPAs;
+  - "Aguardando" (sem sininho): termos e horários sem assinatura, convites e vagas abertos, avisos sem resposta e
+    plantões a confirmar;
+  - dois liga/desliga novos na Configuração Tarefas, ligados pelo patch `resumos_no_quadro`.
+- **Resultado no site de testes:** 10 cartões automáticos no total.
+- **Testes:** pytest (resumo, catálogo) e Frappe `test_tarefas` (13) OK.

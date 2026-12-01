@@ -428,6 +428,10 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
 - Avisos: sininho = `Notification Log` do cartão (`tarefas.notificar`); WhatsApp só por `whatsapp.enviar` (gestor/RH
   por `whatsapp_ao_usuario`; colaborador da equipe só com aceite, por `enviar_ao_colaborador`). Uma mensagem de resumo
   por dia por pessoa (`resumo_da_manha`, 8h seg-sáb, só com preferência WhatsApp/E-mail).
+- **Resumo por unidade** (01/12/2026): assunto parado que só precisa ser lembrado vira UM cartão por unidade com a
+  contagem (`engine/tarefas.RESUMOS` + consulta em `tarefas_auto.CONSULTAS`, gravação por `garantir_resumo`); "A fazer"
+  = depende de quem vê o quadro, "Aguardando" = está com outra pessoa (sem sininho). Prefira resumo a um cartão por
+  item: um cartão por item polui o quadro.
 - Cartão automático novo: função em `tarefas_auto` que chama `garantir(tipo, chave, ...)` e devolve as chaves abertas
   (o `sincronizar` fecha as outras), tipo em `engine/tarefas.TIPOS_AUTOMATICOS` e liga/desliga na `Configuracao
   Tarefas` (começa desligado). Caso encerrado (concluído ou descartado) não renasce para a mesma chave.

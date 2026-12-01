@@ -199,6 +199,29 @@ Quem não tem nada aberto não recebe nada. O que é **urgente** sai na hora, se
 | WhatsApp não enviado (pendência) | "Mensagem para Fulano não saiu" | RH | reenviada |
 | Vaga de cobertura sem ninguém a 24h do turno | "Vaga de dd/mm 19h sem cobertura" | gestor da unidade | preenchida ou cancelada |
 
+**Resumos por unidade** (pedido do administrador, 01/12/2026: "sempre ter algo no cartão para lembrar o que está
+aguardando, sem poluir a tela"):
+
+- **Um cartão por assunto e por unidade**, com a contagem no título e os nomes dos mais antigos na descrição (até 8).
+  Exemplo: "3 termos de ocorrências aguardando assinatura — Unidade X". O cartão aberto é atualizado a cada
+  sincronização e conclui sozinho quando a contagem zera. Se o assunto voltar, nasce um cartão novo.
+- **Coluna "A fazer"**: só o que depende de quem vê o quadro.
+  - Aprovações pendentes (resposta do colaborador e correção do gestor): prioridade Alta. Em 30/11 era um cartão por
+    correção; virou resumo porque o site de testes chegou a 88 cartões.
+  - Licença lançada pelo gestor aguardando o RH.
+  - Mensagens de WhatsApp aguardando envio manual.
+  - Indisponibilidades a decidir.
+  - Candidatos do Banco de Talentos aguardando aprovação.
+  - RPAs aguardando pagamento.
+- **Coluna "Aguardando"**: lembrete do que está com outra pessoa, sem sininho.
+  - Termos e novos horários aguardando assinatura.
+  - Convites para turno e vagas de cobertura abertos.
+  - Avisos do WhatsApp sem resposta há mais de 1 dia.
+  - Plantões já passados a confirmar.
+- **Liga/desliga** na Configuração Tarefas: "Pendências que dependem de quem vê o quadro" e "Lembretes do que está
+  com outra pessoa". Os dois foram ligados pelo patch `resumos_no_quadro`.
+- No site de testes, que tem muito dado acumulado, o quadro inteiro ficou com 10 cartões automáticos.
+
 **Avisos antigos do sininho do Desk** (decisão: do jeito proposto, RH 18/11/2026):
 
 - **automação desligada:** o aviso antigo daquele tipo continua como hoje;

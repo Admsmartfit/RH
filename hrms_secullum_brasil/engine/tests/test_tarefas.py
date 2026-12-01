@@ -191,3 +191,30 @@ def test_texto_ao_colaborador_nunca_fala_de_pausa_paga():
 	from hrms_secullum_brasil.engine import texto_externo
 
 	assert not texto_externo.tem_texto_proibido(t.texto_colaborador("José", "Limpar a sala", None, "L"))
+
+
+def test_resumo_por_unidade_conta_e_lista_os_mais_antigos():
+	"""Pedido de 01/12/2026: um cartão por assunto e unidade, com a contagem, sem poluir o quadro."""
+	from hrms_secullum_brasil.engine import tarefas as tt
+
+	hoje = date(2026, 12, 1)
+	r = tt.RESUMOS["termo_sem_assinatura"]
+	titulo, descricao = tt.texto_do_resumo(r, [tt.Pendencia("Ana", date(2026, 11, 28))], hoje, "Centro")
+	assert titulo == "1 termo de ocorrências aguardando assinatura — Centro"
+	assert descricao == "• Ana (há 3 dias)"
+	itens = [tt.Pendencia(f"P{i:02d}", date(2026, 11, 1 + i)) for i in range(10)] + [
+		tt.Pendencia("Hoje", hoje)
+	]
+	titulo, descricao = tt.texto_do_resumo(r, itens, hoje)
+	assert titulo.startswith("11 termos de ocorrências")
+	linhas = descricao.splitlines()
+	assert linhas[0].startswith("• P00 (há 30 dias)") and linhas[-1] == "… e mais 3."
+	assert (
+		tt.texto_do_resumo(r, [tt.Pendencia("Um dia", date(2026, 11, 30))], hoje)[1] == "• Um dia (há 1 dia)"
+	)
+	# todo resumo tem nome no catálogo e vai para "A fazer" (ação de quem vê) ou "Aguardando" (lembrete)
+	for tipo, x in tt.RESUMOS.items():
+		assert tt.TIPOS_AUTOMATICOS[tipo] == x.nome
+		assert x.coluna in (tt.A_FAZER, tt.AGUARDANDO) and x.para in (tt.RH, tt.UNIDADE)
+	assert tt.RESUMOS["licenca_aguardando_rh"].coluna == tt.A_FAZER
+	assert r.coluna == tt.AGUARDANDO

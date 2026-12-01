@@ -207,14 +207,15 @@ def _responsavel(company: str | None) -> str:
 
 
 def _aprovacoes() -> set[str]:
-	"""Correção de ponto esperando aprovação: a resposta do colaborador pelo WhatsApp (gestor da unidade ou RH aprova)
-	e o tratamento lançado pelo gestor que espera o RH. Um cartão por resposta e um por colaborador e dia."""
-	abertas = set()
+	"""Correção de ponto esperando aprovação: a resposta do colaborador pelo WhatsApp (gestor da unidade ou RH) e o
+	tratamento lançado pelo gestor que espera o RH. Um cartão por unidade com a lista (01/12/2026: um cartão por
+	correção poluía o quadro)."""
+	linhas = []
 	dias_da_resposta = set()
 	for r in frappe.get_all(
 		"Resposta WhatsApp Ponto",
 		filters={"situacao": "Aguardando aprovação"},
-		fields=["name", "employee", "employee_name", "company"],
+		fields=["name", "employee", "employee_name", "company", "creation"],
 	):
 		datas = sorted(
 			{
@@ -228,52 +229,240 @@ def _aprovacoes() -> set[str]:
 			}
 		)
 		dias_da_resposta |= {(r.employee, d) for d in datas}
-		chave = f"resposta:{r.name}"
-		garantir(
-			APROVACAO,
-			chave,
-			_("Aprovar a correção de ponto que {0} informou pelo WhatsApp").format(
-				r.employee_name or r.employee
-			),
-			descricao=_("Dia(s): {0}. Aprove ou recuse no cartão ponto do colaborador.").format(
-				", ".join(f"{d:%d/%m}" for d in datas) or "-"
-			),
-			responsavel_tipo=_responsavel(r.company),
-			prioridade=t.ALTA,
-			company=r.company,
-			employee=r.employee,
-			origem_doctype="Resposta WhatsApp Ponto",
-			link_origem=f"/ponto/cartao/{r.employee}",
-		)
-		abertas.add(chave)
+		texto = ", ".join(f"{d:%d/%m}" for d in datas) or "-"
+		linhas.append((r.company, f"{r.employee_name or r.employee}: {texto} (WhatsApp)", r.creation))
 	por_dia: dict[tuple, list] = {}
 	for x in frappe.get_all(
 		"Tratamento de Ponto",
 		filters={"docstatus": 0},
-		fields=["name", "employee", "employee_name", "company", "data", "tipo"],
+		fields=["employee", "employee_name", "company", "data", "creation"],
 	):
 		dia = getdate(x.data)
 		if x.employee and (x.employee, dia) not in dias_da_resposta:
 			por_dia.setdefault((x.employee, dia), []).append(x)
-	for (employee, dia), linhas in por_dia.items():
-		chave = f"tratamento:{employee}:{dia}"
-		garantir(
-			APROVACAO,
-			chave,
-			_("Aprovar a correção de ponto de {0} em {1:%d/%m}").format(
-				linhas[0].employee_name or employee, dia
-			),
-			descricao=_("{0} correção(ões) aguardando aprovação: {1}.").format(
-				len(linhas), ", ".join(sorted({x.tipo for x in linhas}))
-			),
-			responsavel_tipo=t.GRUPO_RH,
-			company=linhas[0].company,
-			employee=employee,
-			origem_doctype="Tratamento de Ponto",
-			link_origem=f"/ponto/cartao/{employee}",
+	for (employee, dia), itens in por_dia.items():
+		linhas.append(
+			(
+				itens[0].company,
+				f"{itens[0].employee_name or employee}: {dia:%d/%m}",
+				min(i.creation for i in itens),
+			)
 		)
-		abertas.add(chave)
+	return _por_unidade(APROVACAO, linhas, t.APROVACOES)
+
+
+# ------------------------------------------------------------------ resumos por unidade (01/12/2026)
+
+
+def garantir_resumo(tipo: str, company: str | None, titulo: str, descricao: str, r=None) -> str:
+	"""O cartão do assunto na unidade: atualiza o que está aberto (mesmo que a lista mude) ou abre um novo. Devolve
+	a chave do caso. Os lembretes (coluna Aguardando) não tocam o sininho."""
+	r = r or t.RESUMOS[tipo]
+	aberto = frappe.get_all(
+		tf.DOCTYPE,
+		filters={
+			"origem_tipo": tipo,
+			"company": company or ["is", "not set"],
+			"coluna": ["in", list(t.ABERTAS)],
+			"origem": t.AUTOMATICA,
+		},
+		fields=["name", "origem_chave", "titulo", "descricao"],
+		limit=1,
+	)
+	if aberto:
+		x = aberto[0]
+		if (x.titulo or "") != titulo[:200] or (x.descricao or "") != descricao:
+			frappe.db.set_value(tf.DOCTYPE, x.name, {"titulo": titulo[:200], "descricao": descricao})
+		return x.origem_chave
+	chave = f"{company or '-'}:{frappe.utils.now_datetime():%Y%m%d%H%M%S}"
+	responsavel = t.GRUPO_RH if r.para == t.RH else _responsavel(company)
+	doc = frappe.get_doc(
+		{
+			"doctype": tf.DOCTYPE,
+			"titulo": titulo[:200],
+			"descricao": descricao,
+			"origem": t.AUTOMATICA,
+			"origem_tipo": tipo,
+			"origem_chave": chave,
+			"coluna": r.coluna,
+			"prioridade": r.prioridade,
+			"responsavel_tipo": responsavel,
+			"company": company,
+			"link_origem": r.link,
+		}
+	)
+	doc.insert(ignore_permissions=True)
+	if r.coluna == t.A_FAZER:
+		tf.ao_atribuir(doc, "Administrator")
+	return chave
+
+
+def _por_unidade(tipo: str, linhas: list, r=None) -> set[str]:
+	"""`linhas`: (company, nome, desde). Um cartão por unidade com a contagem."""
+	r = r or t.RESUMOS[tipo]
+	hoje = getdate()
+	grupos: dict = {}
+	for company, nome, desde in linhas:
+		grupos.setdefault(company, []).append(t.Pendencia(nome or "-", getdate(desde) if desde else None))
+	abertas = set()
+	for company, itens in grupos.items():
+		titulo, descricao = t.texto_do_resumo(r, itens, hoje, company)
+		abertas.add(garantir_resumo(tipo, company, titulo, descricao, r))
 	return abertas
+
+
+def _empresa_do(employee: str | None) -> str | None:
+	return frappe.get_cached_value("Employee", employee, "company") if employee else None
+
+
+def _licencas_rh() -> list:
+	return [
+		(x.company, f"{x.employee_name}: {x.leave_type} {x.from_date:%d/%m} a {x.to_date:%d/%m}", x.creation)
+		for x in frappe.get_all(
+			"Leave Application",
+			filters={"status": "Open", "docstatus": 0},
+			fields=["company", "employee_name", "leave_type", "from_date", "to_date", "creation"],
+		)
+	]
+
+
+def _envio_manual() -> list:
+	return [
+		(x.company, f"{x.employee_name or x.destinatario}: {(x.texto or '')[:60]}", x.creation)
+		for x in frappe.get_all(
+			"Notificacao WhatsApp",
+			filters={"situacao": "Aguardando envio manual"},
+			fields=["company", "employee_name", "destinatario", "texto", "creation"],
+		)
+	]
+
+
+def _disponibilidades() -> list:
+	return [
+		(x.company or _empresa_do(x.employee), x.employee_name or x.employee, x.creation)
+		for x in frappe.get_all(
+			"Indisponibilidade",
+			filters={"situacao": "Pendente"},
+			fields=["company", "employee", "employee_name", "creation"],
+		)
+	]
+
+
+def _candidatos() -> list:
+	return [
+		(x.company, x.nome, x.modified)
+		for x in frappe.get_all(
+			"Prestador Eventual",
+			filters={"situacao": "Aguardando aprovação"},
+			fields=["company", "nome", "modified"],
+		)
+	]
+
+
+def _rpas() -> list:
+	return [
+		(x.company, f"{x.prestador_nome}: R$ {x.liquido or 0:.2f}", x.modified)
+		for x in frappe.get_all(
+			"Recibo de Pagamento Autonomo",
+			filters={"situacao": "Aguardando pagamento"},
+			fields=["company", "prestador_nome", "liquido", "modified"],
+		)
+	]
+
+
+def _termos() -> list:
+	return [
+		(x.company or _empresa_do(x.employee), x.employee_name or x.employee, x.emitido_em or x.creation)
+		for x in frappe.get_all(
+			"Termo de Ocorrencias",
+			filters={"status": "Aguardando assinatura"},
+			fields=["company", "employee", "employee_name", "emitido_em", "creation"],
+		)
+	]
+
+
+def _horarios() -> list:
+	saida = []
+	for x in frappe.get_all(
+		"Alteracao de Jornada", filters={"situacao": "Em assinatura"}, fields=["name", "company", "modified"]
+	):
+		for linha in frappe.get_all(
+			"Alteracao de Jornada Linha",
+			filters={"parent": x.name, "assinatura": ["in", ["Pendente", "Enviado"]]},
+			pluck="employee_name",
+		):
+			saida.append((x.company, linha, x.modified))
+	return saida
+
+
+def _convites() -> list:
+	return [
+		(x.company, f"{x.data:%d/%m} {x.horario or ''}".strip(), x.creation)
+		for x in frappe.get_all(
+			"Convite de Turno",
+			filters={"situacao": "Aberto", "data": [">=", getdate()]},
+			fields=["company", "data", "horario", "creation"],
+		)
+	]
+
+
+def _vagas() -> list:
+	return [
+		(x.company, f"{x.data:%d/%m} {x.horario or ''}".strip(), x.creation)
+		for x in frappe.get_all(
+			"Vaga de Cobertura",
+			filters={"situacao": "Aberta"},
+			fields=["company", "data", "horario", "creation"],
+		)
+	]
+
+
+def _avisos_sem_resposta() -> list:
+	ontem = frappe.utils.add_days(frappe.utils.now_datetime(), -1)
+	return [
+		(x.company, f"{x.employee_name} ({x.dia:%d/%m})" if x.dia else x.employee_name, x.enviada_em)
+		for x in frappe.get_all(
+			"Notificacao WhatsApp",
+			filters={
+				"destinatario": "Colaborador",
+				"chave": ["like", "D1|%"],
+				"situacao": ["in", ["Enviada", "Entregue", "Lida"]],
+				"resposta_colaborador": ["is", "not set"],
+				"enviada_em": ["<", ontem],
+			},
+			fields=["company", "employee_name", "dia", "enviada_em"],
+		)
+	]
+
+
+def _plantoes() -> list:
+	return [
+		(x.company, f"{x.prestador_nome} ({x.data:%d/%m})", x.data)
+		for x in frappe.get_all(
+			"Plantao Eventual",
+			filters={"situacao": "Previsto", "data": ["<", getdate()]},
+			fields=["company", "prestador_nome", "data"],
+		)
+	]
+
+
+CONSULTAS = {
+	"licenca_aguardando_rh": _licencas_rh,
+	"whatsapp_envio_manual": _envio_manual,
+	"disponibilidade_a_decidir": _disponibilidades,
+	"candidato_a_aprovar": _candidatos,
+	"rpa_a_pagar": _rpas,
+	"termo_sem_assinatura": _termos,
+	"horario_sem_assinatura": _horarios,
+	"convite_sem_resposta": _convites,
+	"vaga_aberta": _vagas,
+	"aviso_sem_resposta": _avisos_sem_resposta,
+	"plantao_a_confirmar": _plantoes,
+}
+
+
+def _resumo(tipo: str):
+	return lambda: _por_unidade(tipo, CONSULTAS[tipo]())
 
 
 def _fontes_ligadas() -> list:
@@ -290,6 +479,10 @@ def _fontes_ligadas() -> list:
 		fontes.append((TABELA_FISCAL, _tabela_fiscal))
 	if cint(cfg.get("auto_aprovacao")):
 		fontes.append((APROVACAO, _aprovacoes))
+	for tipo, r in t.RESUMOS.items():
+		campo = "auto_acoes_pendentes" if r.coluna == t.A_FAZER else "auto_lembretes"
+		if cint(cfg.get(campo)):
+			fontes.append((tipo, _resumo(tipo)))
 	return fontes
 
 

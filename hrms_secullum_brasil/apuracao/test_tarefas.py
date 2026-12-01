@@ -354,19 +354,77 @@ class TestTarefas(FrappeTestCase):
 					"motivo": "Esqueceu de bater o ponto",
 				}
 			).insert(ignore_permissions=True)
-		abertas = auto._aprovacoes()
-		self.assertIn(f"resposta:{resposta.name}", abertas)
-		self.assertIn(f"tratamento:{emp}:{add_days(dia, -1)}", abertas)
-		nome = frappe.db.get_value(
-			tf.DOCTYPE, {"origem_tipo": auto.APROVACAO, "origem_chave": f"resposta:{resposta.name}"}
-		)
+
+		def contagem():
+			auto._aprovacoes()
+			nome = frappe.db.get_value(
+				tf.DOCTYPE,
+				{"origem_tipo": auto.APROVACAO, "company": EMPRESA, "coluna": ["in", list(t.ABERTAS)]},
+			)
+			return nome, int(self.cartao(nome).titulo.split()[0]) if nome else 0
+
+		nome, com_as_duas = contagem()
 		doc = self.cartao(nome)
-		self.assertEqual((doc.employee, doc.prioridade), (emp, t.ALTA))
-		self.assertEqual(doc.link_origem, f"/ponto/cartao/{emp}")
-		# aprovada a resposta e apagado o tratamento, os dois cartões concluem na próxima sincronização
+		self.assertEqual((doc.prioridade, doc.coluna), (t.ALTA, t.A_FAZER))
+		self.assertIn("aguardando aprovação", doc.titulo)  # um cartão da unidade com a contagem
+		# aprovada a resposta e apagado o tratamento, a contagem cai 2 (e o cartão conclui quando zerar)
 		frappe.db.set_value("Resposta WhatsApp Ponto", resposta.name, "situacao", "Aprovada")
 		frappe.db.set_value("Tratamento de Ponto", tratamento.name, "docstatus", 2)
-		abertas = auto._aprovacoes()
-		self.assertFalse({k for k in abertas if emp in k or resposta.name in k})
-		auto.fechar_resolvidos(auto.APROVACAO, abertas)
-		self.assertEqual(self.cartao(nome).coluna, t.FEITO)
+		_mesmo, sem_elas = contagem()
+		self.assertEqual(sem_elas, com_as_duas - 2)
+		if not sem_elas:
+			auto.fechar_resolvidos(auto.APROVACAO, set())
+			self.assertEqual(self.cartao(nome).coluna, t.FEITO)
+
+	def test_resumo_por_unidade_um_cartao_que_acompanha_a_contagem(self):
+		"""Pedido de 01/12/2026: mensagens aguardando envio manual viram UM cartão da unidade (A fazer), que muda a
+		contagem e conclui no zero; o aviso sem resposta vira lembrete em Aguardando."""
+		from hrms_secullum_brasil.apuracao import whatsapp
+
+		frappe.set_user("Administrator")
+		frappe.db.set_value(
+			"Notificacao WhatsApp", {"situacao": "Aguardando envio manual"}, "situacao", "Descartada"
+		)
+		nomes = []
+		for i in range(2):
+			nome = whatsapp.criar(None, "Gestor", "27999990000", f"mensagem {i}", company=EMPRESA)
+			frappe.db.set_value("Notificacao WhatsApp", nome, "situacao", "Aguardando envio manual")
+			nomes.append(nome)
+		auto._por_unidade("whatsapp_envio_manual", auto._envio_manual())
+		cartao = frappe.get_all(
+			tf.DOCTYPE,
+			filters={
+				"origem_tipo": "whatsapp_envio_manual",
+				"company": EMPRESA,
+				"coluna": ["in", list(t.ABERTAS)],
+			},
+			fields=["name", "titulo", "coluna", "company"],
+		)[0]
+		self.assertTrue(cartao.titulo.startswith("2 mensagens"))
+		self.assertEqual((cartao.coluna, cartao.company), (t.A_FAZER, EMPRESA))
+		frappe.db.set_value("Notificacao WhatsApp", nomes[0], "situacao", "Enviada")
+		self.assertIn(
+			frappe.db.get_value(tf.DOCTYPE, cartao.name, "origem_chave"),
+			auto._por_unidade("whatsapp_envio_manual", auto._envio_manual()),
+		)
+		self.assertTrue(self.cartao(cartao.name).titulo.startswith("1 mensagem "))
+		frappe.db.set_value("Notificacao WhatsApp", nomes[1], "situacao", "Enviada")
+		abertas = auto._por_unidade("whatsapp_envio_manual", auto._envio_manual())
+		auto.fechar_resolvidos("whatsapp_envio_manual", abertas)
+		self.assertEqual(self.cartao(cartao.name).coluna, t.FEITO)
+		# lembrete: o aviso enviado há 2 dias sem resposta
+		aviso = whatsapp.criar(
+			None, "Colaborador", "27999990000", "aviso", company=EMPRESA, chave="D1|teste-lembrete"
+		)
+		frappe.db.set_value(
+			"Notificacao WhatsApp",
+			aviso,
+			{"situacao": "Enviada", "enviada_em": add_days(now_datetime(), -2), "employee_name": "Fulano"},
+		)
+		auto._por_unidade("aviso_sem_resposta", auto._avisos_sem_resposta())
+		coluna = frappe.db.get_value(
+			tf.DOCTYPE,
+			{"origem_tipo": "aviso_sem_resposta", "company": EMPRESA, "coluna": ["in", list(t.ABERTAS)]},
+			"coluna",
+		)
+		self.assertEqual(coluna, t.AGUARDANDO)

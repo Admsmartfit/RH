@@ -12,6 +12,8 @@
   "dias_inconsistencia",
   "auto_tabela_fiscal",
   "auto_aprovacao",
+  "auto_acoes_pendentes",
+  "auto_lembretes",
   "resumo_section",
   "pausar_resumo"
  ],
@@ -74,11 +76,25 @@
    "fieldname": "auto_aprovacao",
    "fieldtype": "Check",
    "label": "Correção de ponto aguardando aprovação"
+  },
+  {
+   "default": "0",
+   "description": "Um cartão por assunto e unidade, em \"A fazer\", com a contagem: licenças lançadas pelo gestor aguardando o RH, mensagens aguardando envio manual, indisponibilidades a decidir, candidatos a aprovar e RPAs a pagar.",
+   "fieldname": "auto_acoes_pendentes",
+   "fieldtype": "Check",
+   "label": "Pendências que dependem de quem vê o quadro (resumo por unidade)"
+  },
+  {
+   "default": "0",
+   "description": "Um lembrete por assunto e unidade, em \"Aguardando\" (sem sininho): termos e novos horários aguardando assinatura, convites para turno e vagas de cobertura abertos, avisos do WhatsApp sem resposta e plantões a confirmar.",
+   "fieldname": "auto_lembretes",
+   "fieldtype": "Check",
+   "label": "Lembretes do que está com outra pessoa (resumo por unidade)"
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-30 12:00:00.000000",
+ "modified": "2026-12-01 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Apuracao",
  "name": "Configuracao Tarefas",
