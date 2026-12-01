@@ -217,6 +217,9 @@ def _aprovacoes() -> set[str]:
 		filters={"situacao": "Aguardando aprovação"},
 		fields=["name", "employee", "employee_name", "company", "creation"],
 	):
+		from hrms_secullum_brasil.apuracao.dia_seguinte import RESPOSTA, _falta_validar
+
+		falta = _falta_validar(frappe.get_doc(RESPOSTA, r.name))
 		datas = sorted(
 			{
 				getdate(d)
@@ -230,7 +233,8 @@ def _aprovacoes() -> set[str]:
 		)
 		dias_da_resposta |= {(r.employee, d) for d in datas}
 		texto = ", ".join(f"{d:%d/%m}" for d in datas) or "-"
-		linhas.append((r.company, f"{r.employee_name or r.employee}: {texto} (WhatsApp)", r.creation))
+		origem = f"declaração de comparecimento, falta o {falta}" if falta else "WhatsApp"
+		linhas.append((r.company, f"{r.employee_name or r.employee}: {texto} ({origem})", r.creation))
 	por_dia: dict[tuple, list] = {}
 	for x in frappe.get_all(
 		"Tratamento de Ponto",
@@ -266,13 +270,14 @@ def garantir_resumo(tipo: str, company: str | None, titulo: str, descricao: str,
 			"coluna": ["in", list(t.ABERTAS)],
 			"origem": t.AUTOMATICA,
 		},
-		fields=["name", "origem_chave", "titulo", "descricao"],
+		fields=["name", "origem_chave", "titulo", "descricao", "link_origem"],
 		limit=1,
 	)
 	if aberto:
 		x = aberto[0]
-		if (x.titulo or "") != titulo[:200] or (x.descricao or "") != descricao:
-			frappe.db.set_value(tf.DOCTYPE, x.name, {"titulo": titulo[:200], "descricao": descricao})
+		mudou = {"titulo": titulo[:200], "descricao": descricao, "link_origem": r.link}
+		if any((x.get(k) or "") != v for k, v in mudou.items()):
+			frappe.db.set_value(tf.DOCTYPE, x.name, mudou)
 		return x.origem_chave
 	chave = f"{company or '-'}:{frappe.utils.now_datetime():%Y%m%d%H%M%S}"
 	responsavel = t.GRUPO_RH if r.para == t.RH else _responsavel(company)

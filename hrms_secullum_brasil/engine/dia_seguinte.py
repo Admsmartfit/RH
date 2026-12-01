@@ -94,7 +94,7 @@ TEXTO_COLABORADOR = (
 TEXTOS_COLABORADOR = {
 	"marcacao_impar": (
 		"Olá, {primeiro_nome}! No dia {data} ({dia_semana}) o seu ponto ficou com uma batida faltando "
-		"(registrado: {batidas}). Se esqueceu de bater, informe o horário pelo link (é só seu): {link}"
+		"(registrado: {batidas}). Se esqueceu de bater, explique pelo link (é só seu): {link}"
 	),
 	"falta": (
 		"Olá, {primeiro_nome}! Não encontramos batidas no dia {data} ({dia_semana}). Se você trabalhou ou tem "
@@ -109,7 +109,7 @@ TEXTOS_COLABORADOR = {
 SEMPRE_CONFERIR = frozenset({"excesso_jornada_nao_autorizada"})
 TEXTOS_COLABORADOR["intrajornada"] = (
 	"Olá, {primeiro_nome}! No dia {data} ({dia_semana}) você passou do horário sem registrar a pausa (registrado: "
-	"{batidas}). Se fez a pausa, informe o horário pelo link (é só seu): {link}"
+	"{batidas}). Se fez a pausa, explique pelo link (é só seu): {link}"
 )
 TEXTOS_COLABORADOR["excesso_jornada_nao_autorizada"] = (
 	"Olá, {primeiro_nome}. No dia {data} ({dia_semana}) você trabalhou além da sua jornada contratada sem autorização "
@@ -245,6 +245,22 @@ def pausas_incluidas(antes: Iterable[str], informados: Iterable[str]) -> int:
 	)
 
 
+def minutos_da_declaracao(de: str | None, ate: str | None) -> tuple[int, str | None]:
+	"""Declaração de comparecimento informada pelo colaborador (RH, 01/12/2026: pelo link ele não inclui nem tira
+	batida; só pede o abono das horas com a foto da declaração). Devolve (minutos, erro)."""
+	try:
+		h1, m1 = (int(x) for x in str(de or "").strip().split(":"))
+		h2, m2 = (int(x) for x in str(ate or "").strip().split(":"))
+	except ValueError:
+		return 0, "Informe o horário de início e de fim da declaração (HH:MM)."
+	if not (0 <= h1 < 24 and 0 <= h2 < 24 and 0 <= m1 < 60 and 0 <= m2 < 60):
+		return 0, "Horário inválido: use HH:MM."
+	minutos = (h2 * 60 + m2) - (h1 * 60 + m1)
+	if minutos <= 0:
+		return 0, "O fim da declaração tem que ser depois do início."
+	return minutos, None
+
+
 def resumo_da_resposta(dias: Iterable[dict]) -> str:
 	"""Para o aviso ao gestor: "incluiu 17:00 em 03/11; explicou 04/11 (treinamento)"."""
 	partes = []
@@ -259,6 +275,8 @@ def resumo_da_resposta(dias: Iterable[dict]) -> str:
 			if d.get("retirados"):
 				mudou.append("tirou " + ", ".join(d["retirados"]))
 			partes.append(f"{' e '.join(mudou)} em {data}")
+		if d.get("abono"):
+			partes.append(f"mandou declaração de comparecimento em {data} ({d['abono']})")
 		if d.get("explicacao"):
 			partes.append(f"explicou {data} ({d['explicacao'][:60]})")
 	return "; ".join(partes) or "confirmou os horários"

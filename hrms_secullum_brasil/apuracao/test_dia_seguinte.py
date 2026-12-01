@@ -220,55 +220,73 @@ class TestDiaSeguinte(FrappeTestCase):
 		codigo = re.search(r"(\d{6})", self.mock.enviadas[-1]["text"]).group(1)
 		return nota, t, codigo
 
-	def test_resposta_com_cpf_e_codigo_vira_solicitacao_e_o_gestor_aprova(self):
+	def test_resposta_nao_altera_batidas_e_o_gestor_aprova(self):
+		"""RH, 01/12/2026: pelo link a pessoa não inclui nem tira batida; só explica (o gestor corrige no cartão)."""
 		nota, t, codigo = self._link_e_codigo()
 		pagina = ds.dados_resposta(t)
 		self.assertTrue(pagina["aberto"])
 		self.assertEqual(pagina["dias"][0]["batidas"], ["08:00", "12:00", "13:00"])
-		previa = ds.previa_resposta(t, str(DIA), "08:00 12:00 13:00 17:00")
-		self.assertEqual((previa["normais"], previa["inconsistencias"]), (480, []))
-		self.assertEqual(previa["batidas"][-1]["rotulo"], "Saída 2")
 		with self.assertRaises(frappe.ValidationError):
 			ds.responder(t, "000.000.000-00", codigo, [])
 		r = ds.responder(
 			t,
 			self.cpf,
 			codigo,
-			[{"data": str(DIA), "horarios": ["08:00", "12:00", "13:00", "17:00"], "explicacao": "esqueci"}],
+			# horários mandados por uma página antiga são ignorados
+			[{"data": str(DIA), "horarios": ["08:00", "12:00", "13:00", "17:00"], "explicacao": "saí 17:00"}],
 		)
 		self.assertFalse(r["aberto"])
 		nome = r["resposta"]["name"]
 		[dia] = r["resposta"]["dias"]
 		self.assertEqual(
-			(dia["horarios_informados"], dia["situacao"]), ("08:00 12:00 13:00 17:00", "Aguardando aprovação")
+			(dia["horarios_informados"], dia["situacao"], dia["tratamentos"]),
+			("08:00 12:00 13:00", "Aguardando aprovação", []),
 		)
-		[tratamento] = dia["tratamentos"]
-		self.assertEqual(
-			frappe.db.get_value("Tratamento de Ponto", tratamento, "docstatus"), 0
-		)  # não vale sozinha
-		self.assertIn("marcacao_impar", inconsistencias(self.pessoa, DIA))
-		# o termo registra o que o colaborador fez pelo link (RH, 09/11/2026); aguardando o RH, a assinatura não mexe
-		from hrms_secullum_brasil.apuracao import termo_ocorrencias as termo
-
-		[item] = termo.montar(self.pessoa, DIA, DIA)[0]
-		self.assertTrue(
-			item.proposta.texto.startswith("Horário 17:00 informado pelo(a) empregado(a) pelo link em")
-		)
-		self.assertTrue(item.proposta.texto.endswith("aguardando aprovação do RH."))
-		self.assertEqual((item.inconsistencias, item.proposta.sem_horario), ((), True))
+		self.assertFalse(frappe.db.exists("Tratamento de Ponto", {"employee": self.pessoa, "data": DIA}))
 		self.assertIn(nome, [x["name"] for x in ds.fila()["respostas"]])
 		with self.assertRaises(frappe.ValidationError):  # o link não responde de novo
 			ds.responder(t, self.cpf, codigo, [])
-		decidida = ds.aprovar_resposta(nome, 1)
-		self.assertEqual(decidida["situacao"], "Aprovada")
-		self.assertEqual(frappe.db.get_value("Tratamento de Ponto", tratamento, "docstatus"), 1)
-		self.assertEqual(
-			frappe.db.get_value("Apuracao Diaria", {"employee": self.pessoa, "data": DIA}, "trabalhado"), 480
+		self.assertEqual(ds.aprovar_resposta(nome, 1)["situacao"], "Aprovada")
+		self.assertIn("marcacao_impar", inconsistencias(self.pessoa, DIA))  # o gestor corrige pelo cartão
+
+	def test_declaracao_de_comparecimento_gestor_e_rh_em_qualquer_ordem(self):
+		from hrms_secullum_brasil.apuracao.test_talentos_v2 import pdf_valido
+
+		foto = "data:application/pdf;base64," + __import__("base64").b64encode(pdf_valido()).decode()
+		_nota, t, codigo = self._link_e_codigo()
+		for ruim in ({"de": "15:00", "ate": "14:00", "foto": foto}, {"de": "14:00", "ate": "15:00"}):
+			with self.assertRaises(frappe.ValidationError):
+				ds.responder(t, self.cpf, codigo, [{"data": str(DIA), "declaracao": ruim}])
+		r = ds.responder(
+			t,
+			self.cpf,
+			codigo,
+			[{"data": str(DIA), "declaracao": {"de": "14:00", "ate": "15:30", "foto": foto}}],
 		)
-		self.assertNotIn("marcacao_impar", inconsistencias(self.pessoa, DIA))
-		[item] = termo.montar(self.pessoa, DIA, DIA)[0]  # resolvido, mas continua no termo como registro
-		self.assertIn("; aprovado pelo RH em", item.proposta.texto)
-		self.assertEqual(item.tipos, ("marcacao_impar",))
+		nome = r["resposta"]["name"]
+		[dia] = r["resposta"]["dias"]
+		self.assertEqual((dia["minutos_abono"], dia["abono_de"]), (90, "14:00"))
+		self.assertTrue(dia["foto_declaracao"].startswith("/private/files/"))
+		[tratamento] = dia["tratamentos"]
+		self.assertEqual(
+			frappe.db.get_value("Tratamento de Ponto", tratamento, ["tipo", "minutos_abonados", "docstatus"]),
+			("Abono parcial", 90, 0),
+		)
+		gestor = "gestor-declaracao@example.com"
+		with patch(
+			"hrms_secullum_brasil.configuracao_ponto.gestores.usuarios_gestores", return_value=[gestor]
+		):
+			self.assertEqual(ds.fila()["respostas"][-1]["falta_validar"], "RH")
+			# o RH confirma antes: falta o gestor e o abono ainda não vale
+			parcial = ds.aprovar_resposta(nome, 1)
+			self.assertEqual(
+				(parcial["situacao"], parcial["falta_validar"]), ("Aguardando aprovação", "gestor")
+			)
+			self.assertEqual(frappe.db.get_value("Tratamento de Ponto", tratamento, "docstatus"), 0)
+			with patch.object(ds, "_e_rh", return_value=False):
+				final = ds.aprovar_resposta(nome, 1)
+		self.assertEqual((final["situacao"], final["falta_validar"]), ("Aprovada", None))
+		self.assertEqual(frappe.db.get_value("Tratamento de Ponto", tratamento, "docstatus"), 1)
 
 	def test_nao_reconhece_vai_ao_rh_e_recusa_exige_motivo(self):
 		_nota, t, codigo = self._link_e_codigo()
@@ -322,16 +340,19 @@ class TestDiaSeguinte(FrappeTestCase):
 		self.assertEqual(painel.inconsistencias(base)["itens"], [])  # avisado e no prazo: com o colaborador
 		[item] = painel.inconsistencias({**base, "com_colaborador": 1})["itens"]
 		self.assertIn("aguardando resposta", item["whatsapp"]["texto"])
-		r = ds.responder(
-			t, self.cpf, codigo, [{"data": str(DIA), "horarios": ["08:00", "12:00", "13:00", "17:00"]}]
-		)
+		from hrms_secullum_brasil.apuracao.test_talentos_v2 import pdf_valido
+
+		foto = "data:application/pdf;base64," + __import__("base64").b64encode(pdf_valido()).decode()
+		declaracao = {"de": "16:00", "ate": "17:00", "foto": foto}
+		r = ds.responder(t, self.cpf, codigo, [{"data": str(DIA), "declaracao": declaracao}])
 		[item] = painel.inconsistencias(base)["itens"]  # respondeu: volta para o RH aprovar
 		self.assertEqual(item["whatsapp"]["texto"], "Respondeu — aprovar")
 		dia = next(d for d in painel.cartao(self.pessoa, "2026-10")["dias"] if d["data"] == str(DIA))
 		self.assertEqual(
 			(dia["correcao"]["situacao"], dia["correcao"]["origem"]), ("Aguardando aprovação", "colaborador")
 		)
-		ds.aprovar_resposta(r["resposta"]["name"], 1)
+		with patch("hrms_secullum_brasil.configuracao_ponto.gestores.usuarios_gestores", return_value=[]):
+			ds.aprovar_resposta(r["resposta"]["name"], 1)  # sem gestor na unidade, o RH basta
 		self.assertEqual(painel.inconsistencias(base)["itens"], [])  # aprovada: sumiu da central
 		cartao = painel.cartao(self.pessoa, "2026-10")
 		dia = next(d for d in cartao["dias"] if d["data"] == str(DIA))
@@ -393,23 +414,3 @@ class TestDiaSeguinte(FrappeTestCase):
 		self.assertEqual(self.mock.enviadas, [])
 		ds.processar(NOVE_HORAS)  # não repete
 		self.assertEqual(len(self.da_pessoa(destinatario="Colaborador")), 1)
-
-	def test_cargo_com_pausa_paga_inclui_so_uma_pausa_pelo_whatsapp(self):
-		_nota, t, codigo = self._link_e_codigo()
-		duas = ["08:00", "09:00", "09:10", "10:00", "10:10", "12:00", "13:00", "17:00"]
-		with patch.object(ds, "_tem_pausa_paga", return_value=True):
-			with self.assertRaises(frappe.ValidationError):
-				ds.responder(t, self.cpf, codigo, [{"data": str(DIA), "horarios": duas}])
-			uma = ["08:00", "10:00", "10:15", "12:00", "13:00", "17:00"]
-			r = ds.responder(t, self.cpf, codigo, [{"data": str(DIA), "horarios": uma}])
-		self.assertEqual(r["resposta"]["dias"][0]["situacao"], "Aguardando aprovação")
-
-	def test_aprovar_resposta_que_tira_batida_do_relogio_pede_confirmacao_dupla(self):
-		_nota, t, codigo = self._link_e_codigo()
-		r = ds.responder(t, self.cpf, codigo, [{"data": str(DIA), "horarios": ["08:00", "12:00", "17:00"]}])
-		nome = r["resposta"]["name"]
-		[resposta] = [x for x in ds.fila()["respostas"] if x["name"] == nome]
-		self.assertEqual(resposta["apaga_relogio"], [f"13:00 de {DIA:%d/%m}"])
-		with self.assertRaises(frappe.ValidationError):
-			ds.aprovar_resposta(nome, 1)
-		self.assertEqual(ds.aprovar_resposta(nome, 1, confirmar_relogio=1)["situacao"], "Aprovada")

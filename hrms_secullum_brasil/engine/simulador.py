@@ -236,7 +236,10 @@ SEMANA_MENSALISTA = Roteiro(
 			2,
 			("07:00", "12:00", "13:00"),
 			tarefas=_t(
-				(D1_RESPONDIDO, "Pelo celular: responda a batida esquecida informando a saída de 17:00."),
+				(
+					D1_RESPONDIDO,
+					"Pelo celular: responda explicando que saiu às 17:00 (as batidas não se alteram pelo link).",
+				),
 				D1_APROVADO,
 			),
 		),
@@ -309,7 +312,10 @@ MES_MENSALISTA = Roteiro(
 			3,
 			UTIL[:3],
 			tarefas=_t(
-				(D1_RESPONDIDO, "Pelo celular: responda a batida esquecida informando a saída de 17:00."),
+				(
+					D1_RESPONDIDO,
+					"Pelo celular: responda explicando que saiu às 17:00 (as batidas não se alteram pelo link).",
+				),
 				D1_RECUSADO,
 			),
 		),
@@ -460,21 +466,25 @@ HORISTA = Roteiro(
 			2,
 			("07:00",),
 			tarefas=_t(
-				(D1_RESPONDIDO, "Pelo celular: responda informando 09:00, 09:15 e 11:00 (pausa e saída)."),
+				(
+					D1_RESPONDIDO,
+					"Pelo celular: responda explicando a pausa (09:00 às 09:15) e a saída às 11:00.",
+				),
 				D1_APROVADO,
 			),
 		),
 		Passo(
 			4,
 			"Duas pausas: excesso",
-			"Bate só a entrada; pelo WhatsApp informa duas pausas: passa do permitido e abre horas não autorizadas "
-			"(mensagem oficial na fila do RH).",
+			"Bate só a entrada; pelo WhatsApp explica duas pausas e a saída. As batidas não se alteram pelo link: o "
+			"gestor lança pelo cartão, e duas pausas passam do permitido (horas não autorizadas, mensagem oficial na "
+			"fila do RH).",
 			3,
 			("07:00",),
 			tarefas=_t(
 				(
 					D1_RESPONDIDO,
-					"Pelo celular: responda informando 08:00, 08:15, 09:30, 09:45 e 11:00 (duas pausas e saída).",
+					"Pelo celular: responda explicando as pausas (08:00 às 08:15 e 09:30 às 09:45) e a saída às 11:00.",
 				),
 				D1_APROVADO,
 			),

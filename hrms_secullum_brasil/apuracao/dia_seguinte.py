@@ -728,11 +728,9 @@ def _conferir_identidade(doc, cpf: str, codigo: str) -> str:
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 def responder(t: str, cpf: str, codigo: str, dias, observacoes: str | None = None) -> dict:
-	"""A pessoa confirma com CPF + código: a resposta é a assinatura dela. Horários mudados viram tratamentos
-	aguardando aprovação; explicação e "não reconheço" ficam para o gestor/RH."""
-	from hrms_secullum_brasil.apuracao.cartao_ponto import solicitar
-	from hrms_secullum_brasil.engine.cartao_edicao import hhmm, ler_horario
-
+	"""A pessoa confirma com CPF + código: a resposta é a assinatura dela. Pelo link ela NÃO inclui nem tira batida
+	(RH, 01/12/2026: batida não se apaga); só explica, diz que não reconhece o dia ou manda a foto da declaração de
+	comparecimento, que vira um Abono parcial aguardando o gestor e o RH (`aprovar_resposta`)."""
 	doc = ler_token(t)
 	_recusar_teste(doc)
 	if not _aberta(doc):
@@ -755,34 +753,31 @@ def responder(t: str, cpf: str, codigo: str, dias, observacoes: str | None = Non
 				"observacoes": (observacoes or "").strip()[:1000] or None,
 			}
 		)
-		resumo = []
+		resumo, fotos = [], {}
 		for dia in _dias_do_aviso(doc):
 			lido = next((x for x in lidos if x.get("data") == dia["data"]), {}) or {}
-			antes = dia["batidas"]
-			try:
-				informados = [hhmm(ler_horario(h)) for h in (lido.get("horarios") or antes)]
-			except ValueError:
-				frappe.throw(_("Horário inválido: use HH:MM."))
+			antes = " ".join(dia["batidas"])
 			nao_reconhece = bool(lido.get("nao_reconhece"))
-			if (
-				not nao_reconhece
-				and d1.pausas_incluidas(antes, informados) > 1
-				and _tem_pausa_paga(doc.employee, dia)
-			):
-				frappe.throw(
-					_("Em {0}: pelo WhatsApp dá para incluir só uma pausa por dia.").format(
-						com.data_curta(getdate(dia["data"]))
-					)
-				)
 			explicacao = (lido.get("explicacao") or "").strip()[:500] or None
+			declaracao = lido.get("declaracao") or None
+			minutos, de, ate = 0, None, None
+			if declaracao and not nao_reconhece:
+				de, ate = declaracao.get("de"), declaracao.get("ate")
+				minutos, erro = d1.minutos_da_declaracao(de, ate)
+				if erro:
+					frappe.throw(_("Em {0}: {1}").format(com.data_curta(getdate(dia["data"])), _(erro)))
+				fotos[dia["data"]] = _ler_foto(declaracao.get("foto"), declaracao.get("nome"))
 			resposta.append(
 				"dias",
 				{
 					"data": dia["data"],
-					"horarios_antes": " ".join(antes),
-					"horarios_informados": None if nao_reconhece else " ".join(informados),
+					"horarios_antes": antes,
+					"horarios_informados": None if nao_reconhece else antes,
 					"nao_reconhece": int(nao_reconhece),
 					"explicacao": explicacao,
+					"abono_de": de if minutos else None,
+					"abono_ate": ate if minutos else None,
+					"minutos_abono": minutos,
 					"situacao": "Para o RH" if nao_reconhece else "Aguardando aprovação",
 				},
 			)
@@ -790,23 +785,43 @@ def responder(t: str, cpf: str, codigo: str, dias, observacoes: str | None = Non
 				{
 					"data": com.data_curta(getdate(dia["data"])),
 					"nao_reconhece": nao_reconhece,
-					"incluidos": [] if nao_reconhece else [h for h in informados if h not in antes],
-					"retirados": [] if nao_reconhece else [h for h in antes if h not in informados],
+					"abono": f"{de} às {ate}" if minutos else None,
 					"explicacao": explicacao,
 				}
 			)
 		resposta.insert(ignore_permissions=True)
-		comprovante = _anexar_comprovante(resposta, doc)
-		motivo = _("Informado pelo colaborador no WhatsApp em {0} ({1})").format(
-			agora.strftime("%d/%m/%Y %H:%M"), resposta.name
-		)
+		_anexar_comprovante(resposta, doc)
 		for linha in resposta.dias:
-			if linha.nao_reconhece:
+			if not cint(linha.minutos_abono):
 				continue
-			horarios = (linha.horarios_informados or "").split()
-			if horarios != (linha.horarios_antes or "").split():
-				criados = solicitar(doc.employee, linha.data, horarios, motivo, comprovante)
-				linha.db_set("tratamentos", "\n".join(criados))
+			conteudo, extensao = fotos[str(linha.data)]
+			foto = frappe.get_doc(
+				{
+					"doctype": "File",
+					"file_name": f"declaracao-{resposta.name}-{linha.data}.{extensao}",
+					"content": conteudo,
+					"attached_to_doctype": RESPOSTA,
+					"attached_to_name": resposta.name,
+					"is_private": 1,
+				}
+			).insert(ignore_permissions=True)
+			linha.db_set("foto_declaracao", foto.file_url)
+			tratamento = frappe.get_doc(
+				{
+					"doctype": "Tratamento de Ponto",
+					"employee": doc.employee,
+					"data": linha.data,
+					"tipo": "Abono parcial",
+					"minutos_abonados": cint(linha.minutos_abono),
+					"motivo": _(
+						"Declaração de comparecimento ({0} às {1}) enviada pelo colaborador em {2} ({3})"
+					).format(
+						linha.abono_de, linha.abono_ate, agora.strftime("%d/%m/%Y %H:%M"), resposta.name
+					),
+					"anexo": foto.file_url,
+				}
+			).insert(ignore_permissions=True)
+			linha.db_set("tratamentos", tratamento.name)
 		doc.db_set({"resposta_colaborador": resposta.name, "codigo_hash": None})
 		_avisar_gestor(resposta, d1.resumo_da_resposta(resumo))
 	from hrms_secullum_brasil.apuracao.tarefas_auto import atualizar_aprovacoes
@@ -816,16 +831,26 @@ def responder(t: str, cpf: str, codigo: str, dias, observacoes: str | None = Non
 	return dados_resposta(t)
 
 
-def _tem_pausa_paga(employee: str, dia: dict) -> bool:
-	from hrms_secullum_brasil.configuracao_ponto.cargo import pausa_paga
-	from hrms_secullum_brasil.configuracao_ponto.regras import get_regra_vigente
+FOTO_MAXIMA = 8 * 1024 * 1024
+TIPOS_DA_FOTO = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf"}
 
-	data = getdate(dia["data"])
-	return bool(
-		pausa_paga(
-			get_regra_vigente(employee, data), frappe.db.get_value("Employee", employee, "designation")
-		)
-	)
+
+def _ler_foto(dados_url: str | None, nome: str | None = None) -> tuple[bytes, str]:
+	"""A foto vem da página como data URL (a página reduz a imagem antes de mandar)."""
+	texto = str(dados_url or "")
+	if not texto.startswith("data:") or ";base64," not in texto:
+		frappe.throw(_("Tire a foto da declaração de comparecimento."))
+	cabeca, corpo = texto[5:].split(";base64,", 1)
+	extensao = TIPOS_DA_FOTO.get(cabeca.lower())
+	if not extensao:
+		frappe.throw(_("A declaração tem que ser foto (JPG, PNG) ou PDF."))
+	try:
+		conteudo = base64.b64decode(corpo, validate=True)
+	except ValueError:
+		frappe.throw(_("Não foi possível ler a foto: tente de novo."))
+	if not conteudo or len(conteudo) > FOTO_MAXIMA:
+		frappe.throw(_("A foto passou de 8 MB: tire de novo."))
+	return conteudo, extensao
 
 
 def _anexar_comprovante(resposta, notificacao) -> str | None:
@@ -835,7 +860,8 @@ def _anexar_comprovante(resposta, notificacao) -> str | None:
 	linhas = "".join(
 		f"<tr><td>{frappe.utils.formatdate(x.data)}</td><td>{frappe.utils.escape_html(x.horarios_antes or '')}</td>"
 		f"<td>{'Não reconhece o dia' if x.nao_reconhece else frappe.utils.escape_html(x.horarios_informados or '')}</td>"
-		f"<td>{frappe.utils.escape_html(x.explicacao or '')}</td></tr>"
+		f"<td>{frappe.utils.escape_html(x.explicacao or '')}</td>"
+		f"<td>{_texto_declaracao(x)}</td></tr>"
 		for x in resposta.dias
 	)
 	html = (
@@ -844,7 +870,7 @@ def _anexar_comprovante(resposta, notificacao) -> str | None:
 		f"{frappe.utils.format_datetime(resposta.confirmado_em)} por {frappe.utils.escape_html(resposta.confirmado_por)}"
 		f" · IP {frappe.utils.escape_html(resposta.ip or '-')} · {frappe.utils.escape_html(resposta.aparelho or '-')}</p>"
 		"<table border='1' cellpadding='4' cellspacing='0'><tr><th>Dia</th><th>Batidas antes</th>"
-		f"<th>Informado</th><th>Explicação</th></tr>{linhas}</table>"
+		f"<th>Informado</th><th>Explicação</th><th>Declaração de comparecimento</th></tr>{linhas}</table>"
 		f"<p>Observações: {frappe.utils.escape_html(resposta.observacoes or '-')}</p>"
 	)
 	try:
@@ -863,6 +889,12 @@ def _anexar_comprovante(resposta, notificacao) -> str | None:
 		return None
 	resposta.db_set("comprovante", arquivo.file_url)
 	return arquivo.file_url
+
+
+def _texto_declaracao(linha) -> str:
+	if not cint(linha.minutos_abono):
+		return ""
+	return f"{linha.abono_de} às {linha.abono_ate} ({cint(linha.minutos_abono)} min, com foto)"
 
 
 def _avisar_gestor(resposta, resumo: str) -> None:
@@ -901,6 +933,9 @@ def _resposta_dict(doc) -> dict:
 		"comprovante": doc.comprovante,
 		"observacoes": doc.observacoes,
 		"apaga_relogio": _apaga_relogio(doc),  # a tela pergunta duas vezes antes de aprovar
+		"validado_gestor_por": doc.validado_gestor_por,
+		"validado_rh_por": doc.validado_rh_por,
+		"falta_validar": _falta_validar(doc),
 		"dias": [
 			{
 				"data": str(x.data),
@@ -909,6 +944,10 @@ def _resposta_dict(doc) -> dict:
 				"nao_reconhece": bool(x.nao_reconhece),
 				"explicacao": x.explicacao,
 				"situacao": x.situacao,
+				"abono_de": x.abono_de,
+				"abono_ate": x.abono_ate,
+				"minutos_abono": cint(x.minutos_abono),
+				"foto_declaracao": x.foto_declaracao,
 				"tratamentos": [t for t in (x.tratamentos or "").split("\n") if t],
 			}
 			for x in doc.dias
@@ -949,6 +988,18 @@ def aprovar_resposta(nome: str, aprovar=1, motivo: str | None = None, confirmar_
 	if not aprovar and not (motivo or "").strip():
 		frappe.throw(_("Informe o motivo da recusa."))
 	quem = frappe.session.user
+	if aprovar and _tem_declaracao(doc):
+		# declaração de comparecimento: o gestor aprova e o RH confirma, em qualquer ordem (RH, 01/12/2026)
+		agora = now_datetime()
+		if _e_rh(quem) and not doc.validado_rh_por:
+			doc.db_set({"validado_rh_por": quem, "validado_rh_em": agora})
+		if _e_gestor(doc.employee, quem) and not doc.validado_gestor_por:
+			doc.db_set({"validado_gestor_por": quem, "validado_gestor_em": agora})
+		if _falta_validar(doc):
+			from hrms_secullum_brasil.apuracao.tarefas_auto import atualizar_aprovacoes
+
+			atualizar_aprovacoes()
+			return _resposta_dict(doc)
 	with _como_sistema():
 		for linha in doc.dias:
 			if linha.nao_reconhece:
@@ -984,6 +1035,35 @@ def aprovar_resposta(nome: str, aprovar=1, motivo: str | None = None, confirmar_
 
 	atualizar_aprovacoes()
 	return _resposta_dict(frappe.get_doc(RESPOSTA, nome))
+
+
+def _tem_declaracao(doc) -> bool:
+	return any(cint(x.minutos_abono) and not x.nao_reconhece for x in doc.dias)
+
+
+def _e_rh(user: str) -> bool:
+	return bool(set(frappe.get_roles(user)) & set(PAPEIS_RH))
+
+
+def _e_gestor(employee: str, user: str) -> bool:
+	"""Gestor da unidade (ou o Reporta a). Quem não é RH e aprova pela equipe também conta como gestor."""
+	from hrms_secullum_brasil.configuracao_ponto.gestores import usuarios_gestores
+
+	return user in usuarios_gestores(employee) or not _e_rh(user)
+
+
+def _falta_validar(doc) -> str | None:
+	"""Quem ainda falta validar a declaração de comparecimento: "gestor", "RH" ou None. Sem gestor na unidade, o RH
+	sozinho basta."""
+	from hrms_secullum_brasil.configuracao_ponto.gestores import usuarios_gestores
+
+	if doc.situacao != "Aguardando aprovação" or not _tem_declaracao(doc):
+		return None
+	if not doc.validado_rh_por:
+		return "RH"
+	if not doc.validado_gestor_por and usuarios_gestores(doc.employee):
+		return "gestor"
+	return None
 
 
 # ------------------------------------------------------------------ W-7: escalonamento ao termo

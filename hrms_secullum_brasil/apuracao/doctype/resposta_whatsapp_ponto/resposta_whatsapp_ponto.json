@@ -22,6 +22,10 @@
   "aprovacao_section",
   "aprovado_por",
   "aprovado_em",
+  "validado_gestor_por",
+  "validado_gestor_em",
+  "validado_rh_por",
+  "validado_rh_em",
   "motivo_recusa"
  ],
  "fields": [
@@ -138,6 +142,32 @@
    "read_only": 1
   },
   {
+   "fieldname": "validado_gestor_por",
+   "fieldtype": "Link",
+   "label": "Declaração validada pelo gestor",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "validado_gestor_em",
+   "fieldtype": "Datetime",
+   "label": "Em (gestor)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "validado_rh_por",
+   "fieldtype": "Link",
+   "label": "Declaração confirmada pelo RH",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "validado_rh_em",
+   "fieldtype": "Datetime",
+   "label": "Em (RH)",
+   "read_only": 1
+  },
+  {
    "fieldname": "motivo_recusa",
    "fieldtype": "Small Text",
    "label": "Motivo da recusa",
@@ -145,7 +175,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-04 12:00:00.000000",
+ "modified": "2026-12-01 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Apuracao",
  "name": "Resposta WhatsApp Ponto",

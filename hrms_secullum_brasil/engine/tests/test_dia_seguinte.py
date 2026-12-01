@@ -208,3 +208,13 @@ def test_nenhum_texto_ao_colaborador_tem_orientacao_interna():
 		minusculo = texto.lower()
 		for proibido in ("pausa paga", "notificação oficial", "fila", "conferir", "termo", "cartão"):
 			assert proibido not in minusculo, (proibido, texto)
+
+
+def test_declaracao_de_comparecimento_pelo_link():
+	assert d1.minutos_da_declaracao("14:00", "15:30") == (90, None)
+	assert d1.minutos_da_declaracao("15:00", "14:00")[1].startswith("O fim")
+	assert d1.minutos_da_declaracao("", "14:00")[1].startswith("Informe")
+	assert d1.minutos_da_declaracao("25:00", "26:00")[1].startswith("Horário inválido")
+	assert d1.resumo_da_resposta([{"data": "03/11", "abono": "14:00 às 15:30"}]) == (
+		"mandou declaração de comparecimento em 03/11 (14:00 às 15:30)"
+	)

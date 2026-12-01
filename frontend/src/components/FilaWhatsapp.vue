@@ -70,8 +70,18 @@
 							<template v-else-if="d.horarios_informados !== d.horarios_antes">{{ d.horarios_antes || "sem batida" }} → <strong>{{ d.horarios_informados }}</strong></template>
 							<template v-else>confirmou os horários</template>
 							<template v-if="d.explicacao"> · “{{ d.explicacao }}”</template>
+							<template v-if="d.minutos_abono">
+								· declaração de comparecimento {{ d.abono_de }} às {{ d.abono_ate }} ({{ d.minutos_abono }} min)
+								<a v-if="d.foto_declaracao" :href="d.foto_declaracao" target="_blank" rel="noopener" class="underline">ver a foto</a>
+							</template>
 						</li>
 					</ul>
+					<p v-if="r.falta_validar" class="text-texto-suave">
+						Declaração de comparecimento: o gestor aprova e o RH confirma.
+						<template v-if="r.validado_gestor_por">Aprovada pelo gestor ({{ r.validado_gestor_por }}).</template>
+						<template v-if="r.validado_rh_por">Confirmada pelo RH ({{ r.validado_rh_por }}).</template>
+						Falta o {{ r.falta_validar }}.
+					</p>
 					<p v-if="r.observacoes" class="text-texto-suave">Observações: {{ r.observacoes }}</p>
 					<div v-if="recusando === r.name" class="flex flex-wrap items-end gap-2" role="group" :aria-label="`Recusar a resposta de ${r.employee_name}`">
 						<label class="flex flex-1 flex-col text-xs">
@@ -210,7 +220,7 @@ function decidir(r, aprovar) {
 	if (confirmar === null) return;
 	return executar(
 		() => call(`${API}.aprovar_resposta`, { nome: r.name, aprovar, motivo: motivo.value, confirmar_relogio: confirmar }),
-		(d) => `Resposta de ${r.employee_name}: ${d.situacao.toLowerCase()}.`
+		(d) => (d.falta_validar ? `Resposta de ${r.employee_name}: registrada; falta o ${d.falta_validar}.` : `Resposta de ${r.employee_name}: ${d.situacao.toLowerCase()}.`)
 	).then(() => (recusando.value = null));
 }
 </script>

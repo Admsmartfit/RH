@@ -145,7 +145,7 @@ APROVACOES = Resumo(
 	"correções de ponto aguardando aprovação",
 	A_FAZER,
 	UNIDADE,
-	"/ponto/inconsistencias",
+	"/ponto/inconsistencias?aba=whatsapp",  # as respostas do WhatsApp ficam nesta aba (a outra é a do gestor)
 	ALTA,
 )
 LIMITE_NOMES = 8

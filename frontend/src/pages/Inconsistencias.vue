@@ -24,7 +24,7 @@
 
 		<div v-if="rh && aba === 'aprovacao'" id="painel-aprovacao" role="tabpanel" aria-labelledby="aba-aprovacao">
 			<AprovacaoTratamentos
-				:filtros="filtrosDaLista"
+				:filtros="{ ...filtrosDaLista, competencia: undefined }"
 				@alterado="lista.reload()"
 				@aviso="(texto) => (aviso = texto)"
 			/>

@@ -11,6 +11,10 @@
   "horarios_informados",
   "nao_reconhece",
   "explicacao",
+  "abono_de",
+  "abono_ate",
+  "minutos_abono",
+  "foto_declaracao",
   "situacao",
   "tratamentos"
  ],
@@ -51,6 +55,31 @@
    "read_only": 1
   },
   {
+   "fieldname": "abono_de",
+   "fieldtype": "Data",
+   "label": "Declaração de comparecimento: de",
+   "read_only": 1
+  },
+  {
+   "fieldname": "abono_ate",
+   "fieldtype": "Data",
+   "label": "Até",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "minutos_abono",
+   "fieldtype": "Int",
+   "label": "Minutos a abonar",
+   "read_only": 1
+  },
+  {
+   "fieldname": "foto_declaracao",
+   "fieldtype": "Attach",
+   "label": "Foto da declaração",
+   "read_only": 1
+  },
+  {
    "default": "Aguardando aprovação",
    "fieldname": "situacao",
    "fieldtype": "Select",
@@ -67,7 +96,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-04 12:00:00.000000",
+ "modified": "2026-12-01 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Apuracao",
  "name": "Resposta WhatsApp Ponto Dia",
