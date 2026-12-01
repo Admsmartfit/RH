@@ -56,7 +56,7 @@ def test_sem_espera_e_sem_data_de_abertura():
 def test_textos_por_tipo_e_varios_no_dia():
 	assert "{batidas}" in d1.texto_padrao("marcacao_impar") and "{link}" in d1.texto_padrao("marcacao_impar")
 	assert d1.texto_padrao("interjornada") == d1.TEXTO_COLABORADOR
-	assert "Se fez a pausa" in d1.texto_padrao("intrajornada")
+	assert "intervalo" in d1.texto_padrao("intrajornada")
 	assert "sem autorização" in d1.texto_padrao("excesso_jornada_nao_autorizada")
 	assert (
 		"excesso_jornada_nao_autorizada" in d1.SEMPRE_CONFERIR
@@ -189,12 +189,10 @@ def test_mensagem_de_varias_pendencias_no_texto_do_rh():
 		link="{link}",
 	)
 	assert texto == (
-		"Olá, Enzo!\n\n"
-		"Identificamos duas pendências no seu registro de ponto de 26/10 (segunda-feira):\n"
+		"Olá, Enzo! Registro de ponto de 26/10 (segunda-feira), duas ocorrências:\n"
 		"• Intervalo de almoço inferior ao tempo mínimo estabelecido.\n"
 		"• Registro de horas além da jornada contratada sem autorização prévia (mesmo considerando tolerâncias e "
-		"pausas).\n\n"
-		"Para justificar o ocorrido ou solicitar a correção, acesse o seu link exclusivo: {link}"
+		"pausas).\n" + d1.FECHO
 	)
 	assert d1.quantidade(["falta"]) == "uma"
 	assert d1.quantidade(list("abcdefghijkl")) == "12"
@@ -218,3 +216,21 @@ def test_declaracao_de_comparecimento_pelo_link():
 	assert d1.resumo_da_resposta([{"data": "03/11", "abono": "14:00 às 15:30"}]) == (
 		"mandou declaração de comparecimento em 03/11 (14:00 às 15:30)"
 	)
+
+
+def test_avisos_ao_colaborador_sem_termos_proibidos():
+	"""Parecer jurídico/DP (01/12/2026): só o fato, sem acusar, sem efeito na folha e sem pedir horário."""
+	from hrms_secullum_brasil.engine import comunicacao as com
+	from hrms_secullum_brasil.engine.termo_ocorrencias import MODELO_AVISO_ATRASO
+
+	textos = [
+		*d1.TEXTOS_COLABORADOR.values(),
+		d1.TEXTO_COLABORADOR,
+		d1.TEXTO_VARIOS,
+		MODELO_AVISO_ATRASO,
+		*(t for (_e, dest), t in com.TEXTOS.items() if dest == "Colaborador"),
+	]
+	for texto in textos:
+		for palavra in com.PALAVRAS_PROIBIDAS:
+			assert palavra not in texto.lower(), (palavra, texto[:60])
+	assert (com.BATIDA_ESQUECIDA, "Colaborador") not in com.TEXTOS  # já viraram regras do D+1

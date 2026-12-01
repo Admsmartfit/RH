@@ -52,22 +52,15 @@ DIAS_SEMANA = (
 	"domingo",
 )
 
+# Padrão dos avisos ao colaborador (parecer jurídico/DP, 01/12/2026): só o fato do registro, sem acusar
+# ("falta", "justificar"), sem dizer o efeito na folha e sem pedir horário: pelo link ninguém altera batida.
+LINK_PESSOAL = (
+	"Se quiser explicar ou enviar a foto de uma declaração de comparecimento, use o seu link pessoal e "
+	"intransferível: {link}"
+)
+PALAVRAS_PROIBIDAS = ("serão pagas", "justificar", "informe o horário", "notei", "siga a jornada", "gerente")
+
 TEXTOS = {
-	(BATIDA_ESQUECIDA, "Colaborador"): (
-		"Olá, {primeiro_nome}! No dia {data} ({dia_semana}) o seu ponto ficou com uma batida faltando "
-		"(registrado: {batidas}). Se esqueceu de bater, avise o seu gestor para o RH corrigir."
-	),
-	(BATIDA_ESQUECIDA, "Gestor"): (
-		"Olá, {primeiro_nome}! {colaborador} ficou com uma batida faltando no dia {data} ({dia_semana}); "
-		"registrado: {batidas}. Confira e corrija no cartão ponto."
-	),
-	(FALTA, "Colaborador"): (
-		"Olá, {primeiro_nome}! Não encontramos batidas no dia {data} ({dia_semana}). Se você trabalhou ou tem "
-		"justificativa (atestado, declaração), fale com o seu gestor."
-	),
-	(FALTA, "Gestor"): (
-		"Olá, {primeiro_nome}! {colaborador} não tem batidas no dia {data} ({dia_semana}). Confira no cartão ponto."
-	),
 	(ESCALA, "Colaborador"): (
 		"Olá, {primeiro_nome}! Aviso de escala — {empresa}. Sua escala mudou:\n{mudancas}\n"
 		"Qualquer dúvida, fale com o seu gestor."
@@ -86,7 +79,7 @@ TEXTOS = {
 	),
 	(TERMO, "Colaborador"): (
 		"Olá, {primeiro_nome}! No seu cartão de ponto de {periodo} encontramos estas ocorrências:\n{ocorrencias}\n"
-		"O seu gerente vai apresentar o Termo de ocorrências {codigo}, com a correção de cada dia, para você conferir e "
+		"O seu gestor vai apresentar o Termo de ocorrências {codigo}, com a correção de cada dia, para você conferir e "
 		"assinar. Se não concordar com algum item, informe no próprio termo.{link_assinatura}\nObrigado!"
 	),
 	(TERMO_GERENTE, "Gestor"): (
@@ -98,8 +91,7 @@ TEXTOS = {
 		"úteis sem assinatura. Gestor: {gestor}."
 	),
 	(D1, "Colaborador"): (
-		"Olá, {primeiro_nome}! No dia {data} ({dia_semana}) o seu ponto ficou com: {descricao}\n"
-		"Se precisar corrigir ou explicar, responda pelo link (é só seu): {link}"
+		"Olá, {primeiro_nome}! Registro de ponto de {data} ({dia_semana}): {descricao}\n" + LINK_PESSOAL
 	),
 	(D1, "Gestor"): (
 		"Olá, {primeiro_nome}! {colaborador} ficou com pendência no ponto do dia {data} ({dia_semana}): "
@@ -135,8 +127,8 @@ TEXTOS = {
 	),
 	(TALENTOS_CADASTRO, "Colaborador"): ("Olá, {primeiro_nome}! Banco de Talentos — {empresa}: {situacao}"),
 	(COBRANCA, "Colaborador"): (
-		"Olá, {primeiro_nome}! Notei uma pendência no seu cartão de ponto no dia {data} ({dia_semana}).\n"
-		"Motivo: {descricao}\nPor favor, procure o seu gerente para justificar o mais breve possível. Obrigado!"
+		"Olá, {primeiro_nome}! Registro de ponto de {data} ({dia_semana}): {descricao}\n"
+		"Se quiser explicar ou tiver declaração de comparecimento, fale com o seu gestor."
 	),
 }
 

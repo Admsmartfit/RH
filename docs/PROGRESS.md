@@ -3118,3 +3118,16 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
   - dois liga/desliga novos na Configuração Tarefas, ligados pelo patch `resumos_no_quadro`.
 - **Resultado no site de testes:** 10 cartões automáticos no total.
 - **Testes:** pytest (resumo, catálogo) e Frappe `test_tarefas` (13) OK.
+
+## Avisos de WhatsApp e resposta sem alterar batida (01/12/2026, pedido do administrador)
+
+- Pelo link o colaborador não inclui nem tira batida (resposta do D+1 e termo pelo celular): explica, marca "Não
+  reconheço" ou manda a foto da declaração de comparecimento (Abono parcial: gestor aprova e RH confirma, em
+  qualquer ordem; sem gestor na unidade, o RH basta). Fila e quadro de tarefas mostram quem falta validar.
+- Parecer jurídico/DP dos avisos: padrão único só com o fato + `comunicacao.LINK_PESSOAL`; saíram "serão pagas",
+  "siga a jornada", "justificar", "Notei" e "gerente" (teste com `PALAVRAS_PROIBIDAS`); textos antigos de batida
+  esquecida/falta saíram do catálogo (as regras já eram do D+1); um campo de explicação só na resposta.
+- "Abrir a origem" das aprovações abre a aba do WhatsApp; a aba "Aguardando aprovação" mostra todos os meses.
+- Testes: engine 1407; Frappe dia_seguinte 15, termo 15, whatsapp_envio 13, tarefas 13, simulador 9.
+- Pendências: aviso de atraso manual (tela Termos) ainda pode sair no mesmo dia do D+1 de atraso; a foto da
+  declaração é arquivo privado visível a quem vê a resposta (não está no nível de saúde, para o gestor aprovar).

@@ -6,8 +6,8 @@ from hrms_secullum_brasil.engine import comunicacao as com
 
 
 def test_textos_padrao():
-	assert "{batidas}" in com.texto_padrao(com.BATIDA_ESQUECIDA, "Colaborador")
-	assert "{colaborador}" in com.texto_padrao(com.FALTA, "Gestor")
+	assert com.texto_padrao(com.BATIDA_ESQUECIDA, "Colaborador") == ""  # virou regra do D+1
+	assert "{colaborador}" in com.texto_padrao(com.D1, "Gestor")
 	assert com.texto_padrao(com.HORISTA, "Colaborador") == ""
 
 

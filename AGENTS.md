@@ -156,9 +156,14 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   prazo de resposta); Frappe em `apuracao/dia_seguinte.py` (rodada `processar`, fila, descarte, página
   `/ponto/resposta`, aprovação, escalonamento). Nunca envie o D+1 por fora dele: toda mensagem passa pelos filtros
   e, com a regra em teste, pela fila do RH; mensagem barrada fica registrada com o motivo.
-- A resposta do colaborador (CPF + código) é a assinatura dele, mas **não vale sozinha**: horários viram
-  tratamentos aguardando aprovação (`cartao_ponto.solicitar`); só `aprovar_resposta` (gestor da equipe ou RH) os
-  aprova. O editor de horários das páginas sem login é `public/js/editor_horarios.js` (termo e resposta).
+- **Pelo link o colaborador não inclui nem tira batida** (RH, 01/12/2026; vale para `/ponto/resposta` e para a
+  assinatura do termo pelo celular): ele explica, marca "Não reconheço" ou manda a foto da declaração de
+  comparecimento, que vira Abono parcial aguardando o **gestor aprovar e o RH confirmar** (qualquer ordem; sem
+  gestor na unidade, o RH basta — `dia_seguinte._falta_validar`). O editor de horários
+  (`public/js/editor_horarios.js`) fica só para o gestor no termo em papel.
+- **Texto ao colaborador** (parecer jurídico/DP, 01/12/2026): só o fato do registro + `comunicacao.LINK_PESSOAL`;
+  nunca "justificar", "falta" como acusação, efeito na folha ou pedido de horário (`comunicacao.PALAVRAS_PROIBIDAS`,
+  há teste).
 
 ## Cartão ponto editável — docs/PRD-cartao-ponto.md
 

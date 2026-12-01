@@ -1613,6 +1613,9 @@ def assinar(
 	if not valido or not doc.codigo_expira or now_datetime() > get_datetime(doc.codigo_expira):
 		frappe.throw(_("Código inválido ou vencido: peça outro."))
 	lidas = _ler_respostas(doc, respostas)
+	if any(r == to.ALTERADO for r, _h in lidas.values()):
+		# pelo celular o colaborador não altera batida (RH, 01/12/2026): de acordo ou não reconhece
+		frappe.throw(_('Pelo celular não dá para alterar horários: marque "Não reconheço este dia".'))
 	trilha = {
 		"via": VIA_CELULAR,
 		"confirmado_por": _("{0} (CPF e código no celular)").format(emp.employee_name),

@@ -814,7 +814,7 @@ def responder(t: str, cpf: str, codigo: str, dias, observacoes: str | None = Non
 					"tipo": "Abono parcial",
 					"minutos_abonados": cint(linha.minutos_abono),
 					"motivo": _(
-						"Declaração de comparecimento ({0} às {1}) enviada pelo colaborador em {2} ({3})"
+						d1.ORIGEM_COLABORADOR + " em {2} ({3}): declaração de comparecimento das {0} às {1}"
 					).format(
 						linha.abono_de, linha.abono_ate, agora.strftime("%d/%m/%Y %H:%M"), resposta.name
 					),

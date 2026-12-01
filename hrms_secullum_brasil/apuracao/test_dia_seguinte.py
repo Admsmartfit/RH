@@ -353,7 +353,9 @@ class TestDiaSeguinte(FrappeTestCase):
 		)
 		with patch("hrms_secullum_brasil.configuracao_ponto.gestores.usuarios_gestores", return_value=[]):
 			ds.aprovar_resposta(r["resposta"]["name"], 1)  # sem gestor na unidade, o RH basta
-		self.assertEqual(painel.inconsistencias(base)["itens"], [])  # aprovada: sumiu da central
+		# o abono não resolve a batida faltando: o dia continua na central, mas não pede mais aprovação
+		[item] = painel.inconsistencias(base)["itens"]
+		self.assertNotEqual(item["whatsapp"]["texto"], "Respondeu — aprovar")
 		cartao = painel.cartao(self.pessoa, "2026-10")
 		dia = next(d for d in cartao["dias"] if d["data"] == str(DIA))
 		self.assertEqual(

@@ -48,7 +48,6 @@
 		<section id="confirmar" hidden aria-labelledby="titulo-confirmar">
 			<h2 id="titulo-confirmar">Confirmar e enviar</h2>
 			<p class="suave">Para enviar, confirme com o seu CPF e o código que chega no seu WhatsApp. Esta confirmação vale como a sua assinatura; o seu gestor confere a explicação e a declaração.</p>
-			<label>Observações (opcional)<textarea id="obs" rows="2" maxlength="1000"></textarea></label>
 			<label>Seu CPF<input id="cpf" inputmode="numeric" autocomplete="off" /></label>
 			<p><button type="button" class="secundario" id="pedir">Receber o código no WhatsApp</button></p>
 			<label>Código recebido<input id="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" /></label>
@@ -282,7 +281,7 @@
 			$("enviar").disabled = true;
 			status("Enviando…", "suave");
 			try {
-				mostrar(await chamar("responder", { cpf: $("cpf").value, codigo: $("codigo").value, dias: dias(), observacoes: $("obs").value }));
+				mostrar(await chamar("responder", { cpf: $("cpf").value, codigo: $("codigo").value, dias: dias() }));
 			} catch (e) {
 				status(e.message, "erro");
 			} finally {

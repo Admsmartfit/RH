@@ -10,6 +10,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
+from hrms_secullum_brasil.engine import comunicacao as com
 from hrms_secullum_brasil.engine.sugestoes import COBRAVEIS, orientar
 from hrms_secullum_brasil.engine.termo_ocorrencias import somar_dias_uteis
 
@@ -86,39 +87,36 @@ def bloqueio(fatos: FatosDoDia, agora: datetime, horas_estabilizar: int = HORAS_
 # ------------------------------------------------------------------ textos
 
 MARCADORES = "{primeiro_nome}, {data}, {dia_semana}, {batidas}, {descricao}, {quantidade}, {link}"
-FECHO = "Para justificar o ocorrido ou solicitar a correção, acesse o seu link exclusivo: {link}"
-TEXTO_COLABORADOR = (
-	"Olá, {primeiro_nome}!\n\nIdentificamos uma pendência no seu registro de ponto de {data} ({dia_semana}):\n"
-	"• {descricao}\n\n" + FECHO
-)
+FECHO = com.LINK_PESSOAL
+TEXTO_COLABORADOR = "Olá, {primeiro_nome}! Registro de ponto de {data} ({dia_semana}): {descricao}\n" + FECHO
 TEXTOS_COLABORADOR = {
 	"marcacao_impar": (
-		"Olá, {primeiro_nome}! No dia {data} ({dia_semana}) o seu ponto ficou com uma batida faltando "
-		"(registrado: {batidas}). Se esqueceu de bater, explique pelo link (é só seu): {link}"
+		"Olá, {primeiro_nome}! Registro de ponto de {data} ({dia_semana}): uma batida de entrada ou de saída "
+		"ficou faltando (registrado: {batidas}).\n" + FECHO
 	),
 	"falta": (
-		"Olá, {primeiro_nome}! Não encontramos batidas no dia {data} ({dia_semana}). Se você trabalhou ou tem "
-		"justificativa, responda pelo link (é só seu): {link}"
+		"Olá, {primeiro_nome}! Registro de ponto de {data} ({dia_semana}): não há batidas num dia de trabalho "
+		"previsto.\n" + FECHO
 	),
 	"atraso": (
-		"Olá, {primeiro_nome}! No dia {data} ({dia_semana}) o seu ponto registrou atraso ou saída antecipada "
-		"(registrado: {batidas}). Se houve algum motivo, responda pelo link (é só seu): {link}"
+		"Olá, {primeiro_nome}! Registro de ponto de {data} ({dia_semana}): entrada depois ou saída antes do "
+		"horário previsto (registrado: {batidas}).\n" + FECHO
 	),
 }
 # mensagens que nunca saem sozinhas: o RH confere e envia (notificação oficial; pedido do RH de 04/11/2026)
 SEMPRE_CONFERIR = frozenset({"excesso_jornada_nao_autorizada"})
 TEXTOS_COLABORADOR["intrajornada"] = (
-	"Olá, {primeiro_nome}! No dia {data} ({dia_semana}) você passou do horário sem registrar a pausa (registrado: "
-	"{batidas}). Se fez a pausa, explique pelo link (é só seu): {link}"
+	"Olá, {primeiro_nome}! Registro de ponto de {data} ({dia_semana}): o intervalo não foi registrado ou ficou "
+	"menor que o mínimo (registrado: {batidas}).\n" + FECHO
 )
 TEXTOS_COLABORADOR["excesso_jornada_nao_autorizada"] = (
-	"Olá, {primeiro_nome}. No dia {data} ({dia_semana}) você trabalhou além da sua jornada contratada sem autorização "
-	"(registrado: {batidas}). As horas serão pagas, mas horas além da jornada precisam de autorização prévia do seu "
-	"gestor. Por favor, siga a jornada combinada. Se houve algum motivo, responda pelo link (é só seu): {link}"
+	"Olá, {primeiro_nome}! Registro de ponto de {data} ({dia_semana}): horas além da jornada contratada sem "
+	"autorização prévia do gestor (registrado: {batidas}). Horas além da jornada precisam ser combinadas antes "
+	"com o seu gestor.\n" + FECHO
 )
 TEXTO_VARIOS = (
-	"Olá, {primeiro_nome}!\n\nIdentificamos {quantidade} pendências no seu registro de ponto de {data} "
-	"({dia_semana}):\n{descricao}\n\n" + FECHO
+	"Olá, {primeiro_nome}! Registro de ponto de {data} ({dia_semana}), {quantidade} ocorrências:\n"
+	"{descricao}\n" + FECHO
 )
 
 # O que o colaborador (e o gestor) lê na mensagem: curto, sem orientação interna do RH (pedido do RH, 08/11/2026).

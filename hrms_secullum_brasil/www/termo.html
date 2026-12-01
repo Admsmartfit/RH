@@ -135,7 +135,7 @@
 
 		<section id="colaborador" hidden aria-labelledby="titulo-colab">
 			<h2 id="titulo-colab">Assinar pelo celular</h2>
-			<p class="suave">Está tudo certo? É só assinar. Se algum dia estiver errado, toque em "Corrigir este dia".</p>
+			<p class="suave">Está tudo certo? É só assinar. Se algum dia não estiver certo, marque "Não reconheço este dia" e, se quiser, explique na observação.</p>
 			<label for="cpf">Seu CPF</label>
 			<input id="cpf" class="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14" aria-describedby="cpf-ajuda" />
 			<p id="cpf-ajuda" class="ajuda suave" aria-live="polite"></p>
@@ -365,7 +365,8 @@
 						abrir.textContent = e.aberto ? "Fechar a correção" : "Corrigir este dia";
 						if (e.aberto) criarEditor();
 					});
-					if (item.sem_horario) {
+					if (item.sem_horario || dados.papel === "colaborador") {
+						// pelo celular o colaborador não altera batida (RH, 01/12/2026): só "Não reconheço"
 						// linha só de registro (RH, 09/11/2026): sem horário a corrigir; "Não reconheço" continua
 						abrir.hidden = true;
 						editor.hidden = true;

@@ -488,13 +488,14 @@ prazo vencer. A marcação de várias pendências fica em **Tratar várias de um
 parado, treinamento da equipe). No cartão, o dia corrigido mostra quem corrigiu, quem aprovou e se chegou ao
 Secullum; no topo, o resumo das correções do período.
 
-## Termo pelo celular: como o colaborador corrige um dia
+## Termo e resposta pelo celular: o colaborador não altera batida
 
-Na página do termo, cada dia mostra as batidas em ordem (Entrada 1, Saída 1...). Se faltou uma, ele escreve o
-horário em **Incluir um horário** e toca em **Incluir**: o horário entra no lugar certo e o quadro abaixo diz se o dia
-fica certo ("08:00 de horas normais e nenhuma pendência") ou o que ainda falta. O × tira um horário incluído. Não há
-lista de respostas: dia em que ele mexeu nos horários = corrigido; dia sem mudança = de acordo. Para contestar, ele
-marca **Não reconheço este dia** (o dia volta para o RH).
+Batida registrada não se apaga, e pelo celular o colaborador também não inclui horário (RH, 01/12/2026). No termo,
+ele assina "de acordo" ou marca **Não reconheço este dia** (o dia volta para o RH) e pode deixar uma observação. Na
+resposta do WhatsApp, ele explica o dia por escrito, marca "Não reconheço" ou manda a **foto da declaração de
+comparecimento** com o horário (das… até…): vira um abono de horas que só vale depois que o **gestor aprova e o RH
+confirma** (em qualquer ordem; aparece no cartão "Aprovações pendentes" do quadro de tarefas). Batida esquecida é
+corrigida pelo gestor ou pelo RH no cartão ponto, com o motivo.
 
 ## Prévia antes de salvar e feriado no cartão
 

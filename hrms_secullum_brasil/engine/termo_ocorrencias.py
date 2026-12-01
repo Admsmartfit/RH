@@ -424,7 +424,7 @@ def severidade_maxima(severidades: Iterable[str]) -> str:
 MODELO_AVISO_ATRASO = (
 	"Olá, {primeiro_nome}! No seu registro de ponto ({empresa}), de {periodo}, a entrada foi depois ou a saída foi "
 	"antes do horário previsto nestes dias:\n{atrasos}\n"
-	"Se algum registro estiver errado, fale com o seu gestor. Obrigado!"
+	"Se quiser explicar algum registro, fale com o seu gestor. Obrigado!"
 )
 
 
