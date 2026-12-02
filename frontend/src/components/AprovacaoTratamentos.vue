@@ -123,6 +123,6 @@ defineExpose({ recarregar: () => pendentes.reload() });
 
 <style scoped>
 .acao {
-	@apply rounded-md border border-borda bg-superficie px-3 py-1.5 text-sm font-medium hover:bg-superficie-suave disabled:opacity-60;
+	@apply rounded-md border border-borda bg-superficie px-3 py-1.5 text-sm font-medium hover:bg-superficie-suave disabled:opacity-60 min-h-[44px] md:min-h-0;
 }
 </style>

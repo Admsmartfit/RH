@@ -111,39 +111,41 @@
 						</div>
 					</dl>
 
-					<table class="mt-6 w-full text-sm">
-						<caption class="sr-only">Dias da competência com a linha do tempo, o status e os totais</caption>
-						<thead class="text-left text-xs text-texto-suave">
-							<tr>
-								<th scope="col" class="w-24 py-1 font-medium">Dia</th>
-								<th scope="col" class="py-1 font-medium">Linha do tempo</th>
-								<th scope="col" class="w-32 py-1 font-medium">Status</th>
-								<th scope="col" class="w-20 py-1 text-right font-medium">Normais</th>
-								<th scope="col" class="w-20 py-1 text-right font-medium">Extra</th>
-								<th scope="col" class="w-20 py-1 text-right font-medium">Falta</th>
-								<th scope="col" class="w-20 py-1 text-right font-medium">Atraso</th>
-							</tr>
-						</thead>
-						<tbody class="divide-y divide-borda">
-							<tr v-for="d in mes.data.dias" :key="d.data" :data-dia="d.data">
-								<th scope="row" class="py-1.5 pr-2 text-left font-normal">
-									<router-link :to="{ query: { ...route.query, data: d.data } }" class="font-mono text-primario-texto underline-offset-2 hover:underline">
-										{{ d.data.slice(8, 10) }}/{{ d.data.slice(5, 7) }}
-									</router-link>
-									<span class="ml-1 text-xs text-texto-suave">{{ diaDaSemana(d.data) }}</span>
-								</th>
-								<td class="py-1.5 pr-3"><TimelineDay :dia="d" compacto :legenda="false" /></td>
-								<td class="py-1.5">
-									<BadgeStatus v-if="d.totais" :valor="d.totais.status" />
-									<span v-else class="text-xs text-texto-suave">{{ d.repouso ? "Repouso" : "—" }}</span>
-								</td>
-								<td class="py-1.5 text-right"><Minutos v-if="d.totais" :minutos="d.totais.normais" /></td>
-								<td class="py-1.5 text-right"><Minutos v-if="d.totais?.hora_extra" :minutos="d.totais.hora_extra" /></td>
-								<td class="py-1.5 text-right"><Minutos v-if="d.totais?.falta" :minutos="d.totais.falta" /></td>
-								<td class="py-1.5 text-right"><Minutos v-if="d.totais?.atraso" :minutos="d.totais.atraso" /></td>
-							</tr>
-						</tbody>
-					</table>
+					<div class="mt-6 overflow-x-auto">
+						<table class="w-full min-w-[32rem] text-sm">
+							<caption class="sr-only">Dias da competência com a linha do tempo, o status e os totais</caption>
+							<thead class="text-left text-xs text-texto-suave">
+								<tr>
+									<th scope="col" class="w-24 py-1 font-medium">Dia</th>
+									<th scope="col" class="py-1 font-medium">Linha do tempo</th>
+									<th scope="col" class="w-32 py-1 font-medium">Status</th>
+									<th scope="col" class="w-20 py-1 text-right font-medium">Normais</th>
+									<th scope="col" class="w-20 py-1 text-right font-medium">Extra</th>
+									<th scope="col" class="w-20 py-1 text-right font-medium">Falta</th>
+									<th scope="col" class="w-20 py-1 text-right font-medium">Atraso</th>
+								</tr>
+							</thead>
+							<tbody class="divide-y divide-borda">
+								<tr v-for="d in mes.data.dias" :key="d.data" :data-dia="d.data">
+									<th scope="row" class="py-1.5 pr-2 text-left font-normal">
+										<router-link :to="{ query: { ...route.query, data: d.data } }" class="font-mono text-primario-texto underline-offset-2 hover:underline">
+											{{ d.data.slice(8, 10) }}/{{ d.data.slice(5, 7) }}
+										</router-link>
+										<span class="ml-1 text-xs text-texto-suave">{{ diaDaSemana(d.data) }}</span>
+									</th>
+									<td class="py-1.5 pr-3"><TimelineDay :dia="d" compacto :legenda="false" /></td>
+									<td class="py-1.5">
+										<BadgeStatus v-if="d.totais" :valor="d.totais.status" />
+										<span v-else class="text-xs text-texto-suave">{{ d.repouso ? "Repouso" : "—" }}</span>
+									</td>
+									<td class="py-1.5 text-right"><Minutos v-if="d.totais" :minutos="d.totais.normais" /></td>
+									<td class="py-1.5 text-right"><Minutos v-if="d.totais?.hora_extra" :minutos="d.totais.hora_extra" /></td>
+									<td class="py-1.5 text-right"><Minutos v-if="d.totais?.falta" :minutos="d.totais.falta" /></td>
+									<td class="py-1.5 text-right"><Minutos v-if="d.totais?.atraso" :minutos="d.totais.atraso" /></td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
 				</template>
 			</Bloco>
 		</template>

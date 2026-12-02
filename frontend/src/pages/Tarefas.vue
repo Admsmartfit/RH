@@ -510,9 +510,9 @@ onBeforeUnmount(() => clearInterval(relogio));
 	@apply rounded-md border border-borda bg-superficie px-2 py-1.5 text-sm text-texto;
 }
 .botao {
-	@apply rounded-md border border-borda bg-superficie px-3 py-2 text-sm text-texto;
+	@apply rounded-md border border-borda bg-superficie px-3 py-2 text-sm text-texto min-h-[44px] md:min-h-0;
 }
 .item-menu {
-	@apply w-full rounded px-2 py-1 text-left hover:bg-superficie-suave;
+	@apply w-full rounded px-2 py-1 text-left hover:bg-superficie-suave min-h-[44px] md:min-h-0;
 }
 </style>

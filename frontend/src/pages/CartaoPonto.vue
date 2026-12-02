@@ -134,7 +134,37 @@
 				</div>
 
 				<div class="mt-3">
-					<div class="min-w-0 flex-1 overflow-x-auto rounded-md border border-borda">
+					<!-- celular (02/12/2026): lista dia a dia só para consultar; a edição fica na tabela, no computador -->
+					<ul class="space-y-2 md:hidden" aria-label="Dias do cartão ponto">
+						<li v-for="d in cartao.data.dias" :key="`m-${d.data}`" class="rounded-md border border-borda p-2 text-sm" :class="classeDaLinha(d)">
+							<div class="flex items-center gap-2">
+								<span class="font-mono font-medium">{{ d.data.slice(8, 10) }}/{{ d.data.slice(5, 7) }}</span>
+								<span class="text-xs text-texto-suave">{{ d.dia_semana }}</span>
+								<BadgeStatus v-if="d.totais" class="ml-auto" :valor="d.totais.status" />
+							</div>
+							<p class="mt-1 font-mono text-xs">
+								{{ celulas(d).filter(Boolean).join(" · ") || (d.feriado ? "Feriado" : d.previsto.length ? "sem batida" : d.situacao) }}
+							</p>
+							<p v-if="d.totais" class="mt-1 flex flex-wrap gap-x-3 text-xs text-texto-suave">
+								<span>Normais <Minutos :minutos="d.totais.normais" /></span>
+								<span v-if="d.totais.hora_extra">Extra <Minutos :minutos="d.totais.hora_extra" /></span>
+								<span v-if="d.totais.falta" class="text-perigo-texto">Falta <Minutos :minutos="d.totais.falta" /></span>
+								<span v-if="d.totais.atraso">Atraso <Minutos :minutos="d.totais.atraso" /></span>
+							</p>
+							<p v-if="abonoDoDia(d)" class="mt-1 text-xs">{{ abonoDoDia(d).texto }}</p>
+							<p v-if="d.correcao" class="mt-1 text-xs" :class="TOM_CORRECAO[d.correcao.situacao] || 'text-texto-suave'">{{ textoDaCorrecao(d.correcao) }}</p>
+							<button
+								v-if="d.inconsistencias.length"
+								type="button"
+								class="mt-2 min-h-[40px] w-full rounded-md bg-perigo-suave px-2 text-xs font-medium text-perigo-texto"
+								data-balao
+								@click="abrirDia(d.data, $event)"
+							>
+								{{ d.inconsistencias.length }} pendência(s): ver como resolver
+							</button>
+						</li>
+					</ul>
+					<div class="hidden min-w-0 flex-1 overflow-x-auto rounded-md border border-borda md:block">
 						<table class="w-full border-collapse text-sm" aria-describedby="ajuda-grade">
 							<caption class="sr-only">Cartão ponto do período, um dia por linha</caption>
 							<thead class="sticky top-0 z-10 bg-superficie-suave text-left text-xs text-texto-suave">

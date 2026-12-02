@@ -3198,3 +3198,7 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
   `engine/escala_gantt.py`): dia a dia, uma linha por pessoa, ocupação por hora, semana anterior/próxima.
 - Celular: menu em faixa que rola para o lado, filtros recolhidos atrás do botão "Filtros", margens menores.
 - Testes: engine 1423; test_cockpit_escala (Gantt); lint e build.
+- 02/12/2026 (celular, parte 2): Cartão ponto vira lista dia a dia no celular (batidas, totais, situação, botão das
+  pendências; edição só no computador); botões com 44px de toque no celular (Tarefas, aprovações, fila do WhatsApp,
+  ASO/uniforme); abas da central rolam para o lado; tabela do Colaborador rola para o lado. Cockpit já empilhava.
+  Lint e build ok (sem teste em aparelho).

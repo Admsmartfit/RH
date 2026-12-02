@@ -102,7 +102,7 @@ const entrega = (p) =>
 
 <style scoped>
 .acao {
-	@apply rounded-md border border-borda px-3 py-1.5 text-sm hover:bg-primario-suave disabled:opacity-50;
+	@apply rounded-md border border-borda px-3 py-1.5 text-sm hover:bg-primario-suave disabled:opacity-50 min-h-[44px] md:min-h-0;
 }
 .campo {
 	@apply rounded-md border border-borda bg-superficie px-2 py-1.5 text-sm text-texto;

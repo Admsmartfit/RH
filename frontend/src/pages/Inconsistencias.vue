@@ -2,7 +2,7 @@
 	<div class="space-y-4">
 		<h1 class="text-xl font-semibold">Inconsistências — {{ nomeDaCompetencia(filtros.competencia) }}</h1>
 
-		<div v-if="rh" role="tablist" aria-label="Central de inconsistências" class="flex gap-1 border-b border-borda">
+		<div v-if="rh" role="tablist" aria-label="Central de inconsistências" class="flex gap-1 overflow-x-auto whitespace-nowrap border-b border-borda">
 			<button
 				v-for="a in ABAS"
 				:id="`aba-${a.id}`"
