@@ -17,6 +17,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, get_url, getdate, now_datetime, strip_html
 
+from hrms_secullum_brasil.configuracao_ponto.simulacao import encerradas
 from hrms_secullum_brasil.engine import tarefas as t
 
 DOCTYPE = "Cartao de Tarefa"
@@ -470,7 +471,7 @@ def _pessoas_permitidas(user: str, company: str | None = None) -> dict:
 			}
 			for e in colaboradores
 		],
-		"unidades": unidades,
+		"unidades": [u for u in unidades if u not in encerradas()],  # simulação encerrada some da lista
 		"grupos": [t.GRUPO_RH, t.GRUPO_GESTORES],
 	}
 

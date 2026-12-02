@@ -18,6 +18,8 @@
 		button, a.botao { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; margin-top: 0.75rem; padding: 0.5rem 1rem; border-radius: 0.375rem; border: 1px solid var(--primario); background: var(--primario); color: var(--sobre); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
 		button.secundario { background: transparent; color: var(--primario); }
 		a.botao.zap { background: var(--zap); border-color: var(--zap); }
+		button.zap { background: var(--zap); border-color: var(--zap); }
+		button.link { display: inline; width: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: var(--primario); font-weight: 400; text-decoration: underline; }
 		button:disabled { opacity: 0.6; cursor: wait; }
 		.suave { color: var(--suave); } .erro { color: var(--perigo); } .ok { color: var(--ok); }
 		.celular { font-size: 1.4rem; font-weight: 700; letter-spacing: 0.03em; }
@@ -53,13 +55,9 @@
 		</section>
 
 		<section id="passo-final" class="cartao" hidden>
-			<p><b>Falta só isto (1 minuto):</b> o WhatsApp bloqueia números que só enviam mensagens. Para os avisos do seu ponto chegarem:</p>
-			<ol>
-				<li><b>Salve o contato</b> "<span id="nome-contato"></span>" (botão abaixo).</li>
-				<li><b>Mande a primeira mensagem</b> (o texto já vem escrito, é só tocar em Enviar).</li>
-			</ol>
-			<button type="button" id="salvar">1. Salvar contato</button>
-			<a class="botao zap" id="mensagem" href="#" rel="noopener">2. Enviar a primeira mensagem</a>
+			<p><b>Falta só um toque:</b> o WhatsApp bloqueia números que só enviam mensagens. Toque no botão abaixo: ele salva o contato "<span id="nome-contato"></span>" e abre o WhatsApp com a mensagem já escrita. Lá, é só tocar em <b>Enviar</b>.</p>
+			<button type="button" class="botao zap" id="tudo">Salvar o contato e abrir o WhatsApp</button>
+			<p class="suave">Não abriu? <button type="button" class="link" id="salvar">Salvar só o contato</button> · <a id="mensagem" href="#" rel="noopener">Abrir só o WhatsApp</a></p>
 			<p class="suave">Para parar de receber, fale com o seu gerente ou com o RH.</p>
 		</section>
 
@@ -131,6 +129,7 @@
 				$("mensagem").href = final.link || "#";
 				$("salvar").hidden = !final.vcard;
 				$("mensagem").hidden = !final.link;
+				$("tudo").hidden = !final.link;
 				mostrar("passo-final");
 				status("Pronto: o seu aceite foi registrado.", "ok");
 			} catch (e) {
@@ -149,6 +148,26 @@
 			document.body.appendChild(a);
 			a.click();
 			a.remove();
+		});
+		// um toque (02/12/2026): salva o contato (.vcf) e, quando a pessoa volta da tela de contatos, abre o WhatsApp com a
+		// mensagem pronta; se o aparelho não mostrar a tela de contatos, abre o WhatsApp em 4 segundos
+		$("tudo").addEventListener("click", () => {
+			if (!final) return;
+			let aberto = false;
+			const abrir = () => {
+				if (aberto || !final.link) return;
+				aberto = true;
+				chamar("tocou", { token, botao: "mensagem" }).catch(() => {});
+				window.location.href = final.link;
+			};
+			if (final.vcard) {
+				$("salvar").click();
+				const voltar = () => document.visibilityState === "visible" && setTimeout(abrir, 400);
+				document.addEventListener("visibilitychange", voltar, { once: true });
+				setTimeout(abrir, 4000);
+			} else {
+				abrir();
+			}
 		});
 		$("mensagem").addEventListener("click", () => {
 			chamar("tocou", { token, botao: "mensagem" }).catch(() => {});

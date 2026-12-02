@@ -3173,3 +3173,12 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
 - `AprovacoesPendentes.vue` no balão do cartão "Aprovações pendentes" (`PainelTarefa.vue`).
 - Falta por motivo pessoal: o recado é opcional e o texto é leve (privacidade).
 - Testes: engine 1420; test_dia_seguinte (novo teste de aprovação pelo quadro); test_tarefas 14; lint e build.
+
+## Simulação e aceite mais simples (02/12/2026, pedido do administrador)
+
+- Participante da simulação: CPF 111.222.333-44 (`simulador.CPF_SIMULACAO`, aceito só na empresa de simulação) e
+  nascimento 01/01/2001.
+- Empresas de simulação sem simulação em andamento somem das listas de unidades (`simulacao.encerradas`).
+- WhatsApp do dia seguinte: "Descartar todas" na conferência (`dia_seguinte.descartar_todas`, categoria Outro).
+- Aceite: um botão salva o contato e abre o WhatsApp com a mensagem pronta (o Enviar continua com a pessoa).
+- Testes: simulador 10, tarefas 14, aceite 7, engine 1420; lint e build.

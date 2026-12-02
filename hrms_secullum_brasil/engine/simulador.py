@@ -14,7 +14,10 @@ from hrms_secullum_brasil.engine.documentos import cpf_valido
 EMPRESA = "EMPRESA SIMULADA (TESTE)"  # das simulações antigas (antes de uma empresa por simulação)
 SIGLA = "SIMT"
 PREFIXO_EMPRESA = "SIMULAÇÃO"
-NASCIMENTO = date(1990, 1, 15)
+NASCIMENTO = date(2001, 1, 1)
+# CPF simples para o participante digitar (pedido do administrador, 02/12/2026); não tem dígito válido, então só a
+# empresa de simulação o aceita (configuracao_ponto/employee._normalizar_documentos)
+CPF_SIMULACAO = "11122233344"
 AVANCO_PADRAO_MIN = 60
 DIAS = 7  # roteiro de uma semana
 

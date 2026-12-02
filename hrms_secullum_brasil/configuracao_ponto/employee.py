@@ -79,9 +79,17 @@ def _normalizar_documentos(doc):
 	"""CPF e PIS são gravados só com dígitos: é por eles que se identificam os vínculos (PRD, 4.3)."""
 	for campo, validador, rotulo in (("cpf", cpf_valido, "CPF"), ("pis", pis_valido, "PIS")):
 		valor = somente_digitos(doc.get(campo))
-		if valor and not validador(valor):
+		if valor and not validador(valor) and not _cpf_da_simulacao(doc, campo, valor):
 			frappe.throw(_("{0} inválido: {1}").format(rotulo, doc.get(campo)), title=_("Documento inválido"))
 		doc.set(campo, valor or None)
+
+
+def _cpf_da_simulacao(doc, campo: str, valor: str) -> bool:
+	"""O participante do Simulador de funcionário usa o CPF simples 111.222.333-44 (só na empresa de simulação)."""
+	from hrms_secullum_brasil.configuracao_ponto.simulacao import e_simulacao
+	from hrms_secullum_brasil.engine.simulador import CPF_SIMULACAO
+
+	return campo == "cpf" and valor == CPF_SIMULACAO and e_simulacao(company=doc.company)
 
 
 def _validar_empresa_das_regras(doc):

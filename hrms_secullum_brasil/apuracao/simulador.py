@@ -447,7 +447,7 @@ def _admissao(doc) -> None:
 	ano = inicio.year
 	doc.company = _empresa(doc, ano)
 	_gestor(doc, doc.company)
-	doc.cpf = _cpf_livre(doc.name)
+	doc.cpf = sim.CPF_SIMULACAO
 	doc.nascimento = sim.NASCIMENTO
 	doc.employee = _novo_colaborador(
 		doc, doc.company, r, ano, doc.participante or "Participante", doc.cpf, doc.celular, **_extras(r, doc)

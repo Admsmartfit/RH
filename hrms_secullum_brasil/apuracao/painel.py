@@ -89,6 +89,8 @@ def sessao() -> dict:
 @frappe.whitelist()
 def opcoes_filtros() -> dict:
 	"""Opções do cabeçalho: empresas, filiais e departamentos dos colaboradores que o usuário vê."""
+	from hrms_secullum_brasil.configuracao_ponto.simulacao import encerradas
+
 	exigir_acesso()
 	visiveis = employees_visiveis()
 	filtros = {"status": "Active"}
@@ -97,7 +99,7 @@ def opcoes_filtros() -> dict:
 	linhas = frappe.get_all("Employee", filters=filtros, fields=["company", "branch", "department"])
 	tipos = frappe.get_meta(INCONSISTENCIA).get_field("tipo").options.split("\n")
 	return {
-		"empresas": sorted({x.company for x in linhas if x.company}),
+		"empresas": sorted({x.company for x in linhas if x.company} - encerradas()),
 		"filiais": sorted({(x.company, x.branch) for x in linhas if x.branch}),
 		"departamentos": sorted({(x.company, x.department) for x in linhas if x.department}),
 		"status_inconsistencia": ["Aberta", "Aguardando termo", "Resolvida", "Mantida", "Todas"],

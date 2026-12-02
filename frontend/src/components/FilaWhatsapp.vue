@@ -11,6 +11,9 @@
 				>
 					Enviar todas ({{ aguardando.length }})
 				</button>
+				<button v-if="pode && aguardando.length" type="button" class="acao" :disabled="ocupado" @click="descartarTodas">
+					Descartar todas ({{ aguardando.length }})
+				</button>
 			</template>
 			<p class="mb-3 text-xs text-texto-suave">
 				Mensagens das regras em teste: nada sai sem você conferir. Descartar por erro de escala ou de batida conta contra
@@ -204,6 +207,16 @@ const enviarTodas = () =>
 		() => call(`${API}.enviar_todas`, { nomes: JSON.stringify(aguardando.value.map((m) => m.name)) }),
 		(r) => `Enviadas: ${Object.entries(r).map(([s, n]) => `${n} ${s.toLowerCase()}`).join(", ")}.`
 	);
+
+// limpa a fila de uma vez (categoria "Outro": não conta contra a regra); pergunta antes (02/12/2026)
+function descartarTodas() {
+	const n = aguardando.value.length;
+	if (!window.confirm(`Descartar as ${n} mensagens aguardando conferência? Elas não serão enviadas.`)) return;
+	return executar(
+		() => call(`${API}.descartar_todas`, { nomes: JSON.stringify(aguardando.value.map((m) => m.name)) }),
+		(r) => `${r.descartadas} mensagens descartadas.`
+	);
+}
 
 function abrirDescarte(m) {
 	descartando.value = m.name;

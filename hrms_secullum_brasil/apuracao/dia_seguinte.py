@@ -503,6 +503,23 @@ def enviar_todas(nomes) -> dict:
 
 
 @frappe.whitelist()
+def descartar_todas(nomes, motivo: str | None = None) -> dict:
+	"""Limpa a fila de conferência de uma vez (pedido do administrador, 02/12/2026): categoria "Outro", que não conta
+	contra a regra."""
+	frappe.only_for(PAPEIS_RH)
+	lista = json.loads(nomes) if isinstance(nomes, str) else list(nomes or [])
+	texto = (motivo or "").strip() or _("Fila limpa pelo RH em lote")
+	feitas = 0
+	for nome in lista:
+		try:
+			descartar(nome, "Outro", texto)
+			feitas += 1
+		except frappe.ValidationError:
+			frappe.clear_messages()
+	return {"descartadas": feitas}
+
+
+@frappe.whitelist()
 def descartar(nome: str, categoria: str, motivo: str | None = None) -> str:
 	"""Descarta a mensagem da fila (ou marca uma já enviada como enviada por erro). Erro de escala/batida conta contra
 	a regra: em produção, com o limite de descartes em 7 dias, ela volta sozinha para teste."""

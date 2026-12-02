@@ -15,3 +15,19 @@ def e_simulacao(company: str | None = None, employee: str | None = None) -> bool
 	if not company:
 		return False
 	return bool(cint(frappe.get_cached_value("Company", company, "simulacao")))
+
+
+def encerradas() -> set[str]:
+	"""Empresas de simulação sem simulação em andamento (concluída, encerrada ou apagada): somem das listas de
+	unidades do painel e do quadro (pedido do administrador, 02/12/2026). Os dados continuam no banco."""
+	todas = set(frappe.get_all("Company", filters={"simulacao": 1}, pluck="name"))
+	if not todas:
+		return set()
+	ativas = set(
+		frappe.get_all(
+			"Simulacao de Funcionario",
+			filters={"company": ["in", list(todas)], "situacao": ["in", ["Rascunho", "Em andamento"]]},
+			pluck="company",
+		)
+	)
+	return todas - ativas
