@@ -45,7 +45,8 @@ WhatsApp.
   de segunda a sábado, uma mensagem só com as suas tarefas abertas. O RH liga os cartões automáticos (Tarefa
   Secullum, fechamento bloqueado, inconsistência Alta parada) um por vez na Configuração Tarefas. O que está parado
   vira **um cartão por assunto e unidade**, com a contagem: em **A fazer**, o que depende de você (aprovações,
-  licenças para o RH, mensagens para enviar, RPAs a pagar...); em **Aguardando**, o lembrete do que está com outra
+  licenças para o RH, mensagens para enviar, RPAs a pagar, ASO e uniforme pendentes...); o cartão do RH da
+  unidade também aparece para o gestor dela, que acompanha e pode cobrar pelos comentários; em **Aguardando**, o lembrete do que está com outra
   pessoa (termos e horários sem assinatura, convites e vagas abertos, avisos sem resposta, plantões a confirmar).
 - Onde acessar: [[desk:Configuracao Tarefas]]
 

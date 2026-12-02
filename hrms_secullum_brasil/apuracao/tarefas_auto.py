@@ -451,7 +451,51 @@ def _plantoes() -> list:
 	]
 
 
+TIPOS_SEGURANCA = {
+	"aso_vencido": "ASO vencido",
+	"epi_sem_entrega": "uniforme/EPI sem entrega",
+	"epi_troca_vencida": "troca de uniforme/EPI vencida",
+	"epi_ca_vencido": "CA do EPI vencido",
+	"epi_devolucao_pendente": "devolução de uniforme/EPI pendente",
+	"treinamento_vencido": "treinamento vencido",
+}
+DIAS_ASO_ADMISSIONAL = (
+	90  # só os admitidos nos últimos 90 dias (o cadastro antigo nem sempre tem o ASO no sistema)
+)
+
+
+def _seguranca() -> list:
+	"""ASO admissional não registrado (admitidos há até 90 dias) e os alertas abertos de EPI, ASO e treinamento."""
+	linhas = [
+		(x.company, f"{x.employee_name}: {TIPOS_SEGURANCA.get(x.tipo, x.tipo)}", x.creation)
+		for x in frappe.get_all(
+			"Inconsistencia de Ponto",
+			filters={"tipo": ["in", list(TIPOS_SEGURANCA)], "status": "Aberta"},
+			fields=["company", "employee_name", "tipo", "creation"],
+		)
+	]
+	desde = frappe.utils.add_days(getdate(), -DIAS_ASO_ADMISSIONAL)
+	novos = frappe.get_all(
+		"Employee",
+		filters={"status": "Active", "date_of_joining": [">=", desde]},
+		fields=["name", "employee_name", "company", "date_of_joining"],
+	)
+	if novos:
+		com_aso = set(
+			frappe.get_all(
+				"ASO", filters={"employee": ["in", [e.name for e in novos]]}, pluck="employee", distinct=True
+			)
+		)
+		linhas += [
+			(e.company, f"{e.employee_name}: ASO admissional não registrado", e.date_of_joining)
+			for e in novos
+			if e.name not in com_aso
+		]
+	return linhas
+
+
 CONSULTAS = {
+	"seguranca_pendente": _seguranca,
 	"licenca_aguardando_rh": _licencas_rh,
 	"whatsapp_envio_manual": _envio_manual,
 	"disponibilidade_a_decidir": _disponibilidades,

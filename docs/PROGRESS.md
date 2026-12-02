@@ -3154,3 +3154,10 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
   atestado), termo 15, tarefas 13, simulador 10; painel lint e build.
 - Pendência: `test_filtros_barram_e_registram_o_motivo` falha no site de testes por dados acumulados (já falhava
   antes desta etapa).
+
+## Segurança do trabalho no quadro de tarefas (02/12/2026, pedido do administrador)
+
+- Resumo `seguranca_pendente` (A fazer, RH, Alta, por unidade): ASO admissional não registrado (admitidos há até
+  90 dias) e alertas abertos de EPI/uniforme, ASO vencido e treinamento vencido (`tarefas_auto._seguranca`). O gestor
+  da unidade vê o cartão (não depende dele) e pode cobrar pelos comentários; o administrador vê tudo.
+- Testes: test_tarefas 14; engine 1419.

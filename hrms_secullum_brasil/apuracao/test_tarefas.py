@@ -428,3 +428,34 @@ class TestTarefas(FrappeTestCase):
 			"coluna",
 		)
 		self.assertEqual(coluna, t.AGUARDANDO)
+
+	def test_seguranca_pendente_e_do_rh_e_o_gestor_da_unidade_ve(self):
+		"""Pedido de 02/12/2026: ASO admissional e uniforme pendentes viram cartão do RH na unidade; o gestor da
+		unidade vê (não depende dele) e pode cobrar; registrado o ASO, sai da contagem."""
+		frappe.set_user("Administrator")
+		with patch.object(frappe, "enqueue"):
+			emp = make_employee(
+				f"aso-{hash_curto()}@example.com",
+				company=EMPRESA,
+				cpf=gerar_cpf(),
+				date_of_joining=add_days(getdate(), -5),
+			)
+		nome = frappe.db.get_value("Employee", emp, "employee_name")
+		linhas = auto._seguranca()
+		self.assertIn((EMPRESA, f"{nome}: ASO admissional não registrado"), [(c, n) for c, n, _d in linhas])
+		auto._por_unidade("seguranca_pendente", linhas)
+		[cartao] = frappe.get_all(
+			tf.DOCTYPE,
+			filters={
+				"origem_tipo": "seguranca_pendente",
+				"company": EMPRESA,
+				"coluna": ["in", list(t.ABERTAS)],
+			},
+			fields=["name", "responsavel_tipo", "prioridade", "descricao"],
+		)
+		self.assertEqual((cartao.responsavel_tipo, cartao.prioridade), (t.GRUPO_RH, t.ALTA))
+		self.assertIn(nome, cartao.descricao)
+		with patch(
+			"hrms_secullum_brasil.configuracao_ponto.gestores.empresas_do_gestor", return_value=[EMPRESA]
+		):
+			self.assertTrue(tf.tem_permissao(frappe.get_doc(tf.DOCTYPE, cartao.name), user=self.gestor))

@@ -88,6 +88,17 @@ RESUMOS = {
 		RH,
 		"/app/recibo-de-pagamento-autonomo?situacao=Aguardando%20pagamento",
 	),
+	# ASO admissional, uniforme/EPI e treinamentos: trabalho do RH; o gestor da unidade vê o cartão (é da unidade dele)
+	# e pode cobrar pelos comentários (pedido do administrador, 02/12/2026)
+	"seguranca_pendente": Resumo(
+		"Segurança do trabalho pendente",
+		"pendência de ASO, uniforme/EPI ou treinamento",
+		"pendências de ASO, uniforme/EPI ou treinamento",
+		A_FAZER,
+		RH,
+		"/ponto/inconsistencias",
+		ALTA,
+	),
 	"termo_sem_assinatura": Resumo(
 		"Termos aguardando assinatura",
 		"termo de ocorrências aguardando assinatura",
