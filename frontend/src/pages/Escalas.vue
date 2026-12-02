@@ -30,6 +30,9 @@
 						<option v-for="c in cargos" :key="c" :value="c">{{ c }}</option>
 					</select>
 				</label>
+				<button type="button" class="botao" :disabled="!filtros.company" title="Gráfico de Gantt da semana, por horário" @click="gantt = true">
+					Ocupação da semana
+				</button>
 				<button
 					v-if="podeEditar"
 					type="button"
@@ -480,6 +483,7 @@
 			@confirmar="aplicarEditor"
 			@cobrir="cobrirPeloEditor"
 		/>
+		<GanttSemana :aberto="gantt" :company="filtros.company || ''" :cargo="cargo || ''" @fechar="gantt = false" />
 		<BalaoVaga
 			:aberto="balaoVaga.aberto"
 			:ancora="balaoVaga.ancora"
@@ -509,6 +513,7 @@ import DialogoTurno from "@/components/DialogoTurno.vue";
 import Balao from "@/components/Balao.vue";
 import BalaoTurno from "@/components/BalaoTurno.vue";
 import BalaoVaga from "@/components/BalaoVaga.vue";
+import GanttSemana from "@/components/GanttSemana.vue";
 import PopoverInconsistencia from "@/components/PopoverInconsistencia.vue";
 import { useFiltros } from "@/composables/useFiltros";
 import { mensagem } from "@/utils/erros";
@@ -536,6 +541,7 @@ const modo = computed({
 	get: () => (route.query.modo === "mes" ? "mes" : "fds"),
 	set: (valor) => router.replace({ query: { ...route.query, modo: valor === "mes" ? "mes" : undefined } }),
 });
+const gantt = ref(false); // balão do Gantt da semana (02/12/2026)
 const cargo = computed({
 	get: () => route.query.cargo || "",
 	set: (valor) => router.replace({ query: { ...route.query, cargo: valor || undefined } }),

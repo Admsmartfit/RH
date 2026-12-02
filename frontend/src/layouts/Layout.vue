@@ -9,10 +9,11 @@
 		</a>
 		<header class="sticky top-0 z-30 border-b border-borda bg-superficie/95 backdrop-blur">
 			<!-- RH, 13/11/2026: menu, Ajuda e usuário numa linha; filtros na linha de baixo (o conteúdo sobe) -->
-			<div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 lg:flex-nowrap">
+			<div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 md:px-4 lg:flex-nowrap">
 				<p class="shrink-0 text-base font-semibold">Painel de ponto</p>
-				<nav aria-label="Telas do painel" class="min-w-0 flex-1">
-					<ul class="flex flex-wrap gap-0.5 text-sm">
+				<!-- celular (02/12/2026): o menu vira uma faixa que rola para o lado, em vez de ocupar várias linhas -->
+				<nav aria-label="Telas do painel" class="order-last -mx-3 w-[calc(100%+1.5rem)] min-w-0 flex-1 overflow-x-auto px-3 md:order-none md:mx-0 md:w-auto md:overflow-visible md:px-0">
+					<ul class="flex flex-nowrap gap-0.5 text-sm md:flex-wrap">
 						<li v-for="item in menu" :key="item.nome">
 							<router-link
 								:to="{ name: item.nome, query: route.query }"
@@ -44,21 +45,24 @@
 					<SinoTarefas />
 					<!-- docs/PRD-ajuda-nahel.md: ajuda passo a passo (Ctrl+K) -->
 					<NahelAssistente v-if="sessao.data?.nahel" />
-					<p class="max-w-[10rem] truncate text-sm text-texto-suave" :title="sessao.data?.nome">{{ sessao.data?.nome }}</p>
+					<button type="button" class="rounded-md border border-borda px-2 py-1 text-xs md:hidden" :aria-expanded="String(verFiltros)" aria-controls="filtros-painel" @click="verFiltros = !verFiltros">
+						Filtros
+					</button>
+					<p class="hidden max-w-[10rem] truncate text-sm text-texto-suave sm:block" :title="sessao.data?.nome">{{ sessao.data?.nome }}</p>
 				</div>
 			</div>
-			<div class="mx-auto max-w-7xl px-4 pb-2">
+			<div id="filtros-painel" class="mx-auto max-w-7xl px-3 pb-2 md:block md:px-4" :class="verFiltros ? 'block' : 'hidden'">
 				<FiltrosPeriodo />
 			</div>
 		</header>
-		<main id="conteudo" tabindex="-1" class="mx-auto max-w-7xl px-4 py-6 focus:outline-none">
+		<main id="conteudo" tabindex="-1" class="mx-auto max-w-7xl px-3 py-4 focus:outline-none md:px-4 md:py-6">
 			<router-view />
 		</main>
 	</div>
 </template>
 
 <script setup>
-import { computed, provide, watch } from "vue";
+import { computed, provide, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { createResource } from "frappe-ui";
 import FiltrosPeriodo from "@/components/FiltrosPeriodo.vue";
@@ -66,6 +70,7 @@ import NahelAssistente from "@/components/NahelAssistente.vue";
 import SinoTarefas from "@/components/tarefas/SinoTarefas.vue";
 
 const route = useRoute();
+const verFiltros = ref(false); // no celular os filtros ficam recolhidos
 
 // docs/PRD-quadro-tarefas.md: o número no menu "Tarefas" (minhas abertas e atrasadas); recontado a cada troca de tela
 const tarefas = createResource({ url: "hrms_secullum_brasil.apuracao.tarefas.contagem", auto: true });

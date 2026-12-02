@@ -326,6 +326,58 @@ def _checar_colaborador(employee: str):
 
 
 @frappe.whitelist()
+def semana(inicio: str, company: str, designation=None, branch=None, department=None) -> dict:
+	"""Gráfico de Gantt da semana (pedido do administrador, 02/12/2026): para cada dia (segunda a domingo), as pessoas
+	do filtro com as barras dos turnos (o realizado nos dias passados, a escala nos de hoje em diante) e a ocupação
+	por hora. Posições e contagens vêm de `engine/escala_gantt.py`."""
+	from hrms_secullum_brasil.engine import escala_gantt as eg
+
+	_checar_leitura()
+	base = getdate(inicio)
+	segunda = base - timedelta(days=base.weekday())
+	domingo = segunda + timedelta(days=6)
+	hoje = getdate()
+	pessoas = _colaboradores(company, designation, branch, department)
+	por_dia: dict[date, list] = {segunda + timedelta(days=i): [] for i in range(7)}
+	with modo_lote():
+		for pessoa in pessoas:
+			dias, reais, _p = _contexto(pessoa.name, segunda, domingo, hoje)
+			for dia in dias:
+				if dia.data not in por_dia:
+					continue
+				valido = reais.get(dia.data, dia) if dia.data < hoje else dia
+				periodos = [(x.inicio, x.fim) for x in valido.periodos] if valido.situacao == TRABALHO else []
+				por_dia[dia.data].append((pessoa, valido.situacao, periodos))
+	todos = [p for linhas in por_dia.values() for _x, _s, ps in linhas for p in ps]
+	ini, fim = eg.janela(todos)
+	return {
+		"inicio": str(segunda),
+		"fim": str(domingo),
+		"janela": [eg.hhmm(ini), eg.hhmm(fim) if fim < 1440 else "24:00"],
+		"horas": [eg.hhmm(h) for h in range(ini, fim, 60)],
+		"dias": [
+			{
+				"data": str(d),
+				"ocupacao": eg.ocupacao([ps for _x, _s, ps in linhas], ini, fim),
+				"pessoas": [
+					{
+						"employee": x.name,
+						"nome": x.employee_name,
+						"cargo": x.designation,
+						"situacao": sit,
+						"barras": eg.barras(ps, ini, fim),
+					}
+					for x, sit, ps in sorted(
+						linhas, key=lambda li: (not li[2], min((a for a, _b in li[2]), default=0))
+					)
+				],
+			}
+			for d, linhas in por_dia.items()
+		],
+	}
+
+
+@frappe.whitelist()
 def mes(competencia: str, company: str, designation=None, branch=None, department=None) -> dict:
 	"""CE-01: grade colaboradores x dias do mês, com quebras, indisponibilidade, travas, equidade e paleta."""
 	_checar_leitura()

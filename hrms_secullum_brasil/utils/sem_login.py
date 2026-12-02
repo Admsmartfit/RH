@@ -69,3 +69,14 @@ def recusar_post_de_teste() -> None:
 	if caminho.rsplit(".", 1)[-1] in SO_LEITURA:
 		return  # prévia dos horários: só mostra, deixa a tela de teste andar
 	frappe.throw(_("Modo de teste: nada foi gravado."), title=_("Modo de teste"))
+
+
+@frappe.whitelist(allow_guest=True, methods=["GET"])
+def csrf() -> str:
+	"""Token CSRF da sessão atual, para a página sem login aberta num navegador que entrou ou saiu do sistema depois
+	de carregar a página ("Solicitação inválida" no celular, 02/12/2026). Sem sessão: vazio (não precisa)."""
+	if frappe.session.user == "Guest":
+		return ""
+	token = frappe.sessions.get_csrf_token()
+	frappe.db.commit()
+	return token

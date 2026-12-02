@@ -76,13 +76,19 @@
 		function mostrar(id) {
 			for (const p of ["passo-identificar", "passo-celular", "passo-aceite", "passo-final"]) $(p).hidden = p !== id;
 		}
-		async function chamar(metodo, corpo) {
+		window.csrf_token = "{{ csrf_token or '' }}";
+		async function chamar(metodo, corpo, novo = false) {
 			const r = await fetch(`${API}.${metodo}`, {
 				method: "POST",
-				headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": "{{ csrf_token or '' }}" },
+				headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.csrf_token || "" },
 				body: JSON.stringify(corpo),
 			});
 			const dados = await r.json().catch(() => ({}));
+			if (!r.ok && !novo && dados.exc_type === "CSRFTokenError") {
+				const c = await fetch("/api/method/hrms_secullum_brasil.utils.sem_login.csrf").then((x) => x.json()).catch(() => ({}));
+				window.csrf_token = c.message || "";
+				return chamar(metodo, corpo, true);
+			}
 			if (!r.ok) {
 				let msg = "Não deu certo. Tente de novo.";
 				try { msg = JSON.parse(JSON.parse(dados._server_messages)[0]).message || msg; } catch (e) { /* mensagem padrão */ }

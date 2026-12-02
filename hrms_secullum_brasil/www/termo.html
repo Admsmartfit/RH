@@ -195,13 +195,18 @@
 			return corpo.exception ? String(corpo.exception).split(":").slice(1).join(":").trim() : "Não foi possível concluir.";
 		}
 
-		async function chamar(metodo, corpo) {
+		async function chamar(metodo, corpo, novo = false) {
 			const r = await fetch(`${API}.${metodo}`, {
 				method: "POST",
 				headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.csrf_token || "" },
 				body: JSON.stringify({ t, ...corpo }),
 			});
 			const json = await r.json().catch(() => ({}));
+			if (!r.ok && !novo && json.exc_type === "CSRFTokenError") {
+				const c = await fetch("/api/method/hrms_secullum_brasil.utils.sem_login.csrf").then((x) => x.json()).catch(() => ({}));
+				window.csrf_token = c.message || "";
+				return chamar(metodo, corpo, true);
+			}
 			if (!r.ok) throw new Error(erroDe(json));
 			return json.message;
 		}

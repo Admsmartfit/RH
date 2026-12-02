@@ -307,3 +307,13 @@ class TestCockpitEscala(FrappeTestCase):
 		frappe.db.set_value("Company", outra, "grupo_escala", None)
 		frappe.clear_cache(doctype="Company")
 		self.assertEqual(ce.empresas_da_escala(EMPRESA), [EMPRESA])  # sem grupo comum: sozinha
+
+	def test_gantt_da_semana(self):
+		"""02/12/2026: o Gantt da semana traz os sete dias, a janela de horas e a ocupação por hora."""
+		r = ce.semana("2026-11-18", EMPRESA, designation=self.cargo.name)
+		self.assertEqual((r["inicio"], r["fim"]), ("2026-11-16", "2026-11-22"))
+		self.assertEqual(len(r["dias"]), 7)
+		self.assertEqual(len(r["horas"]), len(r["dias"][0]["ocupacao"]))
+		for dia in r["dias"]:
+			for p in dia["pessoas"]:
+				self.assertTrue(all(0 <= b["esquerda"] <= 100 for b in p["barras"]))

@@ -3189,3 +3189,12 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
   trabalho pendente" (`SegurancaPendente.vue`) o RH registra o ASO admissional (data e resultado) e a entrega dos
   itens que faltam; o alerta é conferido de novo e o cartão recontado (some ao zerar).
 - Testes: test_tarefas 15; engine 1420; lint e build.
+
+## Celular, Gantt da semana e "Solicitação inválida" (02/12/2026, pedido do administrador)
+
+- Páginas sem login (resposta, termo, aceite): token CSRF velho (o navegador entrou/saiu do sistema depois de abrir a
+  página) dava "Solicitação inválida"; agora pegam um token novo (`utils/sem_login.csrf`) e tentam de novo uma vez.
+- Escalas: botão "Ocupação da semana" abre o Gantt (`GanttSemana.vue` → `cockpit_escala.semana`, regra pura em
+  `engine/escala_gantt.py`): dia a dia, uma linha por pessoa, ocupação por hora, semana anterior/próxima.
+- Celular: menu em faixa que rola para o lado, filtros recolhidos atrás do botão "Filtros", margens menores.
+- Testes: engine 1423; test_cockpit_escala (Gantt); lint e build.
