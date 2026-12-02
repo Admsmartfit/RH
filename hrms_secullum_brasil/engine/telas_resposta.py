@@ -164,12 +164,13 @@ TELAS = {
 		"Nenhuma batida registrada",
 		(
 			Opcao("documento", "Atestado médico ou licença legal (abono integral do dia).", (AUSENCIA,)),
+			# motivo pessoal nunca é obrigatório (privacidade; pedido do administrador, 02/12/2026)
 			Opcao(
 				"pessoal",
-				"Justificativa sem abono legal (motivo pessoal ou familiar — sujeito a desconto do dia e do DSR).",
+				"Faltei por motivo pessoal ou familiar (o dia e o DSR são descontados).",
 				(EXPLICACAO,),
-				True,
-				"Explique o motivo (obrigatório; não abona o desconto)",
+				False,
+				"Se quiser, deixe um recado para o seu gestor (opcional; não precisa dizer o motivo)",
 			),
 			Opcao(
 				"esqueci_todas",

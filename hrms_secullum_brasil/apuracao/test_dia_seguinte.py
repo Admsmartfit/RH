@@ -469,3 +469,32 @@ class TestDiaSeguinte(FrappeTestCase):
 		self.assertEqual(self.mock.enviadas, [])
 		ds.processar(NOVE_HORAS)  # não repete
 		self.assertEqual(len(self.da_pessoa(destinatario="Colaborador")), 1)
+
+	def test_aprovacao_pelo_quadro_aprova_a_resposta_e_pede_detalhes(self):
+		"""02/12/2026: o pedido que veio da resposta é aprovado pela resposta inteira (a aba e o balão da tarefa usam
+		apuracao/aprovacoes.py); tirar batida do relógio devolve `precisa_confirmar`; "pedir detalhes" vai ao
+		colaborador pelo WhatsApp."""
+		from hrms_secullum_brasil.apuracao import aprovacoes
+		from hrms_secullum_brasil.engine import telas_resposta as tr
+
+		_nota, t, codigo = self._link_e_codigo()
+		campos = {"hora": "12:30", "permanencia": True}
+		with patch.object(tr, "tela_do_dia", return_value=tr.HORA_EXTRA):
+			r = ds.responder(
+				t, self.cpf, codigo, [{"data": str(DIA), "opcao": "permanencia", "campos": campos}]
+			)
+		nome = r["resposta"]["name"]
+		pend = aprovacoes.pendentes(EMPRESA)
+		self.assertIn(nome, [x["name"] for x in pend["respostas"]])
+		antes = len(self.mock.enviadas)
+		self.assertTrue(aprovacoes.pedir_detalhes("resposta", nome, "Qual gestor autorizou?")["enviado"])
+		self.assertIn("Qual gestor autorizou?", self.mock.enviadas[antes]["text"])
+		tratamentos = r["resposta"]["dias"][0]["tratamentos"]
+		primeiro = aprovacoes.aprovar_tratamento(tratamentos[0])
+		if primeiro.get("precisa_confirmar"):  # a saída 13:00 foi batida no relógio
+			primeiro = aprovacoes.aprovar_tratamento(tratamentos[0], confirmar_relogio=1)
+		self.assertEqual(primeiro["situacao"], "Aprovada")
+		self.assertTrue(
+			all(frappe.db.get_value("Tratamento de Ponto", x, "docstatus") == 1 for x in tratamentos)
+		)
+		self.assertNotIn(nome, [x["name"] for x in aprovacoes.pendentes(EMPRESA)["respostas"]])

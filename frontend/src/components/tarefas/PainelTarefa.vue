@@ -32,6 +32,11 @@
 					⚙ Criada pelo sistema; fecha sozinha quando o problema for resolvido.
 					<a v-if="d.link_origem" :href="d.link_origem" class="text-primario-texto underline">Abrir a origem</a>
 				</p>
+				<!-- o que o cartão de aprovações pede: aprovar, recusar ou pedir detalhes aqui mesmo (02/12/2026) -->
+				<section v-if="d.origem_tipo === 'aprovacao_pendente'" class="mb-3 rounded-md border border-primario bg-superficie-suave p-2" aria-label="Pedidos aguardando aprovação">
+					<h3 class="mb-2 text-sm font-semibold">O que está sendo pedido</h3>
+					<AprovacoesPendentes :company="d.company" @alterado="emit('mudou')" />
+				</section>
 				<p v-if="d.sem_whatsapp" class="mb-2 rounded-md bg-alerta-suave p-2 text-xs text-alerta-texto">
 					{{ d.colaborador_nome }} não tem WhatsApp aceito: avise pessoalmente e conclua por ele.
 				</p>
@@ -200,6 +205,7 @@
 // os avisos ficam no servidor (apuracao/tarefas.py).
 import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { call, createResource } from "frappe-ui";
+import AprovacoesPendentes from "@/components/AprovacoesPendentes.vue";
 import { mensagem } from "@/utils/erros";
 
 const props = defineProps({

@@ -34,10 +34,9 @@
 		<DialogoAcao
 			:aberto="Boolean(recusando)"
 			titulo="Recusar o tratamento?"
-			:descricao="recusando ? `O rascunho ${recusando.name} (${recusando.employee_name}, ${dataBR(recusando.data)}) será excluído. Fale com o gestor se precisar de ajuste.` : ''"
-			:com-motivo="false"
-			rotulo-confirmar="Excluir o rascunho"
-			:enviar="() => recusar(recusando)"
+			:descricao="recusando ? `O rascunho ${recusando.name} (${recusando.employee_name}, ${dataBR(recusando.data)}) será excluído e quem pediu é avisado com o motivo.` : ''"
+			rotulo-confirmar="Recusar"
+			:enviar="(dados) => recusar(recusando, dados.motivo)"
 			@fechar="recusando = null"
 			@concluido="recusado"
 		/>
@@ -45,8 +44,7 @@
 </template>
 
 <script setup>
-// Aba "Aguardando aprovação" (FE-05, só RH Ponto): aprovar = enviar (submit) o tratamento; recusar = excluir o
-// rascunho. Usa as rotas padrão do Frappe, com as permissões que já existem. Atestado e licença lançados pelo gestor
+// Aba "Aguardando aprovação" (FE-05, só RH Ponto): aprovar e recusar (com motivo) por apuracao/aprovacoes.py. Atestado e licença lançados pelo gestor
 // no cartão (`doctype`) passam por acoes.aprovar_lancamento / recusar_lancamento.
 import { ref, watch } from "vue";
 import { call, createResource } from "frappe-ui";
@@ -58,6 +56,7 @@ import { dataBR } from "@/utils/tempo";
 
 const TRATAMENTO = "Tratamento de Ponto";
 const ACOES = "hrms_secullum_brasil.apuracao.acoes";
+const APROVACOES = "hrms_secullum_brasil.apuracao.aprovacoes";
 
 const props = defineProps({
 	filtros: { type: Object, required: true },
@@ -84,8 +83,15 @@ async function aprovar(t) {
 	erro.value = "";
 	try {
 		if ((t.doctype || TRATAMENTO) === TRATAMENTO) {
-			const doc = await call("frappe.client.get", { doctype: TRATAMENTO, name: t.name });
-			await call("frappe.client.submit", { doc });
+			// o servidor decide (o pedido da resposta do WhatsApp aprova a resposta inteira) e diz quais batidas do
+			// relógio saem: a tela pergunta duas vezes (trava do relógio, RH 04/11/2026)
+			let r = await call(`${APROVACOES}.aprovar_tratamento`, { nome: t.name });
+			if (r && r.precisa_confirmar) {
+				const lista = r.precisa_confirmar.join(", ");
+				if (!window.confirm(`Este pedido tira do dia a batida do relógio ${lista}. Aprovar mesmo assim?`)) return;
+				if (!window.confirm(`Segunda confirmação: desconsiderar a batida do relógio ${lista}?`)) return;
+				r = await call(`${APROVACOES}.aprovar_tratamento`, { nome: t.name, confirmar_relogio: 1 });
+			}
 		} else {
 			// atestado ou licença lançado pelo gestor no cartão (apuracao/lancamentos.py)
 			await call(`${ACOES}.aprovar_lancamento`, { doctype: t.doctype, name: t.name });
@@ -100,8 +106,8 @@ async function aprovar(t) {
 	}
 }
 
-function recusar(t) {
-	if ((t.doctype || TRATAMENTO) === TRATAMENTO) return call("frappe.client.delete", { doctype: TRATAMENTO, name: t.name });
+function recusar(t, motivo) {
+	if ((t.doctype || TRATAMENTO) === TRATAMENTO) return call(`${APROVACOES}.recusar`, { tipo: "tratamento", nome: t.name, motivo });
 	return call(`${ACOES}.recusar_lancamento`, { doctype: t.doctype, name: t.name });
 }
 

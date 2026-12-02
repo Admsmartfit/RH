@@ -3164,3 +3164,12 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
 - 02/12/2026: o "Não reconheço" saiu de todas as telas; no lugar, a opção "Outro" (texto obrigatório com o que a
   pessoa pede) vai "Para o RH" (`telas_resposta.OUTRO`). Testes: engine 1420; dia_seguinte 16 de 17 (a falha é a
   antiga `test_filtros_barram_e_registram_o_motivo`, por dados acumulados no site de testes).
+
+## Aprovar, recusar e pedir detalhes no cartão da tarefa (02/12/2026, pedido do administrador)
+
+- `apuracao/aprovacoes.py` (pendentes, aprovar_tratamento, aprovar_resposta, recusar, pedir_detalhes): o pedido da
+  resposta do WhatsApp é decidido pela resposta inteira; batida do relógio devolve `precisa_confirmar` (a tela
+  pergunta duas vezes) — a aba "Aguardando aprovação" falhava por não confirmar. Recusa com motivo avisa quem pediu.
+- `AprovacoesPendentes.vue` no balão do cartão "Aprovações pendentes" (`PainelTarefa.vue`).
+- Falta por motivo pessoal: o recado é opcional e o texto é leve (privacidade).
+- Testes: engine 1420; test_dia_seguinte (novo teste de aprovação pelo quadro); test_tarefas 14; lint e build.

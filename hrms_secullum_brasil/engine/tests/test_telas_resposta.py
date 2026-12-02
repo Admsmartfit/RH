@@ -75,6 +75,7 @@ def test_falta_documento_pessoal_e_esqueci_todas():
 	assert p.erros == [] and p.ausencia == {"tipo": "Atestado médico", "dias": 2}
 	assert len(tr.montar_pedido(tr.FALTA, "documento", {"ausencia": {"dias": "x"}}, []).erros) == 3
 	assert tr.montar_pedido(tr.FALTA, "pessoal", {"explicacao": "filho doente"}, []).erros == []
+	assert tr.montar_pedido(tr.FALTA, "pessoal", {}, []).erros == []  # privacidade: o motivo é opcional
 	horas = ["08:00", "12:00", "13:00", "17:00"]
 	p = tr.montar_pedido(tr.FALTA, "esqueci_todas", {"horas": horas, "explicacao": "esqueci"}, [])
 	assert p.erros == [] and p.horarios == horas
