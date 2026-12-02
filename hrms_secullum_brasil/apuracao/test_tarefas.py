@@ -459,3 +459,21 @@ class TestTarefas(FrappeTestCase):
 			"hrms_secullum_brasil.configuracao_ponto.gestores.empresas_do_gestor", return_value=[EMPRESA]
 		):
 			self.assertTrue(tf.tem_permissao(frappe.get_doc(tf.DOCTYPE, cartao.name), user=self.gestor))
+
+	def test_resolver_aso_pelo_cartao_tira_da_contagem(self):
+		"""02/12/2026: registrar o ASO admissional direto do balão do cartão tira a pessoa da lista."""
+		from hrms_secullum_brasil.seguranca_trabalho import rapido
+
+		frappe.set_user("Administrator")
+		with patch.object(frappe, "enqueue"):
+			emp = make_employee(
+				f"aso2-{hash_curto()}@example.com",
+				company=EMPRESA,
+				cpf=gerar_cpf(),
+				date_of_joining=add_days(getdate(), -3),
+			)
+		self.assertIn(emp, [p["employee"] for p in rapido.pendentes(EMPRESA) if p["aso_pendente"]])
+		rapido.registrar_aso(emp, str(getdate()), "Apto")
+		self.assertNotIn(emp, [p["employee"] for p in rapido.pendentes(EMPRESA)])
+		nome = frappe.db.get_value("Employee", emp, "employee_name")
+		self.assertNotIn(nome, " ".join(n for _c, n, _d in auto._seguranca()))

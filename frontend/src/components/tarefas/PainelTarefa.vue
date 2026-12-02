@@ -37,6 +37,10 @@
 					<h3 class="mb-2 text-sm font-semibold">O que está sendo pedido</h3>
 					<AprovacoesPendentes :company="d.company" @alterado="emit('mudou')" />
 				</section>
+				<section v-if="d.origem_tipo === 'seguranca_pendente' && d.company" class="mb-3 rounded-md border border-primario bg-superficie-suave p-2" aria-label="Resolver ASO e uniforme">
+					<h3 class="mb-2 text-sm font-semibold">Resolver aqui</h3>
+					<SegurancaPendente :company="d.company" @alterado="emit('mudou')" />
+				</section>
 				<p v-if="d.sem_whatsapp" class="mb-2 rounded-md bg-alerta-suave p-2 text-xs text-alerta-texto">
 					{{ d.colaborador_nome }} não tem WhatsApp aceito: avise pessoalmente e conclua por ele.
 				</p>
@@ -206,6 +210,7 @@
 import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { call, createResource } from "frappe-ui";
 import AprovacoesPendentes from "@/components/AprovacoesPendentes.vue";
+import SegurancaPendente from "@/components/tarefas/SegurancaPendente.vue";
 import { mensagem } from "@/utils/erros";
 
 const props = defineProps({

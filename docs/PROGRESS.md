@@ -3182,3 +3182,10 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
 - WhatsApp do dia seguinte: "Descartar todas" na conferência (`dia_seguinte.descartar_todas`, categoria Outro).
 - Aceite: um botão salva o contato e abre o WhatsApp com a mensagem pronta (o Enviar continua com a pessoa).
 - Testes: simulador 10, tarefas 14, aceite 7, engine 1420; lint e build.
+
+## ASO e uniforme resolvidos no cartão (02/12/2026, pedido do administrador)
+
+- `seguranca_trabalho/rapido.py` (pendentes, registrar_aso, registrar_entrega): no balão do cartão "Segurança do
+  trabalho pendente" (`SegurancaPendente.vue`) o RH registra o ASO admissional (data e resultado) e a entrega dos
+  itens que faltam; o alerta é conferido de novo e o cartão recontado (some ao zerar).
+- Testes: test_tarefas 15; engine 1420; lint e build.
