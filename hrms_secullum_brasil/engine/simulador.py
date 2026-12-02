@@ -238,7 +238,7 @@ SEMANA_MENSALISTA = Roteiro(
 			tarefas=_t(
 				(
 					D1_RESPONDIDO,
-					"Pelo celular: responda explicando que saiu às 17:00 (as batidas não se alteram pelo link).",
+					"Pelo celular: responda a batida esquecida informando a saída de 17:00 (motivo: esquecimento).",
 				),
 				D1_APROVADO,
 			),
@@ -314,7 +314,7 @@ MES_MENSALISTA = Roteiro(
 			tarefas=_t(
 				(
 					D1_RESPONDIDO,
-					"Pelo celular: responda explicando que saiu às 17:00 (as batidas não se alteram pelo link).",
+					"Pelo celular: responda a batida esquecida informando a saída de 17:00 (motivo: esquecimento).",
 				),
 				D1_RECUSADO,
 			),
@@ -468,7 +468,7 @@ HORISTA = Roteiro(
 			tarefas=_t(
 				(
 					D1_RESPONDIDO,
-					"Pelo celular: responda explicando a pausa (09:00 às 09:15) e a saída às 11:00.",
+					"Pelo celular: responda informando a saída às 11:00 (a pausa entra pelo RH no cartão).",
 				),
 				D1_APROVADO,
 			),
@@ -484,7 +484,7 @@ HORISTA = Roteiro(
 			tarefas=_t(
 				(
 					D1_RESPONDIDO,
-					"Pelo celular: responda explicando as pausas (08:00 às 08:15 e 09:30 às 09:45) e a saída às 11:00.",
+					"Pelo celular: responda informando a saída às 11:00; o gestor inclui as duas pausas no cartão.",
 				),
 				D1_APROVADO,
 			),

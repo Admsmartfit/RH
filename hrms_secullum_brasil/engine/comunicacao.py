@@ -53,12 +53,13 @@ DIAS_SEMANA = (
 )
 
 # Padrão dos avisos ao colaborador (parecer jurídico/DP, 01/12/2026): só o fato do registro, sem acusar
-# ("falta", "justificar"), sem dizer o efeito na folha e sem pedir horário: pelo link ninguém altera batida.
+# ("falta", "justificar") e sem dizer o efeito na folha. Pelo link o colaborador pode informar o horário que
+# faltou (vira pedido aguardando o gestor; a batida original nunca é apagada — análise de 02/12/2026).
 LINK_PESSOAL = (
-	"Se quiser explicar ou enviar a foto de uma declaração de comparecimento, use o seu link pessoal e "
+	"Para responder (informar o horário, explicar ou enviar um documento), use o seu link pessoal e "
 	"intransferível: {link}"
 )
-PALAVRAS_PROIBIDAS = ("serão pagas", "justificar", "informe o horário", "notei", "siga a jornada", "gerente")
+PALAVRAS_PROIBIDAS = ("serão pagas", "justificar", "notei", "siga a jornada", "gerente")
 
 TEXTOS = {
 	(ESCALA, "Colaborador"): (

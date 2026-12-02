@@ -3139,3 +3139,18 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
   nos roteiros próprios (outros contratos).
 - Formulário: o campo Roteiro mostra nome e número de passos, o resumo do escolhido e fica travado depois de iniciar.
 - Testes: engine 1409; Frappe test_simulador 10.
+
+## Telas da resposta por caso (02/12/2026, análise do administrador "PRD - Telas dinâmicas via WhatsApp")
+
+- `engine/telas_resposta.py`: tela por ocorrência (duplicada, esquecida, atraso, hora extra, falta, intervalo,
+  interjornada, genérica), rótulos pelo pareamento ("Duplicada?" não empurra as outras), opções e validação
+  (`montar_pedido`) e a medida preventiva sugerida (orientação → advertência; nunca aplicada).
+- `/ponto/resposta` monta a tela do caso; `responder` grava tela/opção/pedido e cria os tratamentos aguardando
+  aprovação; a fila mostra original × pedido, documento e a sugestão; a recusa pode lançar o horário comprovado e
+  avisa o colaborador pelo WhatsApp.
+- Decisões: AEJ e espelho oficial ficam no Secullum; nenhum espelho é enviado ao colaborador; mantidas a pendência
+  de atraso só acima de 15 min e a folga de 5 min no intervalo.
+- Testes: engine 1419; Frappe dia_seguinte (novos: batida esquecida, recusa com comprovado, declaração, falta com
+  atestado), termo 15, tarefas 13, simulador 10; painel lint e build.
+- Pendência: `test_filtros_barram_e_registram_o_motivo` falha no site de testes por dados acumulados (já falhava
+  antes desta etapa).

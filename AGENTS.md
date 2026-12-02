@@ -156,11 +156,13 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   prazo de resposta); Frappe em `apuracao/dia_seguinte.py` (rodada `processar`, fila, descarte, página
   `/ponto/resposta`, aprovação, escalonamento). Nunca envie o D+1 por fora dele: toda mensagem passa pelos filtros
   e, com a regra em teste, pela fila do RH; mensagem barrada fica registrada com o motivo.
-- **Pelo link o colaborador não inclui nem tira batida** (RH, 01/12/2026; vale para `/ponto/resposta` e para a
-  assinatura do termo pelo celular): ele explica, marca "Não reconheço" ou manda a foto da declaração de
-  comparecimento, que vira Abono parcial aguardando o **gestor aprovar e o RH confirmar** (qualquer ordem; sem
-  gestor na unidade, o RH basta — `dia_seguinte._falta_validar`). O editor de horários
-  (`public/js/editor_horarios.js`) fica só para o gestor no termo em papel.
+- **Telas da resposta por caso** (análise do administrador, 02/12/2026): a ocorrência decide a tela
+  (`engine/telas_resposta.py`: `tela_do_dia`, `TELAS`, `rotular` pelo pareamento com a "Duplicada?", `montar_pedido`).
+  O colaborador pode informar o horário que faltou, pedir para desconsiderar a duplicada ou mandar documento: tudo
+  vira tratamento **aguardando aprovação** (a batida original nunca é apagada); declaração = Abono parcial com
+  gestor + RH (`dia_seguinte._falta_validar`); atestado/licença da falta vão "Para o RH" com o documento. Na falta
+  não há "Não reconheço"; a interjornada não pede resposta. A recusa exige motivo, pode lançar o horário comprovado
+  e avisa o colaborador. Pelo termo no celular o colaborador continua sem alterar horário (aplica direto).
 - **Texto ao colaborador** (parecer jurídico/DP, 01/12/2026): só o fato do registro + `comunicacao.LINK_PESSOAL`;
   nunca "justificar", "falta" como acusação, efeito na folha ou pedido de horário (`comunicacao.PALAVRAS_PROIBIDAS`,
   há teste).

@@ -64,18 +64,29 @@
 						{{ r.employee_name }} <span class="font-normal text-texto-suave">· confirmou com CPF e código em {{ r.confirmado_em }}</span>
 					</p>
 					<ul class="ml-4 list-disc">
-						<li v-for="d in r.dias" :key="d.data">
-							<span class="font-mono">{{ dataBR(d.data) }}</span>:
-							<template v-if="d.nao_reconhece">não reconhece o dia (vai para o RH)</template>
-							<template v-else-if="d.horarios_informados !== d.horarios_antes">{{ d.horarios_antes || "sem batida" }} → <strong>{{ d.horarios_informados }}</strong></template>
-							<template v-else>confirmou os horários</template>
-							<template v-if="d.explicacao"> · “{{ d.explicacao }}”</template>
-							<template v-if="d.minutos_abono">
-								· declaração de comparecimento {{ d.abono_de }} às {{ d.abono_ate }} ({{ d.minutos_abono }} min)
-								<a v-if="d.foto_declaracao" :href="d.foto_declaracao" target="_blank" rel="noopener" class="underline">ver a foto</a>
-							</template>
+						<li v-for="d in r.dias" :key="d.data" class="space-y-0.5">
+							<p>
+								<span class="font-mono">{{ dataBR(d.data) }}</span>:
+								<template v-if="d.nao_reconhece">não reconhece as batidas (vai para o RH)</template>
+								<template v-else>{{ d.pedido || "confirmou os horários" }}</template>
+							</p>
+							<!-- lado a lado: batida original x o que o colaborador pediu (a original nunca é apagada) -->
+							<p v-if="!d.nao_reconhece && d.horarios_informados !== d.horarios_antes" class="text-xs">
+								Original: <span class="font-mono">{{ d.horarios_antes || "sem batida" }}</span> → pedido:
+								<strong class="font-mono">{{ d.horarios_informados }}</strong>
+							</p>
+							<p v-if="d.explicacao" class="text-xs">“{{ d.explicacao }}”</p>
+							<p v-if="d.minutos_abono" class="text-xs">Abono de {{ d.abono_de }} às {{ d.abono_ate }} ({{ d.minutos_abono }} min)</p>
+							<p v-if="d.foto_declaracao" class="text-xs">
+								<a :href="d.foto_declaracao" target="_blank" rel="noopener" class="underline">Ver o documento enviado</a>
+							</p>
+							<label v-if="recusando === r.name && !d.nao_reconhece && d.situacao !== 'Para o RH'" class="flex flex-col text-xs">
+								Horário comprovado de {{ dataBR(d.data) }} (opcional: lança no cartão; vazio mantém a pendência)
+								<input v-model="comprovados[d.data]" class="campo mt-1 font-mono" placeholder="08:00 12:00 13:00 16:30" />
+							</label>
 						</li>
 					</ul>
+					<p v-if="r.medida_sugerida" class="text-xs text-texto-suave">Sugestão (não é aplicada): {{ r.medida_sugerida }}</p>
 					<p v-if="r.falta_validar" class="text-texto-suave">
 						Declaração de comparecimento: o gestor aprova e o RH confirma.
 						<template v-if="r.validado_gestor_por">Aprovada pelo gestor ({{ r.validado_gestor_por }}).</template>
@@ -142,6 +153,11 @@ const ocupado = ref(false);
 const erro = ref("");
 const descartando = ref(null);
 const recusando = ref(null);
+const comprovados = reactive({}); // na recusa: data -> horário comprovado (ex.: CFTV), opcional
+
+function preenchidos() {
+	return Object.fromEntries(Object.entries(comprovados).filter(([, v]) => (v || "").trim()));
+}
 const categoria = ref("Erro de escala");
 const motivo = ref("");
 
@@ -204,6 +220,7 @@ const descartar = (m) =>
 function abrirRecusa(r) {
 	recusando.value = r.name;
 	motivo.value = "";
+	Object.keys(comprovados).forEach((k) => delete comprovados[k]);
 }
 
 // trava da batida do relógio (RH, 04/11/2026): aprovar o que tira batida do relógio pergunta duas vezes
@@ -219,7 +236,13 @@ function decidir(r, aprovar) {
 	const confirmar = aprovar ? confirmaRelogio(r) : 0;
 	if (confirmar === null) return;
 	return executar(
-		() => call(`${API}.aprovar_resposta`, { nome: r.name, aprovar, motivo: motivo.value, confirmar_relogio: confirmar }),
+		() => call(`${API}.aprovar_resposta`, {
+				nome: r.name,
+				aprovar,
+				motivo: motivo.value,
+				confirmar_relogio: confirmar,
+				horarios_comprovados: aprovar ? null : JSON.stringify(preenchidos()),
+			}),
 		(d) => (d.falta_validar ? `Resposta de ${r.employee_name}: registrada; falta o ${d.falta_validar}.` : `Resposta de ${r.employee_name}: ${d.situacao.toLowerCase()}.`)
 	).then(() => (recusando.value = null));
 }

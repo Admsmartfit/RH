@@ -47,7 +47,7 @@
 
 		<section id="confirmar" hidden aria-labelledby="titulo-confirmar">
 			<h2 id="titulo-confirmar">Confirmar e enviar</h2>
-			<p class="suave">Para enviar, confirme com o seu CPF e o código que chega no seu WhatsApp. Esta confirmação vale como a sua assinatura; o seu gestor confere a explicação e a declaração.</p>
+			<p class="suave">Para enviar, confirme com o seu CPF e o código que chega no seu WhatsApp. Esta confirmação vale como a sua assinatura; nada muda no seu ponto antes de o seu gestor aprovar.</p>
 			<label>Seu CPF<input id="cpf" inputmode="numeric" autocomplete="off" /></label>
 			<p><button type="button" class="secundario" id="pedir">Receber o código no WhatsApp</button></p>
 			<label>Código recebido<input id="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" /></label>
@@ -72,7 +72,7 @@
 		}
 		let dados = null;
 		let enviando = false;
-		const estado = {}; // data -> { naoReconhece, explicacao, declaracao, de, ate, foto, nome }
+		const estado = {}; // data -> { opcao, campos, naoReconhece, explicacao }
 
 		function status(texto, classe) {
 			$("status").className = classe || "";
@@ -98,8 +98,8 @@
 			return json.message;
 		}
 
-		// Batida não se apaga nem se inclui pelo link (RH, 01/12/2026): a pessoa só explica, diz que não reconhece o
-		// dia ou manda a foto da declaração de comparecimento (o gestor aprova e o RH confirma).
+		// Tela por caso (engine/telas_resposta.py, análise do administrador de 02/12/2026): as opções, os campos e o
+		// que é obrigatório vêm do servidor; aqui só se mostra e coleta. A batida original nunca é apagada.
 		function reduzir(arquivo) {
 			if (arquivo.type === "application/pdf") {
 				return new Promise((ok, erro) => {
@@ -125,95 +125,172 @@
 			});
 		}
 
-		function caixaMarcar(id, texto, marcado) {
-			const marca = el("input", { id, type: "checkbox", style: "width:auto;min-height:auto;margin-right:0.5rem" });
-			marca.checked = marcado;
-			const rotulo = el("label", { for: id, style: "display:flex;align-items:center;font-weight:400" });
-			rotulo.append(marca, texto);
-			return [marca, rotulo];
+		function rotulado(texto, id, campo) {
+			const l = el("label", { for: id }, texto);
+			l.append(campo);
+			return l;
 		}
 
-		function campo(id, rotulo, atributos) {
-			const entrada = el("input", { id, ...atributos });
-			const l = el("label", { for: id }, rotulo);
-			l.append(entrada);
-			return [entrada, l];
+		function hora(id, valor, aoMudar) {
+			const c = el("input", { id, type: "time" });
+			c.value = valor || "";
+			c.addEventListener("input", () => aoMudar(c.value));
+			return c;
+		}
+
+		function escolha(id, opcoes, valor, aoMudar) {
+			const c = el("select", { id });
+			c.append(el("option", { value: "" }, "Escolha…"));
+			opcoes.forEach((o) => {
+				const op = el("option", { value: o }, o);
+				if (o === valor) op.selected = true;
+				c.append(op);
+			});
+			c.addEventListener("change", () => aoMudar(c.value));
+			return c;
+		}
+
+		function documento(id, alvo) {
+			const c = el("input", { id, type: "file", accept: "image/*,application/pdf", capture: "environment" });
+			const situacao = el("div", { class: alvo.foto ? "ok" : "suave" }, alvo.foto ? `Documento pronto: ${alvo.nome}` : "Tire a foto do documento inteiro e legível (ou envie o PDF).");
+			c.addEventListener("change", async () => {
+				const arquivo = c.files[0];
+				if (!arquivo) return;
+				situacao.className = "suave";
+				situacao.textContent = "Preparando…";
+				try {
+					alvo.foto = await reduzir(arquivo);
+					alvo.nome = arquivo.name;
+					situacao.className = "ok";
+					situacao.textContent = `Documento pronto: ${arquivo.name}`;
+				} catch (erro) {
+					alvo.foto = null;
+					situacao.className = "erro";
+					situacao.textContent = erro.message;
+				}
+			});
+			return [rotulado("Foto ou PDF do documento (obrigatório)", id, c), situacao];
+		}
+
+		// os campos que a opção abre (nomes iguais aos do engine: hora, motivo, explicacao, declaracao...)
+		function camposDaOpcao(o, dia, e, n, tela) {
+			const caixa = el("div", { class: "previa" });
+			const c = e.campos;
+			if (o.campos.includes("hora")) {
+				const sugestao = dia.faltando && dia.previsto ? (dia.previsto.split(" ").pop().split("-")[1] || "") : "";
+				caixa.append(rotulado(o.rotulo_hora || "Horário", `hora-${n}`, hora(`hora-${n}`, c.hora || "", (v) => (c.hora = v))));
+				if (sugestao && !c.hora) caixa.append(el("div", { class: "suave" }, `Horário previsto: ${sugestao}`));
+			}
+			if (o.campos.includes("motivo")) {
+				caixa.append(rotulado("Motivo (obrigatório)", `motivo-${n}`, escolha(`motivo-${n}`, tela.motivos, c.motivo, (v) => (c.motivo = v))));
+			}
+			if (o.campos.includes("horas_intervalo") || o.campos.includes("horas_dia")) {
+				const nomes = o.campos.includes("horas_dia") ? ["Entrada 1", "Saída 1", "Entrada 2", "Saída 2"] : ["Saída para o intervalo", "Volta do intervalo"];
+				c.horas = c.horas || nomes.map(() => "");
+				const linha = el("div", { class: "linha" });
+				nomes.forEach((nome, i) => linha.append(rotulado(nome, `h${i}-${n}`, hora(`h${i}-${n}`, c.horas[i], (v) => (c.horas[i] = v)))));
+				caixa.append(linha);
+			}
+			if (o.campos.includes("declaracao")) {
+				c.declaracao = c.declaracao || {};
+				const d = c.declaracao;
+				caixa.append(rotulado("Tipo de documento", `tipo-${n}`, escolha(`tipo-${n}`, tela.documentos_horas, d.tipo, (v) => (d.tipo = v))));
+				const linha = el("div", { class: "linha" });
+				linha.append(
+					rotulado("Início que consta no documento", `de-${n}`, hora(`de-${n}`, d.de, (v) => (d.de = v))),
+					rotulado("Fim que consta no documento", `ate-${n}`, hora(`ate-${n}`, d.ate, (v) => (d.ate = v)))
+				);
+				caixa.append(linha, ...documento(`doc-${n}`, d));
+			}
+			if (o.campos.includes("ausencia")) {
+				c.ausencia = c.ausencia || {};
+				const a = c.ausencia;
+				caixa.append(rotulado("Tipo", `aus-${n}`, escolha(`aus-${n}`, tela.documentos_ausencia, a.tipo, (v) => (a.tipo = v))));
+				const dias = el("input", { id: `dias-${n}`, type: "number", min: "1", max: "180", inputmode: "numeric" });
+				dias.value = a.dias || "";
+				dias.addEventListener("input", () => (a.dias = dias.value));
+				caixa.append(rotulado("Quantos dias de afastamento", `dias-${n}`, dias), ...documento(`docaus-${n}`, a));
+			}
+			if (o.campos.includes("permanencia")) {
+				const marca = el("input", { id: `perm-${n}`, type: "checkbox", style: "width:auto;min-height:auto;margin-right:0.5rem" });
+				marca.checked = Boolean(c.permanencia);
+				marca.addEventListener("change", () => (c.permanencia = marca.checked));
+				const l = el("label", { for: marca.id, style: "display:flex;align-items:flex-start;font-weight:400" });
+				l.append(marca, tela.declaracao_permanencia);
+				caixa.append(l);
+			}
+			if (o.campos.includes("explicacao") || o.campos.includes("motivo")) {
+				const x = el("textarea", { id: `exp-${n}`, rows: "2", maxlength: "500" });
+				x.value = c.explicacao || "";
+				x.addEventListener("input", () => (c.explicacao = x.value));
+				caixa.append(rotulado(o.rotulo_explicacao, x.id, x));
+			}
+			if (["hora", "horas_dia", "horas_intervalo"].some((k) => o.campos.includes(k))) {
+				caixa.append(el("div", { class: "suave" }, tela.aviso_batida));
+			}
+			return caixa;
 		}
 
 		function desenhar() {
 			const caixa = $("dias");
 			caixa.replaceChildren();
 			dados.dias.forEach((dia, n) => {
+				const tela = dia.tela;
 				const c = el("article", { class: "cartao", "aria-label": `Dia ${br(dia.data)}` });
-				c.append(el("div", { class: "dia" }, br(dia.data)));
+				c.append(el("div", { class: "dia" }, `${br(dia.data)} — ${tela.titulo}`));
 				if (dia.ocorrencias) c.append(el("div", {}, dia.ocorrencias));
+				if (dia.previsto) c.append(el("div", { class: "suave" }, `Previsto: ${dia.previsto}`));
 				const lista = el("ul", { class: "batidas", "aria-label": `Batidas de ${br(dia.data)}` });
-				if (!dia.batidas.length) lista.append(el("li", {}, "Nenhuma batida"));
-				dia.batidas.forEach((h, i) => {
-					const li = el("li", {});
-					li.append(el("span", { class: "rotulo" }, `${i % 2 === 0 ? "Entrada" : "Saída"} ${Math.floor(i / 2) + 1}`), el("strong", {}, h));
+				if (!dia.rotulos.length) lista.append(el("li", {}, "Nenhuma batida registrada"));
+				dia.rotulos.forEach((b) => {
+					const li = el("li", b.duplicada ? { class: "nova" } : {});
+					li.append(el("span", { class: "rotulo" }, b.rotulo), el("strong", {}, b.hora));
 					lista.append(li);
 				});
-				c.append(el("div", { class: "suave" }, "Batidas registradas:"), lista);
-				if (!dados.aberto) {
+				if (dia.faltando) {
+					const li = el("li", { class: "nova", style: "border-style:dashed" });
+					li.append(el("span", { class: "rotulo" }, dia.faltando), el("strong", {}, "Pendente"));
+					lista.append(li);
+				}
+				c.append(el("div", { class: "suave" }, "Batidas registradas (não são apagadas):"), lista);
+				if (!dados.aberto || !tela.responde) {
+					if (!tela.responde) c.append(el("p", { class: "suave" }, "Esta ocorrência é conferida pelo seu gestor e pelo RH; você não precisa responder."));
 					caixa.append(c);
 					return;
 				}
-				if (!estado[dia.data]) estado[dia.data] = { naoReconhece: false, explicacao: "", declaracao: false, de: "", ate: "", foto: null, nome: "" };
+				if (!estado[dia.data]) estado[dia.data] = { opcao: tela.opcoes.length === 1 ? tela.opcoes[0].chave : "", campos: {}, naoReconhece: false, explicacao: "" };
 				const e = estado[dia.data];
-				c.append(el("p", { class: "suave" }, "As batidas não podem ser alteradas por aqui. Se esqueceu de bater ou houve algum motivo, explique abaixo: o seu gestor confere."));
-
-				const [marca, rotuloN] = caixaMarcar(`nao-${n}`, "Não reconheço este dia (não trabalhei ou estes não são os meus horários)", e.naoReconhece);
-				const [marcaD, rotuloD] = caixaMarcar(`dec-${n}`, "Tenho declaração de comparecimento (consulta, exame…) para abonar as horas", e.declaracao);
-				const decl = el("div", { class: "previa" });
-				const linha = el("div", { class: "linha" });
-				const [de, lDe] = campo(`de-${n}`, "Das (horário da declaração)", { type: "time" });
-				const [ate, lAte] = campo(`ate-${n}`, "Até", { type: "time" });
-				de.value = e.de;
-				ate.value = e.ate;
-				de.addEventListener("input", () => (e.de = de.value));
-				ate.addEventListener("input", () => (e.ate = ate.value));
-				linha.append(lDe, lAte);
-				const [foto, lFoto] = campo(`foto-${n}`, "Foto da declaração", { type: "file", accept: "image/*,application/pdf", capture: "environment" });
-				const situacaoFoto = el("div", { class: e.foto ? "ok" : "suave" }, e.foto ? `Foto pronta: ${e.nome}` : "Tire a foto com a declaração inteira e legível.");
-				foto.addEventListener("change", async () => {
-					const arquivo = foto.files[0];
-					if (!arquivo) return;
-					situacaoFoto.className = "suave";
-					situacaoFoto.textContent = "Preparando a foto…";
-					try {
-						e.foto = await reduzir(arquivo);
-						e.nome = arquivo.name;
-						situacaoFoto.className = "ok";
-						situacaoFoto.textContent = `Foto pronta: ${arquivo.name}`;
-					} catch (erro) {
-						e.foto = null;
-						situacaoFoto.className = "erro";
-						situacaoFoto.textContent = erro.message;
+				const grupo = el("div", { class: "opcoes", role: "radiogroup", "aria-label": `O que aconteceu em ${br(dia.data)}` });
+				tela.opcoes.forEach((o, i) => {
+					const id = `op-${n}-${i}`;
+					const radio = el("input", { id, type: "radio", name: `op-${n}`, value: o.chave, style: "width:auto;min-height:auto;margin-right:0.5rem" });
+					radio.checked = e.opcao === o.chave && !e.naoReconhece;
+					radio.addEventListener("change", () => {
+						e.opcao = o.chave;
+						e.naoReconhece = false;
+						desenhar();
+					});
+					const l = el("label", { for: id, style: "display:flex;align-items:flex-start;font-weight:500" });
+					l.append(radio, o.texto);
+					grupo.append(l);
+					if (radio.checked) grupo.append(camposDaOpcao(o, dia, e, n, tela));
+				});
+				c.append(grupo);
+				if (tela.pode_contestar) {
+					const nao = el("button", { type: "button", class: "secundario", "aria-pressed": String(e.naoReconhece), style: "margin-top:0.75rem;min-height:40px;font-weight:400" }, "Não reconheço as batidas deste dia");
+					nao.addEventListener("click", () => {
+						e.naoReconhece = !e.naoReconhece;
+						if (e.naoReconhece) e.opcao = "";
+						desenhar();
+					});
+					c.append(nao);
+					if (e.naoReconhece) {
+						const x = el("textarea", { id: `nao-${n}`, rows: "2", maxlength: "500" });
+						x.value = e.explicacao;
+						x.addEventListener("input", () => (e.explicacao = x.value));
+						c.append(rotulado("O que está errado? (vai para o RH)", x.id, x));
 					}
-				});
-				decl.append(linha, lFoto, situacaoFoto, el("div", { class: "suave" }, "O abono só vale depois que o seu gestor e o RH aprovarem."));
-
-				const atualizar = () => {
-					rotuloD.hidden = e.naoReconhece;
-					decl.hidden = e.naoReconhece || !e.declaracao;
-				};
-				marca.addEventListener("change", () => {
-					e.naoReconhece = marca.checked;
-					atualizar();
-				});
-				marcaD.addEventListener("change", () => {
-					e.declaracao = marcaD.checked;
-					atualizar();
-				});
-				atualizar();
-
-				const rotuloX = el("label", { for: `exp-${n}` }, "Quer explicar? (ex.: esqueci de bater a saída às 17:00)");
-				const explica = el("textarea", { id: `exp-${n}`, rows: "2", maxlength: "500" });
-				explica.value = e.explicacao;
-				explica.addEventListener("input", () => (e.explicacao = explica.value));
-				rotuloX.append(explica);
-				c.append(rotuloN, rotuloD, decl, rotuloX);
+				}
 				caixa.append(c);
 			});
 			caixa.hidden = false;
@@ -230,24 +307,22 @@
 		}
 
 		function dias() {
-			return dados.dias.map((dia) => {
-				const e = estado[dia.data] || {};
-				const comDeclaracao = Boolean(e.declaracao && !e.naoReconhece);
-				return {
-					data: dia.data,
-					nao_reconhece: Boolean(e.naoReconhece),
-					explicacao: e.explicacao || "",
-					declaracao: comDeclaracao ? { de: e.de, ate: e.ate, foto: e.foto, nome: e.nome } : null,
-				};
-			});
+			return dados.dias
+				.filter((dia) => dia.tela.responde)
+				.map((dia) => {
+					const e = estado[dia.data] || {};
+					return e.naoReconhece
+						? { data: dia.data, nao_reconhece: true, explicacao: e.explicacao || "" }
+						: { data: dia.data, opcao: e.opcao || "", campos: e.campos || {} };
+				});
 		}
 
+		// só o básico para não perder o envio; a conferência de verdade é a do servidor (montar_pedido)
 		function conferir() {
 			for (const dia of dados.dias) {
+				if (!dia.tela.responde) continue;
 				const e = estado[dia.data] || {};
-				if (!e.declaracao || e.naoReconhece) continue;
-				if (!e.de || !e.ate) return `Em ${br(dia.data)}: informe o horário da declaração.`;
-				if (!e.foto) return `Em ${br(dia.data)}: tire a foto da declaração.`;
+				if (!e.naoReconhece && !e.opcao) return `Em ${br(dia.data)}: escolha o que aconteceu.`;
 			}
 			return "";
 		}

@@ -7,6 +7,9 @@
  "editable_grid": 1,
  "field_order": [
   "data",
+  "tela",
+  "opcao",
+  "pedido",
   "horarios_antes",
   "horarios_informados",
   "nao_reconhece",
@@ -25,6 +28,25 @@
    "label": "Dia",
    "in_list_view": 1,
    "reqd": 1
+  },
+  {
+   "fieldname": "tela",
+   "fieldtype": "Data",
+   "label": "Tela",
+   "read_only": 1
+  },
+  {
+   "fieldname": "opcao",
+   "fieldtype": "Data",
+   "label": "Opção escolhida",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pedido",
+   "fieldtype": "Small Text",
+   "label": "O que pediu",
+   "in_list_view": 1,
+   "read_only": 1
   },
   {
    "fieldname": "horarios_antes",
@@ -51,7 +73,6 @@
    "fieldname": "explicacao",
    "fieldtype": "Small Text",
    "label": "Explicação",
-   "in_list_view": 1,
    "read_only": 1
   },
   {
@@ -76,7 +97,7 @@
   {
    "fieldname": "foto_declaracao",
    "fieldtype": "Attach",
-   "label": "Foto da declaração",
+   "label": "Documento enviado (foto ou PDF)",
    "read_only": 1
   },
   {
@@ -96,7 +117,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-01 12:00:00.000000",
+ "modified": "2026-12-02 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Apuracao",
  "name": "Resposta WhatsApp Ponto Dia",
