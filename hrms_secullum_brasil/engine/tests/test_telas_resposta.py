@@ -10,7 +10,10 @@ def test_tela_pela_ocorrencia_mais_estruturante():
 	assert tr.tela_do_dia(["falta"]) == tr.FALTA
 	assert tr.tela_do_dia(["interjornada"]) == tr.INTERJORNADA
 	assert tr.tela_do_dia(["sete_dias_seguidos"]) == tr.GENERICA
-	assert not tr.TELAS[tr.FALTA].pode_contestar and not tr.TELAS[tr.INTERJORNADA].responde
+	assert not tr.TELAS[tr.INTERJORNADA].responde and not tr.TELAS[tr.INTERJORNADA].opcoes
+	assert all(
+		t.opcoes[-1].chave == "outro" and not t.pode_contestar for t in tr.TELAS.values() if t.responde
+	)
 	d = tr.tela_dict(tr.ESQUECIDA)
 	assert d["opcoes"][0]["campos"] == ["hora", "motivo"] and "Outro" in d["motivos"]
 
@@ -97,3 +100,9 @@ def test_medida_preventiva_so_sugere():
 	assert tr.medida_sugerida(0) is None
 	assert tr.medida_sugerida(1).startswith("1ª ocorrência")
 	assert "Reincidência (3" in tr.medida_sugerida(3)
+
+
+def test_outro_vai_ao_rh_com_o_pedido_escrito():
+	assert tr.montar_pedido(tr.DUPLICADA, "outro", {}, []).erros == ["Preencha a explicação."]
+	p = tr.montar_pedido(tr.FALTA, "outro", {"explicacao": "trabalhei em outra unidade"}, [])
+	assert p.erros == [] and p.para_rh and p.horarios is None and p.resumo.startswith("outro: trabalhei")

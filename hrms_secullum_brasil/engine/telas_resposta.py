@@ -85,7 +85,7 @@ class Tela:
 	chave: str
 	titulo: str
 	opcoes: tuple[Opcao, ...]
-	pode_contestar: bool = True  # "Não reconheço" no rodapé (nunca na falta: não há batida a impugnar)
+	pode_contestar: bool = False  # o "Não reconheço" saiu (02/12/2026): toda tela tem a opção "Outro"
 	responde: bool = True  # a interjornada é só alerta ao gestor e ao RH
 
 
@@ -209,6 +209,21 @@ TELAS = {
 }
 
 
+# "Outro" em toda tela que pede resposta, no lugar do "Não reconheço" (pedido do administrador, 02/12/2026): a
+# pessoa escreve o que quer que seja feito e o pedido vai ao RH.
+OUTRO = Opcao(
+	"outro",
+	"Outro",
+	(EXPLICACAO,),
+	True,
+	"O que aconteceu e o que você pede que seja feito? (obrigatório; vai para o RH aprovar)",
+)
+TELAS = {
+	k: Tela(t.chave, t.titulo, (*t.opcoes, OUTRO), False, t.responde) if t.responde else t
+	for k, t in TELAS.items()
+}
+
+
 def tela_do_dia(tipos: Iterable[str]) -> str:
 	telas = {TELA_POR_TIPO.get(t, GENERICA) for t in tipos}
 	for chave in ORDEM:
@@ -291,6 +306,7 @@ class Pedido:
 	abono: tuple[str, str] | None = None  # declaração: (de, até)
 	ausencia: dict | None = None  # atestado/licença: tipo e dias (o RH lança pelo cartão)
 	explicacao: str | None = None
+	para_rh: bool = False  # "Outro": o RH decide
 	resumo: str = ""
 	erros: list[str] = field(default_factory=list)
 
@@ -316,6 +332,10 @@ def montar_pedido(tela: str, opcao: str, campos: dict, batidas: list[str], janel
 		return p
 	if escolhida.explicacao_obrigatoria and not p.explicacao:
 		p.erros.append("Preencha a explicação.")
+	if escolhida.chave == OUTRO.chave:
+		p.para_rh = True
+		p.resumo = f"outro: {(p.explicacao or '')[:80]}"
+		return p
 	rotulos = rotular(batidas, janela_minutos)
 	consideradas = [b["hora"] for b in rotulos if not b["duplicada"]]
 

@@ -162,7 +162,8 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   vira tratamento **aguardando aprovação** (a batida original nunca é apagada); declaração = Abono parcial com
   gestor + RH (`dia_seguinte._falta_validar`); atestado/licença da falta vão "Para o RH" com o documento. Na falta
   não há "Não reconheço"; a interjornada não pede resposta. A recusa exige motivo, pode lançar o horário comprovado
-  e avisa o colaborador. Pelo termo no celular o colaborador continua sem alterar horário (aplica direto).
+  e avisa o colaborador. Não há "Não reconheço": toda tela tem "Outro" (texto obrigatório, vai "Para o RH"). Pelo
+  termo no celular o colaborador continua sem alterar horário (aplica direto).
 - **Texto ao colaborador** (parecer jurídico/DP, 01/12/2026): só o fato do registro + `comunicacao.LINK_PESSOAL`;
   nunca "justificar", "falta" como acusação, efeito na folha ou pedido de horário (`comunicacao.PALAVRAS_PROIBIDAS`,
   há teste).

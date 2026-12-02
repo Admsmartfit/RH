@@ -3161,3 +3161,6 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
   90 dias) e alertas abertos de EPI/uniforme, ASO vencido e treinamento vencido (`tarefas_auto._seguranca`). O gestor
   da unidade vê o cartão (não depende dele) e pode cobrar pelos comentários; o administrador vê tudo.
 - Testes: test_tarefas 14; engine 1419.
+- 02/12/2026: o "Não reconheço" saiu de todas as telas; no lugar, a opção "Outro" (texto obrigatório com o que a
+  pessoa pede) vai "Para o RH" (`telas_resposta.OUTRO`). Testes: engine 1420; dia_seguinte 16 de 17 (a falha é a
+  antiga `test_filtros_barram_e_registram_o_motivo`, por dados acumulados no site de testes).

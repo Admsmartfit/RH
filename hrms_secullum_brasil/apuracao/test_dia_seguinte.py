@@ -338,7 +338,7 @@ class TestDiaSeguinte(FrappeTestCase):
 		_nota, t, codigo = self._link_e_codigo()
 		a = {"tipo": "Atestado médico", "dias": 1, "foto": self._foto()}
 		with patch.object(tr, "tela_do_dia", return_value=tr.FALTA):
-			self.assertFalse(ds.dados_resposta(t)["dias"][0]["tela"]["pode_contestar"])
+			self.assertEqual(ds.dados_resposta(t)["dias"][0]["tela"]["opcoes"][-1]["chave"], "outro")
 			r = ds.responder(
 				t, self.cpf, codigo, [{"data": str(DIA), "opcao": "documento", "campos": {"ausencia": a}}]
 			)
@@ -348,7 +348,8 @@ class TestDiaSeguinte(FrappeTestCase):
 
 	def test_nao_reconhece_vai_ao_rh_e_recusa_exige_motivo(self):
 		_nota, t, codigo = self._link_e_codigo()
-		r = ds.responder(t, self.cpf, codigo, [{"data": str(DIA), "nao_reconhece": True}])
+		pedido = {"data": str(DIA), "opcao": "outro", "campos": {"explicacao": "trabalhei na outra unidade"}}
+		r = ds.responder(t, self.cpf, codigo, [pedido])
 		[dia] = r["resposta"]["dias"]
 		self.assertEqual((dia["situacao"], dia["tratamentos"]), ("Para o RH", []))
 		with self.assertRaises(frappe.ValidationError):

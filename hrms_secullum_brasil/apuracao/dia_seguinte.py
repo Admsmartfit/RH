@@ -828,7 +828,11 @@ def responder(t: str, cpf: str, codigo: str, dias, observacoes: str | None = Non
 					"abono_de": pedido.abono[0] if pedido.abono else None,
 					"abono_ate": pedido.abono[1] if pedido.abono else None,
 					"minutos_abono": minutos,
-					"situacao": "Para o RH" if (nao_reconhece or pedido.ausencia) else "Aguardando aprovação",
+					"situacao": (
+						"Para o RH"
+						if (nao_reconhece or pedido.ausencia or pedido.para_rh)
+						else "Aguardando aprovação"
+					),
 				},
 			)
 			resumo.append(f"{data_curta}: {pedido.resumo}")
@@ -856,7 +860,7 @@ def responder(t: str, cpf: str, codigo: str, dias, observacoes: str | None = Non
 					}
 				).insert(ignore_permissions=True)
 				linha.db_set("foto_declaracao", foto.file_url)
-			if linha.nao_reconhece or pedido.ausencia:
+			if linha.nao_reconhece or pedido.ausencia or pedido.para_rh:
 				continue  # vai ao RH: ele lança a licença/atestado pelo cartão, com o documento
 			texto = f"{motivo}: {pedido.resumo}"
 			if pedido.horarios and pedido.horarios != (linha.horarios_antes or "").split():
