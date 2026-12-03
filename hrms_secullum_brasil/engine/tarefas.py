@@ -99,6 +99,15 @@ RESUMOS = {
 		"/ponto/inconsistencias",
 		ALTA,
 	),
+	"termo_nao_reconhecido": Resumo(
+		"Dias não reconhecidos no termo",
+		"dia não reconhecido no termo de ocorrências",
+		"dias não reconhecidos no termo de ocorrências",
+		A_FAZER,
+		RH,
+		"/ponto/inconsistencias",
+		ALTA,
+	),
 	"termo_sem_assinatura": Resumo(
 		"Termos aguardando assinatura",
 		"termo de ocorrências aguardando assinatura",

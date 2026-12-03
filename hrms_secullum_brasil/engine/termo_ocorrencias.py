@@ -96,6 +96,7 @@ class CorrecaoColaborador:
 	nao_reconhece: bool = False
 	explicacao: str = ""
 	decidida_em: date | None = None
+	pedido: str = ""  # o que pediu na tela do caso (abono, desconsiderar a duplicada, documento...)
 
 
 @dataclass(frozen=True)
@@ -297,11 +298,13 @@ def texto_da_correcao(c: CorrecaoColaborador) -> str:
 		if retirados:
 			partes.append(f"{_horas(retirados)} retirado{'s' if len(retirados) > 1 else ''}")
 		texto = " e ".join(partes) + f" pelo(a) empregado(a) pelo link em {quando}"
+	elif (c.pedido or "").strip():
+		texto = f"Pedido enviado pelo(a) empregado(a) pelo link em {quando}: {c.pedido.strip()}"
 	else:
-		explicacao = (c.explicacao or "").strip()
-		texto = f"Explicação enviada pelo(a) empregado(a) pelo link em {quando}" + (
-			f": “{explicacao}”" if explicacao else ""
-		)
+		texto = f"Explicação enviada pelo(a) empregado(a) pelo link em {quando}"
+	explicacao = (c.explicacao or "").strip()
+	if explicacao and not c.nao_reconhece:
+		texto += f" (“{explicacao}”)" if "Explicação" not in texto else f": “{explicacao}”"
 	decidida = f" em {c.decidida_em:%d/%m}" if c.decidida_em else ""
 	if c.situacao == APROVADA:
 		return f"{texto}; aprovado pelo RH{decidida}."

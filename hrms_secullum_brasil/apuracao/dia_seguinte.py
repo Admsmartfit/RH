@@ -6,7 +6,7 @@
 - Regra em teste: a mensagem vai para a fila de conferência do RH (`fila`, `enviar`, `descartar`); a regra só vai a
   produção com o mínimo de conferidas e volta a teste com descartes por erro (liberação gradual).
 - Página `/ponto/resposta` (sem login, link assinado): a pessoa corrige os horários ou explica, e confirma com CPF +
-  código de 6 dígitos (a assinatura dela). Os horários viram tratamentos AGUARDANDO aprovação; o gestor ou o RH
+  código de 4 dígitos (a assinatura dela). Os horários viram tratamentos AGUARDANDO aprovação; o gestor ou o RH
   aprova (`aprovar_resposta`).
 - Sem resposta em N dias úteis (`escalonar`), o dia fica marcado e o termo de ocorrências diz que houve aviso.
 """
@@ -15,7 +15,6 @@ import base64
 import hashlib
 import hmac
 import json
-import secrets
 from collections import defaultdict
 from contextlib import contextmanager
 from datetime import datetime, timedelta
@@ -33,6 +32,7 @@ from hrms_secullum_brasil.engine import dia_seguinte as d1
 from hrms_secullum_brasil.engine import telas_resposta as tr
 from hrms_secullum_brasil.engine import whatsapp_envio as envio
 from hrms_secullum_brasil.engine.monitoramento_horista import montar_mensagem
+from hrms_secullum_brasil.utils import sem_login as _codigo
 
 CONFIG = "Configuracao Apuracao"
 REGRA = "Regra Envio WhatsApp"
@@ -736,7 +736,8 @@ def pedir_codigo(t: str) -> dict:
 	celular = frappe.db.get_value("Employee", doc.employee, "cell_number")
 	if not celular:
 		frappe.throw(_("Sem celular no cadastro: fale com o seu gestor."))
-	codigo = f"{secrets.randbelow(10**6):06d}"
+	codigo = _codigo.gerar_codigo()
+	_codigo.zerar_erros(doc.name)
 	doc.db_set(
 		{
 			"codigo_hash": _hash_codigo(doc.name, codigo),
@@ -764,8 +765,10 @@ def _conferir_identidade(doc, cpf: str, codigo: str) -> str:
 	valido = doc.codigo_hash and hmac.compare_digest(
 		doc.codigo_hash, _hash_codigo(doc.name, str(codigo or "").strip())
 	)
-	if not valido or not doc.codigo_expira or now_datetime() > get_datetime(doc.codigo_expira):
-		frappe.throw(_("Código inválido ou vencido: peça outro."))
+	_codigo.conferir_codigo(
+		doc.name,
+		bool(valido and doc.codigo_expira and now_datetime() <= get_datetime(doc.codigo_expira)),
+	)
 	return emp.employee_name
 
 

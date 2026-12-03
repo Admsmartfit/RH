@@ -3202,3 +3202,12 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
   pendências; edição só no computador); botões com 44px de toque no celular (Tarefas, aprovações, fila do WhatsApp,
   ASO/uniforme); abas da central rolam para o lado; tabela do Colaborador rola para o lado. Cockpit já empilhava.
   Lint e build ok (sem teste em aparelho).
+
+
+## 03/12/2026 — termo só ciência, código de 4 dígitos e dia não reconhecido no quadro
+
+- Termo pelo celular: só ciência. Cada dia mostra a data, a ocorrência e o que o colaborador informou pelo link
+  (pedido da tela do caso e recado); a observação vai ao RH. O servidor ignora respostas por dia vindas do colaborador.
+- Código do WhatsApp (resposta D+1, termo, assinatura de horário): 4 dígitos, 15 min, trava em 5 erros.
+- "Não reconhece" num termo (gestor/papel) vira o cartão do RH "Dias não reconhecidos no termo" por unidade.
+- Simulador: a tarefa do passo "Prazo do termo" virou "assinar com observação".

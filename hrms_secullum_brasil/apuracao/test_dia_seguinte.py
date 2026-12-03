@@ -217,8 +217,22 @@ class TestDiaSeguinte(FrappeTestCase):
 		[nota] = self.da_pessoa(destinatario="Colaborador")
 		t = ds.gerar_token(nota.name)
 		ds.pedir_codigo(t)
-		codigo = re.search(r"(\d{6})", self.mock.enviadas[-1]["text"]).group(1)
+		codigo = re.search(r": (\d{4})\.", self.mock.enviadas[-1]["text"]).group(1)
 		return nota, t, codigo
+
+	def test_codigo_de_4_digitos_trava_depois_de_5_erros(self):
+		"""Pedido de 03/12/2026: código de 4 dígitos; 5 erros e nem o certo vale até pedir outro."""
+		nota, t, codigo = self._link_e_codigo()
+		cpf = self.cpf
+		errado = f"{(int(codigo) + 1) % 10000:04d}"
+		for _n in range(5):
+			with self.assertRaisesRegex(frappe.ValidationError, "inválido"):
+				ds.responder(t, cpf, errado, [])
+		with self.assertRaisesRegex(frappe.ValidationError, "Muitas tentativas"):
+			ds.responder(t, cpf, codigo, [])
+		ds.pedir_codigo(t)
+		novo = re.search(r": (\d{4})\.", self.mock.enviadas[-1]["text"]).group(1)
+		self.assertEqual(len(novo), 4)
 
 	def _foto(self):
 		from hrms_secullum_brasil.apuracao.test_talentos_v2 import pdf_valido

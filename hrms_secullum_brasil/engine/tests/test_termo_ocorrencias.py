@@ -301,3 +301,17 @@ def test_aviso_de_atraso_neutro():
 	for proibido in ("CLT", "art.", "Lei ", "desconta", "pago", "remunerad", "folha"):
 		assert proibido not in to.MODELO_AVISO_ATRASO
 	assert "{atrasos}" in to.MODELO_AVISO_ATRASO and "{primeiro_nome}" in to.MODELO_AVISO_ATRASO
+
+
+def test_texto_da_correcao_mostra_o_pedido_e_a_explicacao():
+	"""03/12/2026: no termo aparece o que o colaborador informou em cada caso (o pedido da tela e o recado)."""
+	from datetime import date as _d
+
+	c = to.CorrecaoColaborador(
+		enviada_em=_d(2026, 9, 2),
+		situacao=to.AGUARDANDO_RH,
+		pedido="abono 08:00-10:00",
+		explicacao="consulta",
+	)
+	texto = to.texto_da_correcao(c)
+	assert "abono 08:00-10:00" in texto and "consulta" in texto and "02/09" in texto

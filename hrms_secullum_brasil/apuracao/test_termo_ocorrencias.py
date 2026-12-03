@@ -204,6 +204,11 @@ class TestTermoOcorrencias(FrappeTestCase):
 		self.assertIn(doc.name, motivo)
 		self.assertEqual(status_inc(self.employee, QUINTA, "marcacao_impar"), "Aberta")
 		self.assertEqual(tratamentos(self.employee, QUINTA), [])
+		# o dia não reconhecido vira cartão do RH no quadro de tarefas (pedido de 03/12/2026)
+		from hrms_secullum_brasil.apuracao import tarefas_auto
+
+		nomes = [n for _c, n, _d in tarefas_auto._termos_nao_reconhecidos()]
+		self.assertTrue(any(doc.name in n and QUINTA.strftime("%d/%m") in n for n in nomes))
 
 	def test_recusa_exige_duas_testemunhas_e_devolve_ao_rh(self):
 		self.batidas(TERCA, "08:00", "12:00", "13:00")

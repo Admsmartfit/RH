@@ -104,14 +104,14 @@ class TestJornadaAssinatura(FrappeTestCase):
 		linha = doc.linhas[0]
 		token = ja.gerar_token(doc.name, linha.name)
 		self.assertTrue(ja.documento(token)["aberto"])
-		with patch.object(ja.secrets, "randbelow", return_value=123456):
+		with patch("hrms_secullum_brasil.utils.sem_login.gerar_codigo", return_value="1234"):
 			self.assertTrue(ja.pedir_codigo(token)["enviado"])
-		self.assertIn("123456", self.mock.enviadas[-1]["text"])
+		self.assertIn("1234", self.mock.enviadas[-1]["text"])
 		with self.assertRaises(frappe.ValidationError):
-			ja.assinar(token, "00000000000", "123456")
+			ja.assinar(token, "00000000000", "1234")
 		with self.assertRaises(frappe.ValidationError):
-			ja.assinar(token, self.cpf, "654321")
-		return ja.assinar(token, self.cpf, "123456")
+			ja.assinar(token, self.cpf, "4321")
+		return ja.assinar(token, self.cpf, "1234")
 
 	def test_classifica_mostra_o_impacto_e_acha_o_horario_do_secullum(self):
 		doc = self.cenario()

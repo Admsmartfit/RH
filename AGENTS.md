@@ -77,6 +77,9 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
 - **Campos `Time`:** o Frappe (v15 e v16) grava a hora atual em todo campo Time vazio de documento novo criado no servidor (inclusive sobre o `default`). Todo DocType com campo Time deve chamar `configuracao_ponto/horarios.py:descartar_hora_automatica` no `before_validate`.
 - **Testes Frappe:** rode no ambiente `docker/` (`cd /workspace/frappe-bench-16 && bench --site testes.localhost run-tests --app hrms_secullum_brasil`). Em testes que fazem `patch` de `frappe.enqueue`, filtre as chamadas pelo método do app (o Frappe também enfileira).
 - **Motor de apuração:** entrada única `engine.models.EntradaDia` → `engine.apuracao_dia.apurar_dia` → `ResultadoDia`. Regras da CCT chegam em `RegraApuracao`; nunca leia DocType dentro do engine. Todo tipo de inconsistência emitido pelo engine deve existir no Select de Inconsistencia de Ponto (há teste).
+- **Código do WhatsApp** (RH, 03/12/2026): 4 dígitos, 15 min, no máximo 5 erros (`utils/sem_login.gerar_codigo`,
+  `conferir_codigo`, `zerar_erros`); todo código novo passa por eles.
+- **Dia não reconhecido no termo** vira o resumo do RH `termo_nao_reconhecido` no quadro de tarefas.
 - **Dia em andamento** (RH, 13/11/2026): o dia de hoje (ou futuro) é apurado, mas **não abre inconsistência de
   ponto** (`servico.dia_em_andamento`); elas nascem quando o dia é reapurado depois de terminar
   (`marcar_dia_anterior` de madrugada ou a coleta seguinte).
@@ -163,7 +166,8 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   gestor + RH (`dia_seguinte._falta_validar`); atestado/licença da falta vão "Para o RH" com o documento. Na falta
   não há "Não reconheço"; a interjornada não pede resposta. A recusa exige motivo, pode lançar o horário comprovado
   e avisa o colaborador. Não há "Não reconheço": toda tela tem "Outro" (texto obrigatório, vai "Para o RH"). Pelo
-  termo no celular o colaborador continua sem alterar horário (aplica direto).
+  termo no celular é **só ciência** (RH, 03/12/2026): o colaborador vê data, ocorrência e o que informou em
+  cada caso (`texto_da_correcao`), não escolhe nada por dia e pode deixar uma observação ao RH.
 - **Texto ao colaborador** (parecer jurídico/DP, 01/12/2026): só o fato do registro + `comunicacao.LINK_PESSOAL`;
   nunca "justificar", "falta" como acusação, efeito na folha ou pedido de horário (`comunicacao.PALAVRAS_PROIBIDAS`,
   há teste).

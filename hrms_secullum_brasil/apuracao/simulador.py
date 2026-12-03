@@ -927,10 +927,15 @@ def verificar(doc, chave: str, dia, id_tarefa: str) -> bool:
 	if chave == sim.TERMO_ASSINADO:
 		return any(s in (to.CONFORME, to.COM_ALTERACAO) for s in _termos(emp))
 	if chave == sim.TERMO_NAO_RECONHECE:
-		termos = frappe.get_all("Termo de Ocorrencias", filters={"employee": emp}, pluck="name")
-		return bool(termos) and bool(
+		# o termo pelo celular é só ciência (RH, 03/12/2026): a tarefa é assinar deixando uma observação
+		return bool(
 			frappe.db.exists(
-				"Item do Termo de Ocorrencias", {"parent": ["in", termos], "resposta": "Não reconhece"}
+				"Termo de Ocorrencias",
+				{
+					"employee": emp,
+					"status": ["in", [to.CONFORME, to.COM_ALTERACAO]],
+					"observacoes": ["is", "set"],
+				},
 			)
 		)
 	if chave == sim.TERMO_RECUSADO:

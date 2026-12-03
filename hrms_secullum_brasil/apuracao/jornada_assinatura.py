@@ -15,7 +15,6 @@ import base64
 import hashlib
 import hmac
 import json
-import secrets
 from datetime import date, timedelta
 
 import frappe
@@ -32,6 +31,7 @@ from hrms_secullum_brasil.engine import alteracao_jornada as aj
 from hrms_secullum_brasil.engine import comunicacao as com
 from hrms_secullum_brasil.engine.escala import DIAS_SEMANA
 from hrms_secullum_brasil.engine.monitoramento_horista import montar_mensagem
+from hrms_secullum_brasil.utils import sem_login as _codigo
 
 CENARIO = "Alteracao de Jornada"
 LINHA = "Alteracao de Jornada Linha"
@@ -437,13 +437,14 @@ def _hash_codigo(linha_nome: str, codigo: str) -> str:
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 def pedir_codigo(token: str) -> dict:
-	"""Código de 6 dígitos (15 min) pelo WhatsApp do cadastro; não passa pela homologação (é segurança)."""
+	"""Código de 4 dígitos (15 min) pelo WhatsApp do cadastro; não passa pela homologação (é segurança)."""
 	doc, linha = _linha_do_token(token)
 	_aberta(doc, linha)
 	emp = frappe.get_cached_doc("Employee", linha.employee)
 	if not emp.cell_number:
 		frappe.throw(_("Sem celular no cadastro: assine em papel com o RH."))
-	codigo = f"{secrets.randbelow(10**6):06d}"
+	codigo = _codigo.gerar_codigo()
+	_codigo.zerar_erros(linha.name)
 	frappe.db.set_value(
 		LINHA,
 		linha.name,
@@ -475,12 +476,14 @@ def assinar(token: str, cpf: str, codigo: str) -> str:
 	valido = linha.codigo_hash and hmac.compare_digest(
 		linha.codigo_hash, _hash_codigo(linha.name, str(codigo or "").strip())
 	)
-	if (
-		not valido
-		or not linha.codigo_expira
-		or now_datetime() > frappe.utils.get_datetime(linha.codigo_expira)
-	):
-		frappe.throw(_("Código inválido ou vencido: peça outro."))
+	_codigo.conferir_codigo(
+		linha.name,
+		bool(
+			valido
+			and linha.codigo_expira
+			and now_datetime() <= frappe.utils.get_datetime(linha.codigo_expira)
+		),
+	)
 	quando = now_datetime()
 	trilha = {
 		"quando": frappe.utils.format_datetime(quando, "dd/MM/yyyy HH:mm:ss"),

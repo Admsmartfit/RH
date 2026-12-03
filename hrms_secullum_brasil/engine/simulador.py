@@ -71,7 +71,7 @@ TAREFAS = {
 	ATESTADO: "Como RH: no cartão ponto do colaborador, lance o atestado (Lançar ausência → Atestado).",
 	TERMO_EMITIDO: "Como RH: na tela Termos do painel, emita o termo de ocorrências do colaborador.",
 	TERMO_ASSINADO: "Pelo celular: abra o link do termo que chegou no WhatsApp e assine.",
-	TERMO_NAO_RECONHECE: 'Pelo celular: no termo, marque "não reconheço" em um dos dias e assine o resto.',
+	TERMO_NAO_RECONHECE: "Pelo celular: leia o termo (data, ocorrência e o que você informou), deixe uma observação para o RH e assine.",
 	TERMO_RECUSADO: "Como RH: no termo, registre que o colaborador se recusou a assinar, com duas testemunhas.",
 	ASO: "Como RH: registre o ASO admissional do colaborador (Desk → ASO).",
 	EPI: "Como RH: registre a entrega do uniforme ao colaborador (Desk → Entrega de EPI).",
@@ -283,7 +283,7 @@ MES_MENSALISTA = Roteiro(
 	"mes",
 	"Mês do mensalista (banco de horas e fechamento)",
 	"O mês passado inteiro: banco de horas, resposta recusada, falta e DSR, feriado, declaração de comparecimento, "
-	'falta justificada, 7º dia, aviso sem resposta, licenças, atestado, aviso de atraso, termo com "não reconheço", '
+	"falta justificada, 7º dia, aviso sem resposta, licenças, atestado, aviso de atraso, termo assinado com observação, "
 	"cobrança do gestor, VA e prêmio, ASO e uniforme, fechamento do banco e do ponto até a folha.",
 	MES,
 	"SIM-44H",
@@ -410,7 +410,8 @@ MES_MENSALISTA = Roteiro(
 		Passo(
 			17,
 			"Prazo do termo",
-			'O prazo do termo vence: o gestor é cobrado. O colaborador assina, marcando "não reconheço" em um dia.',
+			"O prazo do termo vence: o gestor é cobrado. O colaborador assina pelo celular (só ciência) e deixa uma "
+			"observação para o RH.",
 			acoes=(COBRAR_TERMO,),
 			tarefas=_t(TERMO_NAO_RECONHECE),
 		),

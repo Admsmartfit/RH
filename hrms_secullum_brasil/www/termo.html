@@ -67,7 +67,7 @@
 		.incluir label { flex: 1; }
 		.previa { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--borda); }
 		/* código de 6 dígitos */
-		.otp { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+		.otp { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
 		.otp input { text-align: center; font-size: 1.375rem; font-weight: 700; padding: 8px 0; font-family: ui-monospace, monospace; }
 		/* barra fixa */
 		.barra { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--superficie); border-top: 1px solid var(--borda); box-shadow: var(--sombra); padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); }
@@ -135,18 +135,18 @@
 
 		<section id="colaborador" hidden aria-labelledby="titulo-colab">
 			<h2 id="titulo-colab">Assinar pelo celular</h2>
-			<p class="suave">Está tudo certo? É só assinar. Se algum dia não estiver certo, marque "Não reconheço este dia" e, se quiser, explique na observação.</p>
+			<p class="suave">Este termo comunica as ocorrências do período: a data, o que aconteceu e o que você já informou em cada caso. Nada é alterado aqui. A assinatura confirma que você recebeu. Se quiser dizer algo ao RH, use a observação.</p>
 			<label for="cpf">Seu CPF</label>
 			<input id="cpf" class="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14" aria-describedby="cpf-ajuda" />
 			<p id="cpf-ajuda" class="ajuda suave" aria-live="polite"></p>
 			<div id="bloco-codigo" hidden>
-				<p id="rotulo-codigo" class="suave" style="margin-top: 12px">Código de 6 dígitos que chegou no seu WhatsApp</p>
+				<p id="rotulo-codigo" class="suave" style="margin-top: 12px">Código de 4 dígitos que chegou no seu WhatsApp</p>
 				<div class="otp" role="group" aria-labelledby="rotulo-codigo" id="otp"></div>
 				<p class="ajuda"><span id="reenvio" class="suave"></span><button type="button" id="reenviar" class="link" hidden>Reenviar o código</button></p>
 			</div>
 			<details style="margin-top: 8px">
 				<summary class="suave" style="min-height: 48px; display: flex; align-items: center; cursor: pointer">Quer deixar uma observação? (opcional)</summary>
-				<label>Observações<textarea id="obs-c" rows="3" maxlength="1000"></textarea></label>
+				<label>Observação para o RH (opcional)<textarea id="obs-c" rows="3" maxlength="1000"></textarea></label>
 			</details>
 		</section>
 
@@ -252,16 +252,16 @@
 		}
 		$("cpf").addEventListener("blur", () => digitos($("cpf").value).length && conferirCpf(true));
 
-		// ------------------------------------------------------------ código: 6 campos com foco automático e colar
+		// ------------------------------------------------------------ código: 4 campos com foco automático e colar
 		const caixasOtp = [];
-		for (let n = 0; n < 6; n++) {
-			// sem maxlength: o preenchimento automático do celular (one-time-code) entrega os 6 dígitos na 1ª caixa
+		for (let n = 0; n < 4; n++) {
+			// sem maxlength: o preenchimento automático do celular (one-time-code) entrega os 4 dígitos na 1ª caixa
 			const c = el("input", { inputmode: "numeric", pattern: "[0-9]*", "aria-label": `Dígito ${n + 1} do código`, autocomplete: n === 0 ? "one-time-code" : "off" });
 			c.addEventListener("input", () => {
 				const v = c.value.replace(/\D/g, "");
 				if (v.length > 1) return preencherOtp(v, n); // colou ou o celular preencheu o código inteiro
 				c.value = v;
-				if (v && n < 5) caixasOtp[n + 1].focus();
+				if (v && n < 3) caixasOtp[n + 1].focus();
 				atualizarBarra();
 			});
 			c.addEventListener("keydown", (ev) => {
@@ -276,7 +276,7 @@
 			$("otp").append(c);
 		}
 		function preencherOtp(texto, inicio = 0) {
-			const v = String(texto).replace(/\D/g, "").slice(0, 6 - inicio);
+			const v = String(texto).replace(/\D/g, "").slice(0, 4 - inicio);
 			[...v].forEach((x, i) => (caixasOtp[inicio + i].value = x));
 			caixasOtp[Math.min(5, inicio + v.length)].focus();
 			atualizarBarra();
@@ -314,7 +314,8 @@
 		function desenharItens() {
 			const caixa = $("itens");
 			caixa.replaceChildren();
-			const editavel = dados.aberto && (opcao === "alteracao" || dados.papel === "colaborador");
+			// pelo celular o termo é só ciência (RH, 03/12/2026): o colaborador não escolhe nada por dia
+			const editavel = dados.aberto && opcao === "alteracao" && dados.papel !== "colaborador";
 			dados.itens.forEach((item, n) => {
 				if (!estado[item.name]) estado[item.name] = { editor: null, naoReconhece: false, aberto: false };
 				const e = estado[item.name];
@@ -327,7 +328,7 @@
 				}
 				c.append(topo);
 				c.append(el("div", { class: "suave" }, `Registrado: ${item.marcacoes}`));
-				c.append(el("div", {}, `Situação do dia: ${item.proposta}`));
+				c.append(el("div", {}, `${dados.papel === "colaborador" ? "Ocorrência" : "Situação do dia"}: ${item.proposta}`));
 				if (!dados.aberto && item.resposta) {
 					c.append(el("div", { class: "suave" }, `Resposta: ${item.resposta}${item.horarios_informados ? ` (${item.horarios_informados})` : ""}. ${item.resultado || ""}`));
 				}
@@ -431,7 +432,7 @@
 				botao.disabled = !cpfValido($("cpf").value);
 			} else {
 				botao.textContent = "Assinar o termo";
-				botao.disabled = !cpfValido($("cpf").value) || codigo().length !== 6;
+				botao.disabled = !cpfValido($("cpf").value) || codigo().length !== 4;
 			}
 		}
 

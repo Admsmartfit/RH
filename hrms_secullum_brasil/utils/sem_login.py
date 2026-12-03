@@ -80,3 +80,36 @@ def csrf() -> str:
 	token = frappe.sessions.get_csrf_token()
 	frappe.db.commit()
 	return token
+
+
+# ------------------------------------------------------------------ código do WhatsApp (pedido de 03/12/2026)
+# 4 dígitos para o colaborador digitar fácil. Com 4 dígitos o limite de erros é obrigatório: depois de
+# MAX_ERROS_CODIGO tentativas erradas o código deixa de valer e é preciso pedir outro (que chega no celular dele).
+DIGITOS_CODIGO = 4
+MAX_ERROS_CODIGO = 5
+
+
+def gerar_codigo() -> str:
+	import secrets
+
+	return f"{secrets.randbelow(10**DIGITOS_CODIGO):0{DIGITOS_CODIGO}d}"
+
+
+def _chave_erros(chave: str) -> str:
+	return f"hsb:erros_codigo:{chave}"
+
+
+def zerar_erros(chave: str) -> None:
+	"""Chamar quando um código novo é enviado."""
+	frappe.cache.delete_value(_chave_erros(chave))
+
+
+def conferir_codigo(chave: str, valido: bool) -> None:
+	"""Recusa o código errado e, passado o limite, qualquer código até pedir outro."""
+	nome = _chave_erros(chave)
+	erros = int(frappe.cache.get_value(nome) or 0)
+	if erros >= MAX_ERROS_CODIGO:
+		frappe.throw(_("Muitas tentativas com o código errado: peça um código novo."))
+	if not valido:
+		frappe.cache.set_value(nome, erros + 1, expires_in_sec=3600)
+		frappe.throw(_("Código inválido ou vencido: peça outro."))

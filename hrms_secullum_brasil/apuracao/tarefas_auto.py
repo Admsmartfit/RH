@@ -386,6 +386,28 @@ def _termos() -> list:
 	]
 
 
+def _termos_nao_reconhecidos() -> list:
+	"""Dias do termo marcados "não reconheço" cuja inconsistência voltou ao RH e continua aberta."""
+	linhas = frappe.get_all(
+		"Item do Termo de Ocorrencias",
+		filters={"resposta": "Não reconhece", "inconsistencias": ["is", "set"]},
+		fields=["parent", "data", "inconsistencias", "modified"],
+	)
+	saida = []
+	for x in linhas:
+		incs = [n for n in (x.inconsistencias or "").split(",") if n]
+		if not frappe.db.exists("Inconsistencia de Ponto", {"name": ["in", incs], "status": "Aberta"}):
+			continue
+		termo = frappe.db.get_value(
+			"Termo de Ocorrencias", x.parent, ["company", "employee", "employee_name"], as_dict=True
+		)
+		if not termo:
+			continue
+		nome = f"{termo.employee_name or termo.employee}: {getdate(x.data):%d/%m} ({x.parent})"
+		saida.append((termo.company or _empresa_do(termo.employee), nome, x.modified))
+	return saida
+
+
 def _horarios() -> list:
 	saida = []
 	for x in frappe.get_all(
@@ -502,6 +524,7 @@ CONSULTAS = {
 	"candidato_a_aprovar": _candidatos,
 	"rpa_a_pagar": _rpas,
 	"termo_sem_assinatura": _termos,
+	"termo_nao_reconhecido": _termos_nao_reconhecidos,
 	"horario_sem_assinatura": _horarios,
 	"convite_sem_resposta": _convites,
 	"vaga_aberta": _vagas,

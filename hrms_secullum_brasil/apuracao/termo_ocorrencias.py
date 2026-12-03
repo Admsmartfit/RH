@@ -18,7 +18,6 @@ import hashlib
 import hmac
 import json
 import re
-import secrets
 from contextlib import contextmanager
 from datetime import date
 
@@ -38,6 +37,7 @@ from hrms_secullum_brasil.engine import comunicacao as com
 from hrms_secullum_brasil.engine import termo_ocorrencias as to
 from hrms_secullum_brasil.engine.cartao_edicao import hhmm
 from hrms_secullum_brasil.engine.monitoramento_horista import montar_mensagem
+from hrms_secullum_brasil.utils import sem_login as _codigo
 
 DOCTYPE = "Termo de Ocorrencias"
 ITEM = "Item do Termo de Ocorrencias"
@@ -342,6 +342,7 @@ def _correcoes_do_colaborador(employee: str, inicio: date, fim: date) -> dict:
 	saida = {}
 	for r in frappe.db.sql(
 		"""select d.data, d.situacao, d.horarios_antes, d.horarios_informados, d.nao_reconhece, d.explicacao,
+			d.pedido,
 			p.confirmado_em, p.aprovado_em
 		from `tabResposta WhatsApp Ponto Dia` d join `tabResposta WhatsApp Ponto` p on p.name = d.parent
 		where p.employee = %s and d.data between %s and %s and p.confirmado_em is not null
@@ -357,6 +358,7 @@ def _correcoes_do_colaborador(employee: str, inicio: date, fim: date) -> dict:
 			nao_reconhece=bool(r.nao_reconhece),
 			explicacao=r.explicacao or "",
 			decidida_em=getdate(r.aprovado_em) if r.aprovado_em else None,
+			pedido=r.pedido or "",
 		)
 	return saida
 
@@ -1475,6 +1477,15 @@ def _aplicar_item(doc, linha, resposta: str, horarios: str | None, anexo: str | 
 	if resposta == to.NAO_RECONHECE:
 		for n in aguardando:
 			frappe.db.set_value(INCONSISTENCIA, n, "status", ABERTA)
+		# o cartão "Dias não reconhecidos no termo" do RH aparece na hora no quadro de tarefas
+		frappe.enqueue(
+			"hrms_secullum_brasil.apuracao.tarefas_auto.sincronizar_tipo",
+			queue="short",
+			tipo="termo_nao_reconhecido",
+			job_id="tarefas-termo-nao-reconhecido",
+			deduplicate=True,
+			enqueue_after_commit=True,
+		)
 		return _("Não reconhece: voltou para o RH.")
 	final = horarios or linha.horarios_propostos or ""
 	motivo = _("Termo de ocorrências {0} assinado").format(doc.name)
@@ -1569,13 +1580,14 @@ def _hash_codigo(termo: str, codigo: str) -> str:
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 def pedir_codigo(t: str) -> dict:
-	"""Código de 6 dígitos (15 min) pelo WhatsApp do cadastro do colaborador (segurança: sem homologação)."""
+	"""Código de 4 dígitos (15 min) pelo WhatsApp do cadastro do colaborador (segurança: sem homologação)."""
 	doc, _papel = ler_token(t, COLABORADOR)
 	_aberto(doc)
 	celular = frappe.db.get_value("Employee", doc.employee, "cell_number")
 	if not celular:
 		frappe.throw(_("Sem celular no cadastro: assine o termo em papel com o seu gestor."))
-	codigo = f"{secrets.randbelow(10**6):06d}"
+	codigo = _codigo.gerar_codigo()
+	_codigo.zerar_erros(doc.name)
 	doc.db_set(
 		{
 			"codigo_hash": _hash_codigo(doc.name, codigo),
@@ -1610,12 +1622,13 @@ def assinar(
 	valido = doc.codigo_hash and hmac.compare_digest(
 		doc.codigo_hash, _hash_codigo(doc.name, str(codigo or "").strip())
 	)
-	if not valido or not doc.codigo_expira or now_datetime() > get_datetime(doc.codigo_expira):
-		frappe.throw(_("Código inválido ou vencido: peça outro."))
-	lidas = _ler_respostas(doc, respostas)
-	if any(r == to.ALTERADO for r, _h in lidas.values()):
-		# pelo celular o colaborador não altera batida (RH, 01/12/2026): de acordo ou não reconhece
-		frappe.throw(_('Pelo celular não dá para alterar horários: marque "Não reconheço este dia".'))
+	_codigo.conferir_codigo(
+		doc.name,
+		bool(valido and doc.codigo_expira and now_datetime() <= get_datetime(doc.codigo_expira)),
+	)
+	# pelo celular o termo é só ciência (RH, 03/12/2026): o colaborador não muda nada nos dias; o que quiser dizer
+	# vai nas observações, que ficam no termo para o RH
+	lidas = _ler_respostas(doc, None)
 	trilha = {
 		"via": VIA_CELULAR,
 		"confirmado_por": _("{0} (CPF e código no celular)").format(emp.employee_name),
