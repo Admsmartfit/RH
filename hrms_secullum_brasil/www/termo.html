@@ -329,6 +329,7 @@
 				c.append(topo);
 				c.append(el("div", { class: "suave" }, `Registrado: ${item.marcacoes}`));
 				c.append(el("div", {}, `${dados.papel === "colaborador" ? "Ocorrência" : "Situação do dia"}: ${item.proposta}`));
+				if (item.informado) c.append(el("div", { class: "suave" }, `${dados.papel === "colaborador" ? "O que você informou" : "O que o colaborador informou"}: ${item.informado}`));
 				if (!dados.aberto && item.resposta) {
 					c.append(el("div", { class: "suave" }, `Resposta: ${item.resposta}${item.horarios_informados ? ` (${item.horarios_informados})` : ""}. ${item.resultado || ""}`));
 				}

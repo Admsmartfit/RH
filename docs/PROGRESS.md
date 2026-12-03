@@ -3211,3 +3211,7 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
 - Código do WhatsApp (resposta D+1, termo, assinatura de horário): 4 dígitos, 15 min, trava em 5 erros.
 - "Não reconhece" num termo (gestor/papel) vira o cartão do RH "Dias não reconhecidos no termo" por unidade.
 - Simulador: a tarefa do passo "Prazo do termo" virou "assinar com observação".
+- Termo de ciência (pedido de 03/12/2026, simulação): o termo emitido com as ocorrências escolhidas não trazia o
+  que o colaborador já tinha informado pelo link. Agora sempre traz (coluna "O que o(a) empregado(a) informou"); o
+  PDF virou "Termo de ciência de ocorrências de ponto", sem as colunas De acordo/Horário correto/Não reconheço, sem
+  pedir horário no texto e com o aviso de termo repetido (Nº termo nos últimos N dias).

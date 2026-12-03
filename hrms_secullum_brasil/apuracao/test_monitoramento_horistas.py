@@ -151,7 +151,7 @@ class TestMonitoramentoHoristas(FrappeTestCase):
 		# RH, 09/11/2026: o termo só registra o fato (não inclui mais o intervalo)
 		self.assertEqual(
 			itens[0].proposta.texto,
-			"Jornada de 4h12 sem o registro do intervalo mínimo de 15 min. Se fez o intervalo, escreva o horário.",
+			"Jornada de 4h12 sem o registro do intervalo mínimo de 15 min.",
 		)
 		self.assertFalse(itens[0].proposta.sem_horario)  # ele escreve o horário do intervalo no termo
 

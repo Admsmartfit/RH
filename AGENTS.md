@@ -416,7 +416,9 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   que é o anexo dos tratamentos; mudança de status grava `Version` (`_versao`). O lote roda em fila
   (`emitir_lote` → `progresso_lote`); o relatório "Termos de Ocorrencias" usa `engine.termo_ocorrencias.estatisticas`.
 - **Textos do termo** (RH, 09/11/2026): fato neutro do dia, **sem citar lei e sem dizer o efeito na folha**
-  (`propor_dia`, há teste). Não sugere horário. O "Horário correto" só fica aberto nos tipos de
+  (`propor_dia`, há teste). Não sugere horário. **O termo é de ciência** (RH, 03/12/2026): o PDF mostra dia, ocorrência, o que aconteceu e
+  o que o colaborador já informou pelo link (`ItemTermo.informado`, campo `informado` do item, inclusive no termo
+  emitido só com as ocorrências escolhidas), avisa o termo repetido na janela de reincidência e não pede horário. O "Horário correto" só fica aberto nos tipos de
   `COM_HORARIO_CORRETO` (batida faltando, intervalo, falta, aula); o resto sai hachurado (`Proposta.sem_horario`, campo `sem_horario` do item). A interjornada
   não entra no termo. O que o colaborador mandou pelo link (Resposta WhatsApp Ponto) entra como registro
   (`texto_da_correcao`); aguardando o RH, o item fica sem inconsistências (a assinatura não mexe no dia). Batida

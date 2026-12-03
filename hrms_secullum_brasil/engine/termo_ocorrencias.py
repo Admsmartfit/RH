@@ -73,7 +73,7 @@ APROVADA, AGUARDANDO_RH, RECUSADA = "Aprovado", "Aguardando aprovação", "Recus
 # tipos em que o "Horário correto" fica aberto (o resto é só registro: a coluna sai hachurada)
 # o intervalo também (RH, 09/11/2026): quem não respondeu pelo link escreve o horário do intervalo no termo
 COM_HORARIO_CORRETO = frozenset({"marcacao_impar", "intrajornada", "falta", "aula_nao_registrada"})
-ESCREVA_O_INTERVALO = "Se fez o intervalo, escreva o horário."
+ESCREVA_O_INTERVALO = ""  # termo de ciência (03/12/2026): só o fato, sem pedir horário
 
 
 @dataclass(frozen=True)
@@ -117,6 +117,7 @@ class ItemTermo:
 	inconsistencias: tuple[str, ...]
 	marcacoes: tuple[int, ...]
 	proposta: Proposta
+	informado: str = ""  # o que o colaborador já informou pelo link (texto_da_correcao), 03/12/2026
 
 
 def entra_no_termo(tipo: str) -> bool:
@@ -148,9 +149,9 @@ def _trabalhado(minutos: Sequence[int]) -> int:
 
 def _batida_que_falta(minutos: Sequence[int], prevista: int | None) -> str:
 	if prevista is None:
-		return "Não houve registro de uma das batidas (entrada ou saída). Escreva o horário correto."
+		return "Não houve registro de uma das batidas (entrada ou saída)."
 	posicao = sorted([*minutos, prevista]).index(prevista)
-	return f"Não houve registro da {'entrada' if posicao % 2 == 0 else 'saída'}. Escreva o horário correto."
+	return f"Não houve registro da {'entrada' if posicao % 2 == 0 else 'saída'}."
 
 
 def _intervalo(minutos: Sequence[int], contexto: ContextoDia) -> str:
@@ -158,15 +159,9 @@ def _intervalo(minutos: Sequence[int], contexto: ContextoDia) -> str:
 	exigido = intervalo_exigido(trabalhado, contexto) or contexto.intervalo_curto
 	pausas = _pausas(minutos)
 	if not pausas:
-		return (
-			f"Jornada de {duracao(trabalhado)} sem o registro do intervalo mínimo de {duracao(exigido)}. "
-			+ ESCREVA_O_INTERVALO
-		)
+		return f"Jornada de {duracao(trabalhado)} sem o registro do intervalo mínimo de {duracao(exigido)}."
 	maior = max(fim - inicio for inicio, fim in pausas)
-	return (
-		f"Intervalo registrado de {duracao(maior)}, menor que o mínimo de {duracao(exigido)}. "
-		+ ESCREVA_O_INTERVALO
-	)
+	return f"Intervalo registrado de {duracao(maior)}, menor que o mínimo de {duracao(exigido)}."
 
 
 def texto_atraso(minutos: Sequence[int], contexto: ContextoDia) -> str:
@@ -341,7 +336,7 @@ def montar_itens(dias: Iterable[DiaTermo]) -> list[ItemTermo]:
 			)
 			fatos = [t for _, t in abertas] + sorted(registros)
 			resto = propor_dia(fatos, dia.contexto) if fatos else None
-			texto = texto_da_correcao(c) + (f" {resto.texto}" if resto else "")
+			texto = resto.texto if resto else "Sem pendência no dia depois do que foi informado."
 			itens.append(
 				ItemTermo(
 					data=dia.data,
@@ -354,6 +349,7 @@ def montar_itens(dias: Iterable[DiaTermo]) -> list[ItemTermo]:
 						None,
 						sem_horario=resto.sem_horario if resto else True,
 					),
+					informado=texto_da_correcao(c),
 				)
 			)
 			continue
@@ -361,8 +357,6 @@ def montar_itens(dias: Iterable[DiaTermo]) -> list[ItemTermo]:
 			continue
 		tipos = tuple(sorted({t for _, t in do_termo} | registros, key=TIPOS_DO_TERMO.index))
 		proposta = propor_dia(tipos, dia.contexto)
-		if c:  # recusada: o registro do que ele mandou vem antes do fato do dia
-			proposta = replace(proposta, texto=f"{texto_da_correcao(c)} {proposta.texto}")
 		itens.append(
 			ItemTermo(
 				data=dia.data,
@@ -370,6 +364,7 @@ def montar_itens(dias: Iterable[DiaTermo]) -> list[ItemTermo]:
 				inconsistencias=tuple(nome for nome, _ in do_termo),
 				marcacoes=marcacoes,
 				proposta=proposta,
+				informado=texto_da_correcao(c) if c else "",  # recusada: o que ele mandou fica registrado
 			)
 		)
 	return itens

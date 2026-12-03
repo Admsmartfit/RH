@@ -108,7 +108,7 @@ class TestTermoOcorrencias(FrappeTestCase):
 		# RH, 09/11/2026: sem sugerir horário; o "Horário correto" fica aberto
 		self.assertEqual(
 			[(i["proposta"], i["sem_horario"]) for i in previa["itens"]],
-			[("Não houve registro da saída. Escreva o horário correto.", 0)],
+			[("Não houve registro da saída.", 0)],
 		)
 		self.assertIn("Batida faltando (entrada ou saída): 01/09", previa["texto"])
 		self.assertEqual(

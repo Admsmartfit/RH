@@ -310,7 +310,11 @@ def montar(
 			informativos.append((inc.tipo, dia))
 		if inc.tipo == "excesso_jornada_horista":
 			_dias_do_alerta(inc.name, inicio, fim, por_dia)
-	correcoes = {} if nomes is not None else _correcoes_do_colaborador(employee, inicio, fim)
+	# o que o colaborador já informou pelo link entra sempre (simulação de 03/12/2026: o termo emitido com as
+	# ocorrências escolhidas ignorava a resposta); com `nomes`, só nos dias escolhidos
+	correcoes = _correcoes_do_colaborador(employee, inicio, fim)
+	if nomes is not None:
+		correcoes = {d: c for d, c in correcoes.items() if d in por_dia}
 	tipos_do_dia = _tipos_dos_dias(employee, list(correcoes))
 	viradas, dias = {}, []
 	todos = sorted(set(por_dia) | set(correcoes) | set(registros))
@@ -395,6 +399,7 @@ def _item_dict(item: to.ItemTermo) -> dict:
 		"tipos": ",".join(item.tipos),
 		"marcacoes": to.texto_marcacoes(item.marcacoes),
 		"proposta": item.proposta.texto,
+		"informado": item.informado,
 		"horarios_propostos": _horarios(item.proposta.horarios) if item.proposta.horarios else "",
 		"intervalo_termo": _horarios(item.proposta.intervalo) if item.proposta.intervalo else "",
 		"inconsistencias": ",".join(item.inconsistencias),
@@ -695,33 +700,31 @@ def _qr_data_uri(url: str) -> str:
 # as cláusulas do termo (o PDF e a página do celular leem as mesmas; pedido do RH de 04/11/2026)
 CLAUSULAS = (
 	"O empregador identificou, no registro eletrônico de ponto do período acima, as ocorrências do quadro abaixo. As marcações originais são preservadas e não foram alteradas (Portaria MTP nº 671/2021); qualquer correção é feita em registro separado, com o motivo e a identificação de quem a fez.",
-	"O(a) empregado(a) declara que as informações que prestou neste termo correspondem à jornada efetivamente cumprida e que não foi orientado(a) a registrar horários diferentes dos reais.",
+	"O(a) empregado(a) declara que as informações que prestou pelo seu link pessoal correspondem à jornada efetivamente cumprida e que não foi orientado(a) a registrar horários diferentes dos reais.",
 	"As horas serão pagas ou descontadas conforme a jornada efetivamente registrada e regularizada, nos termos do contrato de trabalho, da convenção coletiva aplicável e da CLT. O intervalo para repouso e alimentação (art. 71 da CLT) deve ser usufruído e registrado diariamente.",
 	"Este termo tem caráter de <b>ciência e orientação</b> e <b>não constitui advertência ou penalidade</b>. O(a) empregado(a) pode registrar abaixo suas observações ou discordância; a assinatura indica apenas a ciência do conteúdo, sem prejuízo de questionar qualquer item.",
 )
 
 TEMPLATE_PDF = """
 <div style="font-family: sans-serif; font-size: 10.5pt; line-height: 1.35;">
-<h2 style="text-align:center; font-size: 13pt; margin: 0 0 4px;">TERMO DE CIÊNCIA E REGULARIZAÇÃO DE OCORRÊNCIAS DE PONTO</h2>
+<h2 style="text-align:center; font-size: 13pt; margin: 0 0 4px;">TERMO DE CIÊNCIA DE OCORRÊNCIAS DE PONTO</h2>
 <p style="text-align:center; margin: 0 0 10px;">{% if previa %}PRÉVIA — sem valor até a emissão{% else %}nº {{ doc.name }}{% endif %}</p>
 <p><b>Empregador:</b> {{ empresa }}{% if cnpj %}, CNPJ {{ cnpj }}{% endif %}.<br>
 <b>Empregado(a):</b> {{ emp.employee_name }}{% if emp.cpf %}, CPF {{ emp.cpf }}{% endif %}{% if emp.designation %},
 cargo {{ emp.designation }}{% endif %}{% if emp.branch %}, unidade {{ emp.branch }}{% endif %}.<br>
 <b>Período:</b> {{ periodo }}.</p>
 <p>1. {{ clausulas[0] }}</p>
-<p>2. Para cada ocorrência o quadro mostra a <b>situação do dia</b>. O(a) empregado(a) deve conferir cada linha e
-marcar <b>De acordo</b>, escrever o <b>horário correto</b> (quando o campo não estiver hachurado) ou marcar
-<b>Não reconheço</b>.</p>
+<p>2. O quadro mostra, para cada dia, a ocorrência e <b>o que o(a) empregado(a) já informou</b> pelo seu link pessoal
+(horário, pedido, documento ou explicação). Este termo <b>não altera nenhuma marcação</b>: serve para dar ciência das
+ocorrências e reforçar a importância do registro correto e diário do ponto.</p>
+{% if termos_no_periodo > 1 %}<p style="border:1px solid #999; padding:6px; font-size: 9.5pt;"><b>Ocorrências repetidas:</b>
+este é o {{ termos_no_periodo }}º termo de ocorrências do(a) empregado(a) nos últimos {{ janela_dias }} dias.</p>{% endif %}
 <table style="width:100%; border-collapse: collapse; font-size: 9pt;" border="1" cellpadding="3">
 <thead><tr style="background:#eee;"><th>Dia</th><th>Ocorrência</th><th>Marcações registradas</th>
-<th>Situação do dia</th><th>De acordo</th><th>Horário correto</th><th>Não reconheço</th></tr></thead>
+<th>O que aconteceu</th><th>O que o(a) empregado(a) informou</th></tr></thead>
 <tbody>
 {% for i in doc.itens %}<tr><td>{{ frappe.utils.formatdate(i.data, "dd/MM") }}</td><td>{{ i.ocorrencias }}</td>
-<td>{{ i.marcacoes }}</td><td>{{ i.proposta }}</td><td style="text-align:center;">( )</td>{% if i.sem_horario %}<td
-style="width:16%; background-color:#e5e5e5; background-image: -webkit-repeating-linear-gradient(45deg, #9a9a9a 0, #9a9a9a 1px,
-transparent 1px, transparent 6px); background-image: repeating-linear-gradient(45deg, #9a9a9a 0, #9a9a9a 1px,
-transparent 1px, transparent 6px);"></td>{% else %}<td style="width:16%;"></td>{% endif %}
-<td style="text-align:center;">( )</td></tr>
+<td>{{ i.marcacoes }}</td><td>{{ i.proposta }}</td><td>{{ i.informado or "Nada informado." }}</td></tr>
 {% endfor %}</tbody></table>
 {% if doc.informativos %}<p style="font-size: 9pt;"><b>Também observado no período (sem dia a regularizar):</b>
 {{ doc.informativos.replace("\\n", "; ") }}.</p>{% endif %}
@@ -764,6 +767,19 @@ continuam preservadas; as correções foram lançadas como tratamentos de ponto 
 """
 
 
+def _janela_reincidencia() -> int:
+	return cint(_cfg().get("termo_reincidencia_dias")) or to.REINCIDENCIA_JANELA_DIAS
+
+
+def _termos_na_janela(doc) -> int:
+	"""Quantos termos (não cancelados) a pessoa teve na janela de reincidência, contando este."""
+	desde = frappe.utils.add_days(getdate(doc.get("emitido_em") or today()), -_janela_reincidencia())
+	filtros = {"employee": doc.employee, "status": ["!=", CANCELADO], "emitido_em": [">=", desde]}
+	if doc.get("name") and not doc.is_new():
+		filtros["name"] = ["!=", doc.name]
+	return frappe.db.count(DOCTYPE, filtros) + 1
+
+
 def documento_html(doc, previa: bool = False, comprovante: dict | None = None) -> str:
 	emp = frappe.get_doc("Employee", doc.employee)
 	gestor = gestor_de(emp)
@@ -780,6 +796,8 @@ def documento_html(doc, previa: bool = False, comprovante: dict | None = None) -
 			"previa": previa,
 			"comprovante": comprovante,
 			"clausulas": CLAUSULAS,
+			"termos_no_periodo": _termos_na_janela(doc),
+			"janela_dias": _janela_reincidencia(),
 		},
 	)
 
@@ -1228,6 +1246,7 @@ def _itens_publicos(doc) -> list[dict]:
 			"ocorrencias": i.ocorrencias,
 			"marcacoes": i.marcacoes,
 			"proposta": i.proposta,
+			"informado": i.get("informado") or "",
 			"horarios_propostos": i.horarios_propostos or "",
 			"sem_horario": int(i.get("sem_horario") or 0),
 			"resposta": i.resposta,

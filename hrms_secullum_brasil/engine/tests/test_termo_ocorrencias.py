@@ -22,14 +22,11 @@ def test_intervalo_deixa_o_horario_aberto_para_escrever_o_intervalo():
 	# RH, 09/11/2026: quem não respondeu pelo link escreve no termo o horário do intervalo
 	sem = to.propor_dia(["intrajornada"], ctx(480, 1020, previsto=()))
 	assert sem == to.Proposta(
-		"Jornada de 9 h sem o registro do intervalo mínimo de 1 h. Se fez o intervalo, escreva o horário.",
+		"Jornada de 9 h sem o registro do intervalo mínimo de 1 h.",
 		sem_horario=False,
 	)
 	curto = to.propor_dia(["intrajornada"], ctx(480, 720, 750, 1020))
-	assert (
-		curto.texto
-		== "Intervalo registrado de 30 min, menor que o mínimo de 1 h. Se fez o intervalo, escreva o horário."
-	)
+	assert curto.texto == "Intervalo registrado de 30 min, menor que o mínimo de 1 h."
 	assert curto.horarios is None and not curto.sem_horario
 	horista = to.propor_dia(["intrajornada"], ctx(558, 814, previsto=(), horista=True))
 	assert horista.texto.startswith("Jornada de 4h16 sem o registro do intervalo mínimo de 15 min.")
@@ -38,14 +35,14 @@ def test_intervalo_deixa_o_horario_aberto_para_escrever_o_intervalo():
 
 def test_batida_faltando_pede_o_horario_sem_sugerir():
 	p = to.propor_dia(["marcacao_impar"], ctx(480, 720, 780))
-	assert p == to.Proposta("Não houve registro da saída. Escreva o horário correto.", sem_horario=False)
+	assert p == to.Proposta("Não houve registro da saída.", sem_horario=False)
 	entrada = to.propor_dia(["marcacao_impar"], ctx(720, 780, 1020))
 	assert entrada.texto.startswith("Não houve registro da entrada.")
 
 
 def test_batida_faltando_e_sem_intervalo_no_mesmo_dia():
 	p = to.propor_dia(["intrajornada", "marcacao_impar"], ctx(540, previsto=((540, 810),), horista=True))
-	assert p.texto.startswith("Não houve registro da saída. Escreva o horário correto.")
+	assert p.texto.startswith("Não houve registro da saída.")
 	assert not p.sem_horario  # um tipo do dia deixa o horário aberto
 
 
@@ -159,9 +156,9 @@ def test_correcao_do_colaborador_pelo_link_aparece_no_termo():
 		(5, ("marcacao_impar",), (), True),
 		(6, ("marcacao_impar",), (), True),
 	]
-	assert itens[0].proposta.texto.endswith(
-		"não aprovado pelo RH. Não houve registro da saída. Escreva o horário correto."
-	)
+	assert itens[0].informado.endswith("não aprovado pelo RH.")
+	assert itens[0].proposta.texto == "Não houve registro da saída."
+	assert itens[2].informado and itens[2].proposta.texto.startswith("Sem pendência")
 
 
 def test_resumo_agrupa_os_dias_por_tipo_e_poe_os_informativos_no_fim():
@@ -273,6 +270,7 @@ def test_registro_de_atraso_no_dia_corrigido_pelo_link():
 	assert item.tipos == ("marcacao_impar", "atraso")
 	assert item.inconsistencias == ()
 	assert item.proposta.texto.endswith("Entrada às 08:10, 10 min depois do horário previsto (08:00).")
+	assert "pelo link" in item.informado
 
 
 def test_todo_tipo_do_termo_tem_grupo():
