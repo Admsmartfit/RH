@@ -3215,3 +3215,5 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
   que o colaborador já tinha informado pelo link. Agora sempre traz (coluna "O que o(a) empregado(a) informou"); o
   PDF virou "Termo de ciência de ocorrências de ponto", sem as colunas De acordo/Horário correto/Não reconheço, sem
   pedir horário no texto e com o aviso de termo repetido (Nº termo nos últimos N dias).
+- Página do aceite (/ponto/whatsapp): sem o "WhatsApp da empresa (chip da Evolution)" na Configuração Apuração o
+  botão não aparece; agora a página diz que o número não foi cadastrado e pede para avisar o RH.
