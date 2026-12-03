@@ -51,6 +51,13 @@ const routes = [
 				component: () => import("@/pages/Colaborador.vue"),
 				meta: { titulo: "Colaborador" },
 			},
+			{
+				// docs/PRD-conferencia-folha-esocial.md: só RH Ponto e System Manager (o servidor recusa os outros)
+				path: "conferencia-folha",
+				name: "ConferenciaFolha",
+				component: () => import("@/pages/ConferenciaFolha.vue"),
+				meta: { titulo: "Conferência da folha" },
+			},
 		],
 	},
 	{ path: "/:caminho(.*)*", redirect: { name: "Cockpit" } },

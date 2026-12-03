@@ -1,0 +1,127 @@
+{
+ "actions": [],
+ "autoname": "format:CFE-{competencia}-{#####}",
+ "creation": "2026-12-03 12:00:00.000000",
+ "description": "Conferência da folha da competência com o que a contabilidade declarou no eSocial. Só leitura do eSocial.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "competencia",
+  "situacao",
+  "column_break_totais",
+  "erros",
+  "avisos",
+  "pessoas",
+  "eventos",
+  "conferido_em",
+  "mensagem",
+  "section_div",
+  "divergencias"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Empresa",
+   "options": "Company",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "competencia",
+   "fieldtype": "Data",
+   "label": "Competência (AAAA-MM)",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "situacao",
+   "fieldtype": "Select",
+   "label": "Situação",
+   "options": "Na fila\nBaixando\nCom erros\nAvisos pendentes\nConferida\nErro",
+   "default": "Na fila",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_totais",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "erros",
+   "fieldtype": "Int",
+   "label": "Erros",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "avisos",
+   "fieldtype": "Int",
+   "label": "Avisos",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pessoas",
+   "fieldtype": "Int",
+   "label": "Pessoas com achados",
+   "read_only": 1
+  },
+  {
+   "fieldname": "eventos",
+   "fieldtype": "Int",
+   "label": "Eventos considerados",
+   "read_only": 1
+  },
+  {
+   "fieldname": "conferido_em",
+   "fieldtype": "Datetime",
+   "label": "Conferido em",
+   "read_only": 1
+  },
+  {
+   "fieldname": "mensagem",
+   "fieldtype": "Small Text",
+   "label": "Mensagem",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_div",
+   "fieldtype": "Section Break",
+   "label": "Divergências"
+  },
+  {
+   "fieldname": "divergencias",
+   "fieldtype": "Table",
+   "label": "Divergências",
+   "options": "Divergencia Folha eSocial"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-03 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Payroll Handoff",
+ "name": "Conferencia Folha eSocial",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "RH Ponto",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -1,0 +1,120 @@
+{
+ "actions": [],
+ "autoname": "field:company",
+ "creation": "2026-12-03 12:00:00.000000",
+ "description": "Leitura dos eventos do eSocial com o certificado A1 da empresa, para conferir a folha (docs/PRD-conferencia-folha-esocial.md).",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "ativo",
+  "ambiente",
+  "modo_teste",
+  "column_break_cert",
+  "certificado",
+  "senha_certificado",
+  "certificado_titular",
+  "certificado_validade",
+  "section_busca",
+  "ultima_busca",
+  "ultima_busca_resumo"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Empresa",
+   "options": "Company",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "ativo",
+   "fieldtype": "Check",
+   "label": "Busca ativa",
+   "default": "0",
+   "in_list_view": 1,
+   "description": "Liga a busca diária dos eventos desta empresa no eSocial (só leitura: nada é enviado ao governo)."
+  },
+  {
+   "fieldname": "ambiente",
+   "fieldtype": "Select",
+   "label": "Ambiente",
+   "options": "Produção\nProdução restrita",
+   "default": "Produção"
+  },
+  {
+   "fieldname": "modo_teste",
+   "fieldtype": "Check",
+   "label": "Modo de teste (sem certificado)",
+   "default": "0",
+   "description": "Usa eventos de exemplo, sem acessar o eSocial."
+  },
+  {
+   "fieldname": "column_break_cert",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "certificado",
+   "fieldtype": "Attach",
+   "label": "Certificado A1 (.pfx)",
+   "description": "Fica como arquivo privado. Só o administrador vê."
+  },
+  {
+   "fieldname": "senha_certificado",
+   "fieldtype": "Password",
+   "label": "Senha do certificado"
+  },
+  {
+   "fieldname": "certificado_titular",
+   "fieldtype": "Data",
+   "label": "Titular do certificado",
+   "read_only": 1
+  },
+  {
+   "fieldname": "certificado_validade",
+   "fieldtype": "Date",
+   "label": "Válido até",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "section_busca",
+   "fieldtype": "Section Break",
+   "label": "Última busca"
+  },
+  {
+   "fieldname": "ultima_busca",
+   "fieldtype": "Datetime",
+   "label": "Última busca",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ultima_busca_resumo",
+   "fieldtype": "Small Text",
+   "label": "Resumo",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-03 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ingestion",
+ "name": "Configuracao eSocial",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

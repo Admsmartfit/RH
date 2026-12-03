@@ -1,0 +1,123 @@
+{
+ "actions": [],
+ "creation": "2026-12-03 12:00:00.000000",
+ "description": "",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "tipo",
+  "regra",
+  "cpf",
+  "employee",
+  "nome",
+  "evento",
+  "descricao",
+  "valor_programa",
+  "valor_esocial",
+  "diferenca",
+  "chave",
+  "situacao",
+  "justificativa",
+  "tratado_por",
+  "tratado_em"
+ ],
+ "fields": [
+  {
+   "fieldname": "tipo",
+   "fieldtype": "Select",
+   "label": "Tipo",
+   "options": "Erro\nAviso",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "regra",
+   "fieldtype": "Data",
+   "label": "Regra",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cpf",
+   "fieldtype": "Data",
+   "label": "CPF"
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Colaborador",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "nome",
+   "fieldtype": "Data",
+   "label": "Nome",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "evento",
+   "fieldtype": "Data",
+   "label": "Evento"
+  },
+  {
+   "fieldname": "descricao",
+   "fieldtype": "Small Text",
+   "label": "Descrição",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "valor_programa",
+   "fieldtype": "Currency",
+   "label": "Programa"
+  },
+  {
+   "fieldname": "valor_esocial",
+   "fieldtype": "Currency",
+   "label": "eSocial"
+  },
+  {
+   "fieldname": "diferenca",
+   "fieldtype": "Currency",
+   "label": "Diferença"
+  },
+  {
+   "fieldname": "chave",
+   "fieldtype": "Data",
+   "label": "Chave",
+   "hidden": 1
+  },
+  {
+   "fieldname": "situacao",
+   "fieldtype": "Select",
+   "label": "Situação",
+   "options": "Aberta\nCobrada do contador\nJustificada\nResolvida",
+   "default": "Aberta",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "justificativa",
+   "fieldtype": "Small Text",
+   "label": "Justificativa"
+  },
+  {
+   "fieldname": "tratado_por",
+   "fieldtype": "Link",
+   "label": "Tratado por",
+   "options": "User"
+  },
+  {
+   "fieldname": "tratado_em",
+   "fieldtype": "Datetime",
+   "label": "Tratado em"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-03 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Payroll Handoff",
+ "name": "Divergencia Folha eSocial",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1
+}

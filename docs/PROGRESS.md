@@ -3217,3 +3217,13 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
   pedir horário no texto e com o aviso de termo repetido (Nº termo nos últimos N dias).
 - Página do aceite (/ponto/whatsapp): sem o "WhatsApp da empresa (chip da Evolution)" na Configuração Apuração o
   botão não aparece; agora a página diz que o número não foi cadastrado e pede para avisar o RH.
+
+
+## 03/12/2026 — Conferência da folha com o eSocial (A1, só leitura)
+
+- Parecer sobre o "Auditor de Conformidade Contábil e eSocial": vale em versão enxuta e só de leitura
+  (docs/PRD-conferencia-folha-esocial.md). Cliente eSocial puro, busca idempotente sem CID, conferência com 15 regras,
+  divergências com justificativa que persiste, resumo no quadro de tarefas, tela `/ponto/conferencia-folha`, planilha
+  para o contador e guia do Nahel.
+- Pendências: conferir os endereços dos webservices na primeira busca em Produção restrita; preencher o
+  "Código na folha" dos componentes igual ao da contabilidade.

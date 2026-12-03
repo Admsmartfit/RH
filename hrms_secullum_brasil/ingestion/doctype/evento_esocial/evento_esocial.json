@@ -1,0 +1,118 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-03 12:00:00.000000",
+ "description": "Evento baixado do eSocial (só leitura). O CID e os dados do atestado são retirados antes de gravar.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "tipo",
+  "cpf",
+  "competencia",
+  "data_evento",
+  "id_evento",
+  "recibo",
+  "retificacao",
+  "recibo_retificado",
+  "baixado_em",
+  "xml"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Empresa",
+   "options": "Company",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "tipo",
+   "fieldtype": "Data",
+   "label": "Evento",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cpf",
+   "fieldtype": "Data",
+   "label": "CPF",
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "competencia",
+   "fieldtype": "Data",
+   "label": "Competência (AAAA-MM)",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "data_evento",
+   "fieldtype": "Date",
+   "label": "Data do fato"
+  },
+  {
+   "fieldname": "id_evento",
+   "fieldtype": "Data",
+   "label": "Id do evento",
+   "unique": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "recibo",
+   "fieldtype": "Data",
+   "label": "Recibo"
+  },
+  {
+   "fieldname": "retificacao",
+   "fieldtype": "Check",
+   "label": "Retificação",
+   "default": "0"
+  },
+  {
+   "fieldname": "recibo_retificado",
+   "fieldtype": "Data",
+   "label": "Recibo retificado"
+  },
+  {
+   "fieldname": "baixado_em",
+   "fieldtype": "Datetime",
+   "label": "Baixado em",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "xml",
+   "fieldtype": "Code",
+   "label": "XML (sem CID)",
+   "read_only": 1,
+   "options": "XML"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-03 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ingestion",
+ "name": "Evento eSocial",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "RH Ponto"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

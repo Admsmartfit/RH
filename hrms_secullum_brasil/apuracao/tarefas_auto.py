@@ -386,6 +386,18 @@ def _termos() -> list:
 	]
 
 
+def _conferencias_folha() -> list:
+	"""Conferências da folha com o eSocial que ainda têm erro aberto (docs/PRD-conferencia-folha-esocial.md)."""
+	return [
+		(x.company, f"Competência {x.competencia}: {x.erros} erro(s)", x.conferido_em or x.modified)
+		for x in frappe.get_all(
+			"Conferencia Folha eSocial",
+			filters={"situacao": "Com erros"},
+			fields=["company", "competencia", "erros", "conferido_em", "modified"],
+		)
+	]
+
+
 def _termos_nao_reconhecidos() -> list:
 	"""Dias do termo marcados "não reconheço" cuja inconsistência voltou ao RH e continua aberta."""
 	linhas = frappe.get_all(
@@ -525,6 +537,7 @@ CONSULTAS = {
 	"rpa_a_pagar": _rpas,
 	"termo_sem_assinatura": _termos,
 	"termo_nao_reconhecido": _termos_nao_reconhecidos,
+	"conferencia_folha": _conferencias_folha,
 	"horario_sem_assinatura": _horarios,
 	"convite_sem_resposta": _convites,
 	"vaga_aberta": _vagas,

@@ -99,6 +99,15 @@ RESUMOS = {
 		"/ponto/inconsistencias",
 		ALTA,
 	),
+	"conferencia_folha": Resumo(
+		"Folha com divergência no eSocial",
+		"competência com divergência entre o ponto e o eSocial",
+		"competências com divergência entre o ponto e o eSocial",
+		A_FAZER,
+		RH,
+		"/ponto/conferencia-folha",
+		ALTA,
+	),
 	"termo_nao_reconhecido": Resumo(
 		"Dias não reconhecidos no termo",
 		"dia não reconhecido no termo de ocorrências",

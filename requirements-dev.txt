@@ -3,3 +3,5 @@ ruff==0.9.10
 pytest>=8.0,<9
 pytest-cov>=5.0,<7
 requests>=2.31,<3  # já incluso no Frappe; necessário para testar integrations/ sem bench
+lxml>=5  # já incluso no Frappe; leitura do eSocial (integrations/esocial)
+cryptography>=42  # já incluso no Frappe; certificado A1

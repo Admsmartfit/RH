@@ -460,3 +460,14 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
 - **O planejador de escalas foi retirado** (RH, 18/11/2026; docs/PRD-quadro-tarefas.md, seção 6): telas,
   `engine/planejador/`, `otimizacao/` (OR-Tools) e os DocTypes de simulação (patch `remover_planejador`). Não
   recriar simulação de escala; o horário de funcionamento das "Horas sem ninguém" é `escala_cobertura.FUNCIONAMENTO`.
+
+## Conferência da folha com o eSocial — docs/PRD-conferencia-folha-esocial.md
+
+- **Só leitura:** o programa consulta e baixa eventos do eSocial com o A1 da empresa; nunca transmite nada nem emite
+  documento de folha. Cliente puro em `integrations/esocial/` (SOAP + mTLS, assinatura, parser seguro sem DOCTYPE/
+  entidades); Frappe em `ingestion/esocial.py` (`Configuracao eSocial`, `Evento eSocial`, idempotente pelo Id).
+- O CID/atestado nunca é gravado (`esocial.sem_dados_sensiveis`); o certificado é arquivo privado + Password, nunca no
+  repositório. Testes usam `frappe.flags.esocial_mock` (`integrations/esocial/mock.py`, XMLs fictícios em `exemplos.py`).
+- Regras em `engine/auditoria_folha.py` (`REGRAS`); conferência, tratamento e tela em
+  `payroll_handoff/conferencia_esocial.py` e `frontend/src/pages/ConferenciaFolha.vue` (só RH Ponto/System Manager).
+  De-para de rubrica = `codigo_folha` do componente. Competência = mês do calendário.

@@ -89,9 +89,12 @@ const MENU = [
 	{ nome: "Tarefas", rotulo: "Tarefas", contador: true },
 	{ nome: "Termos", rotulo: "Termos" },
 	{ nome: "BancoTalentos", rotulo: "Banco de Talentos" },
+	{ nome: "ConferenciaFolha", rotulo: "Conferência da folha", soRH: true },
 	{ nome: "Colaborador", rotulo: "Colaborador" },
 ];
-const menu = computed(() => MENU.filter((item) => !item.soAdmin || sessao.data?.admin));
+const menu = computed(() => MENU.filter(
+		(item) => (!item.soAdmin || sessao.data?.admin) && (!item.soRH || sessao.data?.pode_abrir_desk),
+	));
 
 function irParaConteudo() {
 	const conteudo = document.getElementById("conteudo");
