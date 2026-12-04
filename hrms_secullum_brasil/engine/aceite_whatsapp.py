@@ -18,12 +18,23 @@ REVOGACAO = "Revogação"
 
 NOME_CONTATO_PADRAO = "Ponto ES Fitness"
 
-VERSAO_TEXTO = "1"
+# versão 2 (RH, 04/12/2026): deixa claro que o número é de um sistema automático, só envia e não lê respostas
+VERSAO_TEXTO = "2"
+AVISO_SO_ENVIA = (
+	"Este WhatsApp é de um sistema automático: ele só envia avisos. Ninguém lê as mensagens mandadas para ele "
+	"e elas não são repassadas ao RH nem ao seu gerente. Para falar com alguém, procure o seu gerente ou o RH "
+	"pessoalmente ou pelos canais de sempre."
+)
 TEXTO_ACEITE = (
 	"Aceito receber pelo WhatsApp os avisos do meu ponto, da minha escala e os termos de ocorrências, "
-	"só das 8h às 20h. Sei que posso pedir para parar a qualquer momento ao meu gerente ou ao RH."
+	"só das 8h às 20h. Entendi que este número é de um sistema automático, que só envia mensagens: o que eu "
+	"escrever para ele não é lido nem encaminhado ao RH. Sei que posso pedir para parar a qualquer momento ao "
+	"meu gerente ou ao RH."
 )
-TEXTO_PRIMEIRA_MENSAGEM = "Olá! Sou {nome}, salvei o contato e aceito receber os avisos do meu ponto."
+TEXTO_PRIMEIRA_MENSAGEM = (
+	"Olá! Sou {nome}, salvei o contato e aceito receber os avisos do meu ponto. "
+	"Entendi que este número é automático e não responde mensagens."
+)
 
 
 def so_digitos(valor: str | None) -> str:

@@ -6,8 +6,8 @@
 	<meta name="robots" content="noindex" />
 	<title>WhatsApp do ponto</title>
 	<style>
-		:root { --fundo: #f8fafc; --superficie: #ffffff; --texto: #0f172a; --suave: #475569; --borda: #cbd5e1; --primario: #1d4ed8; --sobre: #ffffff; --perigo: #b91c1c; --ok: #15803d; --zap: #15803d; }
-		@media (prefers-color-scheme: dark) { :root { --fundo: #0f172a; --superficie: #1e293b; --texto: #f1f5f9; --suave: #b6c2d3; --borda: #334155; --primario: #93c5fd; --sobre: #0f172a; --perigo: #fca5a5; --ok: #86efac; --zap: #86efac; } }
+		:root { --fundo: #f8fafc; --superficie: #ffffff; --texto: #0f172a; --suave: #475569; --borda: #cbd5e1; --primario: #1d4ed8; --sobre: #ffffff; --perigo: #b91c1c; --ok: #15803d; --zap: #15803d; --alerta: #b45309; --alerta-fundo: #fffbeb; }
+		@media (prefers-color-scheme: dark) { :root { --fundo: #0f172a; --superficie: #1e293b; --texto: #f1f5f9; --suave: #b6c2d3; --borda: #334155; --primario: #93c5fd; --sobre: #0f172a; --perigo: #fca5a5; --ok: #86efac; --zap: #86efac; --alerta: #fbbf24; --alerta-fundo: #422006; } }
 		* { box-sizing: border-box; }
 		body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: var(--fundo); color: var(--texto); }
 		main { max-width: 30rem; margin: 0 auto; padding: 1rem; }
@@ -25,6 +25,8 @@
 		.celular { font-size: 1.4rem; font-weight: 700; letter-spacing: 0.03em; }
 		ol { padding-left: 1.25rem; }
 		:focus-visible { outline: 3px solid var(--primario); outline-offset: 2px; }
+		.destaque { margin: 1rem 0; padding: 0.85rem 1rem; border: 2px solid var(--alerta); border-radius: 0.5rem; background: var(--alerta-fundo); }
+		.destaque b { display: block; margin-bottom: 0.25rem; }
 		[hidden] { display: none !important; }
 	</style>
 </head>
@@ -33,6 +35,11 @@
 	<main>
 		<h1>Avisos do seu ponto no WhatsApp</h1>
 		<p class="suave">Leva 1 minuto. Você recebe só das 8h às 20h.</p>
+		<div class="destaque" role="note">
+			<b>⚠️ Este WhatsApp só ENVIA mensagens</b>
+			É um sistema automático: ele não lê o que você escrever e não repassa nada ao RH nem ao seu gerente. Para
+			falar com alguém, procure o seu gerente ou o RH.
+		</div>
 
 		<form id="passo-identificar" class="cartao" novalidate>
 			<label for="cpf">Seu CPF</label>
@@ -51,6 +58,7 @@
 
 		<section id="passo-aceite" class="cartao" hidden>
 			<p id="texto-aceite"></p>
+			<p class="destaque"><b>Lembre:</b> não responda os avisos por este número. Ninguém vai ler.</p>
 			<button type="button" id="aceito">Aceito receber</button>
 		</section>
 
@@ -59,6 +67,7 @@
 			<button type="button" class="botao zap" id="tudo">Salvar o contato e abrir o WhatsApp</button>
 			<p class="suave">Não abriu? <button type="button" class="link" id="salvar">Salvar só o contato</button> · <a id="mensagem" href="#" rel="noopener">Abrir só o WhatsApp</a></p>
 			<p id="sem-numero" class="erro" hidden>O seu aceite foi registrado. O número de WhatsApp da empresa ainda não foi cadastrado no sistema, por isso o botão não aparece: avise o RH ou o seu gerente.</p>
+			<p class="destaque"><b>Depois de enviar, não espere resposta.</b> Este número é automático e só manda avisos. Dúvidas e pedidos: com o seu gerente ou com o RH.</p>
 			<p class="suave">Para parar de receber, fale com o seu gerente ou com o RH.</p>
 		</section>
 

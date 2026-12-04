@@ -471,3 +471,12 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
 - Regras em `engine/auditoria_folha.py` (`REGRAS`); conferência, tratamento e tela em
   `payroll_handoff/conferencia_esocial.py` e `frontend/src/pages/ConferenciaFolha.vue` (só RH Ponto/System Manager).
   De-para de rubrica = `codigo_folha` do componente. Competência = mês do calendário.
+- **E-mail à contabilidade** (RH, 04/12/2026): motivos prováveis por regra e texto formal em
+  `engine/email_contabilidade.py` (toda regra nova de `auditoria_folha.REGRAS` ganha motivos ou cai no genérico; mais de
+  um motivo = o RH escolhe). Envio só por `conferencia_esocial.enviar_email` (texto editado pelo RH, faixa fixa
+  "Sistema Automático RH", planilha anexa, marca as linhas "Cobrada do contador"); destino em
+  `Configuracao eSocial.email_contabilidade`. Nenhum evento baixado = situação "Sem dados do eSocial", nunca "Conferida".
+- **Menu do painel** (04/12/2026): grupos em `Layout.vue:GRUPOS` (Ponto, Pessoas; links diretos para o uso diário);
+  tema e "Abrir no Desk" no menu da conta. Tela nova entra num grupo. Tela com filtros próprios usa `meta.semFiltros`.
+- **Aceite do WhatsApp** (versão 2 do texto): o número é de sistema automático, só envia e não lê respostas
+  (`aceite_whatsapp.AVISO_SO_ENVIA`, destaque na página `/ponto/whatsapp`).

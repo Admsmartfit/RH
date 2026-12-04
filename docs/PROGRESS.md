@@ -3227,3 +3227,14 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
   para o contador e guia do Nahel.
 - Pendências: conferir os endereços dos webservices na primeira busca em Produção restrita; preencher o
   "Código na folha" dos componentes igual ao da contabilidade.
+
+## 04/12/2026 — Ajustes do painel, aceite do WhatsApp e e-mail à contabilidade
+
+- Menu agrupado (Cockpit · Ponto ▾ · Escalas · Tarefas · Pessoas ▾ · conta ▾ com tema e Desk); no celular, botão
+  "Menu". Tema Automático/Claro/Escuro guardado no navegador. Tarefas e Conferência eSocial sem os filtros de cima.
+- Aceite do WhatsApp (texto v2): destaque de que o número só envia e ninguém lê as respostas.
+- Banco de Talentos: explicação em balão; QR Code com imprimir cartaz, salvar em PDF e baixar só o QR.
+- Conferência eSocial: todas as empresas juntas (empresa em cada pessoa), "Conferir agora" para todas, lançamentos por
+  colaborador (ponto × eSocial), "Sem dados do eSocial" quando nada foi baixado (o erro da busca fica visível) e
+  e-mail formal à contabilidade com motivo provável escolhido, texto editável e faixa "Sistema Automático RH".
+- Pendência: o e-mail precisa da conta de saída (Email Account "Default Outgoing").

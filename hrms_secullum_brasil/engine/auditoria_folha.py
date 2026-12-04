@@ -518,14 +518,20 @@ def resumo(achados: Iterable[Achado]) -> dict:
 	}
 
 
-def situacao(achados: Iterable[Achado], justificados: Iterable[str] = ()) -> str:
-	"""Situação da conferência: 'Com erros', 'Avisos pendentes' ou 'Conferida' (justificados = chaves já tratadas)."""
+SEM_DADOS = "Sem dados do eSocial"
+
+
+def situacao(achados: Iterable[Achado], justificados: Iterable[str] = (), eventos: int | None = None) -> str:
+	"""Situação da conferência: 'Com erros', 'Avisos pendentes' ou 'Conferida' (justificados = chaves já tratadas).
+	Nenhum evento baixado e nada apontado = 'Sem dados do eSocial' (nunca 'Conferida' sem ter com o que comparar)."""
 	tratados = set(justificados)
 	abertos = [a for a in achados if chave(a) not in tratados]
 	if any(a.tipo == ERRO for a in abertos):
 		return "Com erros"
 	if abertos:
 		return "Avisos pendentes"
+	if eventos == 0:
+		return SEM_DADOS
 	return "Conferida"
 
 

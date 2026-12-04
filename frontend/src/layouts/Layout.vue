@@ -8,47 +8,84 @@
 			Pular para o conteúdo
 		</a>
 		<header class="sticky top-0 z-30 border-b border-borda bg-superficie/95 backdrop-blur">
-			<!-- RH, 13/11/2026: menu, Ajuda e usuário numa linha; filtros na linha de baixo (o conteúdo sobe) -->
-			<div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 md:px-4 lg:flex-nowrap">
-				<p class="shrink-0 text-base font-semibold">Painel de ponto</p>
-				<!-- celular (02/12/2026): o menu vira uma faixa que rola para o lado, em vez de ocupar várias linhas -->
-				<nav aria-label="Telas do painel" class="order-last -mx-3 min-w-0 basis-[calc(100%+1.5rem)] overflow-x-auto md:flex-1 px-3 md:order-none md:mx-0 md:w-auto md:overflow-visible md:px-0">
-					<ul class="flex flex-nowrap gap-0.5 text-sm md:flex-wrap">
-						<li v-for="item in menu" :key="item.nome">
+			<!-- 04/12/2026: menu agrupado (poucos itens no topo, telas parecidas juntas, conta e tema no menu do usuário);
+			no celular, um botão "Menu" abre a lista inteira em vez da faixa que rolava para o lado -->
+			<div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 md:flex-nowrap md:px-4">
+				<router-link :to="{ name: 'Cockpit', query: route.query }" class="shrink-0 text-base font-semibold">Painel de ponto</router-link>
+				<nav
+					id="menu-painel"
+					ref="navRef"
+					aria-label="Telas do painel"
+					class="order-last basis-full md:order-none md:block md:basis-auto"
+					:class="menuAberto ? 'block' : 'hidden'"
+				>
+					<ul class="flex flex-col gap-1 py-1 text-sm md:flex-row md:items-center md:gap-0.5 md:py-0">
+						<li v-for="g in grupos" :key="g.id" class="relative">
 							<router-link
-								:to="{ name: item.nome, query: route.query }"
-								class="whitespace-nowrap rounded-md px-2.5 py-1.5 font-medium text-texto-suave hover:bg-superficie-suave"
-								active-class="!bg-primario-suave !text-primario-texto"
-								:exact-active-class="item.exato ? '!bg-primario-suave !text-primario-texto' : ''"
-								:aria-label="item.contador && tarefas.data?.abertas ? `${item.rotulo}, ${tarefas.data.abertas} aberta(s)` : item.rotulo"
+								v-if="g.itens.length === 1 && !g.rotulo"
+								:to="{ name: g.itens[0].nome, query: route.query }"
+								class="item"
+								active-class="ativo"
+								:exact-active-class="g.itens[0].exato ? 'ativo' : ''"
+								:aria-label="rotuloAcessivel(g.itens[0])"
 							>
-								{{ item.rotulo }}
-								<!-- docs/PRD-quadro-tarefas.md: minhas abertas; vermelho quando alguma atrasou -->
-								<span
-									v-if="item.contador && tarefas.data?.abertas"
-									class="ml-0.5 rounded-full px-1.5 text-[10px] font-semibold"
-									:class="tarefas.data.atrasadas ? 'bg-perigo text-white' : 'bg-superficie-suave text-texto-suave'"
-									aria-hidden="true"
-								>
+								{{ g.itens[0].rotulo }}
+								<span v-if="g.itens[0].contador && tarefas.data?.abertas" class="contador" :class="tarefas.data.atrasadas ? 'bg-perigo text-white' : 'bg-superficie-suave text-texto-suave'" aria-hidden="true">
 									{{ tarefas.data.abertas }}
 								</span>
 							</router-link>
-						</li>
-						<li v-if="sessao.data?.pode_abrir_desk">
-							<a href="/app/ponto" class="whitespace-nowrap rounded-md px-2.5 py-1.5 font-medium text-texto-suave hover:bg-superficie-suave">
-								Abrir no Desk
-							</a>
+							<template v-else>
+								<button
+									type="button"
+									class="item hidden md:inline-flex"
+									:class="grupoAtivo(g) ? 'ativo' : ''"
+									:aria-expanded="String(aberto === g.id)"
+									:aria-controls="`grupo-${g.id}`"
+									@click="aberto = aberto === g.id ? null : g.id"
+								>
+									{{ g.rotulo }} <span aria-hidden="true" class="ml-1 text-[10px]">▾</span>
+								</button>
+								<p class="px-2.5 pt-2 text-xs font-semibold uppercase text-texto-suave md:hidden">{{ g.rotulo }}</p>
+								<ul
+									:id="`grupo-${g.id}`"
+									class="md:absolute md:left-0 md:top-full md:z-40 md:mt-1 md:min-w-[13rem] md:rounded-md md:border md:border-borda md:bg-superficie md:p-1 md:shadow-lg"
+									:class="aberto === g.id ? 'md:block' : 'md:hidden'"
+								>
+									<li v-for="item in g.itens" :key="item.nome">
+										<router-link :to="{ name: item.nome, query: route.query }" class="item w-full" active-class="ativo">
+											{{ item.rotulo }}
+										</router-link>
+									</li>
+								</ul>
+							</template>
 						</li>
 					</ul>
 				</nav>
-				<div class="ml-auto flex shrink-0 items-center gap-3">
+				<div class="ml-auto flex shrink-0 items-center gap-2 md:gap-3">
 					<SinoTarefas />
 					<!-- docs/PRD-ajuda-nahel.md: ajuda passo a passo (Ctrl+K) -->
 					<NahelAssistente v-if="sessao.data?.nahel" />
-					<button v-if="!route.meta.semFiltros" type="button" class="rounded-md border border-borda px-2 py-1 text-xs md:hidden" :aria-expanded="String(verFiltros)" aria-controls="filtros-painel" @click="verFiltros = !verFiltros">
+					<button v-if="!route.meta.semFiltros" type="button" class="botao-topo md:hidden" :aria-expanded="String(verFiltros)" aria-controls="filtros-painel" @click="verFiltros = !verFiltros">
 						Filtros
 					</button>
-					<p class="hidden max-w-[10rem] truncate text-sm text-texto-suave sm:block" :title="sessao.data?.nome">{{ sessao.data?.nome }}</p>
+					<button type="button" class="botao-topo md:hidden" :aria-expanded="String(menuAberto)" aria-controls="menu-painel" @click="menuAberto = !menuAberto">
+						{{ menuAberto ? "Fechar" : "Menu" }}
+					</button>
+					<!-- menu do usuário: tema da tela e Desk -->
+					<div ref="contaRef" class="relative">
+						<button type="button" class="botao-topo max-w-[9rem] truncate" :aria-expanded="String(aberto === 'conta')" aria-controls="menu-conta" :title="sessao.data?.nome" @click="aberto = aberto === 'conta' ? null : 'conta'">
+							<span class="hidden sm:inline">{{ sessao.data?.nome || "Conta" }}</span><span class="sm:hidden">Conta</span> <span aria-hidden="true" class="text-[10px]">▾</span>
+						</button>
+						<div v-if="aberto === 'conta'" id="menu-conta" class="absolute right-0 top-full z-40 mt-1 w-56 rounded-md border border-borda bg-superficie p-2 text-sm shadow-lg">
+							<p class="truncate px-1 pb-2 font-medium">{{ sessao.data?.nome }}</p>
+							<label class="block px-1 text-xs text-texto-suave" for="tema-painel">Tema da tela</label>
+							<select id="tema-painel" :value="tema" class="mt-1 w-full rounded-md border border-borda bg-superficie px-2 py-1 text-sm text-texto" @change="aplicarTema($event.target.value)">
+								<option v-for="t in TEMAS" :key="t.valor" :value="t.valor">{{ t.rotulo }}</option>
+							</select>
+							<a v-if="sessao.data?.pode_abrir_desk" href="/app/ponto" class="item mt-2 w-full">Abrir no Desk</a>
+							<a href="/?cmd=web_logout" class="item w-full">Sair</a>
+						</div>
+					</div>
 				</div>
 			</div>
 			<!-- telas com filtros próprios (Tarefas, Conferência da folha) não mostram os de cima -->
@@ -63,10 +100,11 @@
 </template>
 
 <script setup>
-import { computed, provide, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { createResource } from "frappe-ui";
 import FiltrosPeriodo from "@/components/FiltrosPeriodo.vue";
+import { TEMAS, aplicarTema, tema } from "@/composables/tema";
 import NahelAssistente from "@/components/NahelAssistente.vue";
 import SinoTarefas from "@/components/tarefas/SinoTarefas.vue";
 
@@ -81,21 +119,68 @@ watch(
 );
 provide("tarefas", tarefas);
 
-// `soAdmin: true` = item só do administrador (o servidor também recusa)
-const MENU = [
-	{ nome: "Cockpit", rotulo: "Cockpit", exato: true },
-	{ nome: "Inconsistencias", rotulo: "Inconsistências" },
-	{ nome: "Cartao", rotulo: "Cartão ponto" },
-	{ nome: "Escalas", rotulo: "Escalas" },
-	{ nome: "Tarefas", rotulo: "Tarefas", contador: true },
-	{ nome: "Termos", rotulo: "Termos" },
-	{ nome: "BancoTalentos", rotulo: "Banco de Talentos" },
-	{ nome: "ConferenciaFolha", rotulo: "Conferência da folha", soRH: true },
-	{ nome: "Colaborador", rotulo: "Colaborador" },
+// Menu agrupado: no topo só o que se usa todo dia; telas parecidas num grupo. `soRH` = RH Ponto e administrador
+// (o servidor também recusa); `soAdmin` = só o administrador. Grupo sem `rotulo` = link direto.
+const GRUPOS = [
+	{ id: "cockpit", itens: [{ nome: "Cockpit", rotulo: "Cockpit", exato: true }] },
+	{
+		id: "ponto",
+		rotulo: "Ponto",
+		itens: [
+			{ nome: "Inconsistencias", rotulo: "Inconsistências" },
+			{ nome: "Cartao", rotulo: "Cartão ponto" },
+			{ nome: "Termos", rotulo: "Termos" },
+			{ nome: "ConferenciaFolha", rotulo: "Conferência eSocial", soRH: true },
+		],
+	},
+	{ id: "escalas", itens: [{ nome: "Escalas", rotulo: "Escalas" }] },
+	{ id: "tarefas", itens: [{ nome: "Tarefas", rotulo: "Tarefas", contador: true }] },
+	{
+		id: "pessoas",
+		rotulo: "Pessoas",
+		itens: [
+			{ nome: "Colaborador", rotulo: "Colaborador" },
+			{ nome: "BancoTalentos", rotulo: "Banco de Talentos" },
+		],
+	},
 ];
-const menu = computed(() => MENU.filter(
-		(item) => (!item.soAdmin || sessao.data?.admin) && (!item.soRH || sessao.data?.pode_abrir_desk),
-	));
+const pode = (item) => (!item.soAdmin || sessao.data?.admin) && (!item.soRH || sessao.data?.pode_abrir_desk);
+const grupos = computed(() =>
+	GRUPOS.map((g) => ({ ...g, itens: g.itens.filter(pode) })).filter((g) => g.itens.length)
+);
+const aberto = ref(null); // grupo ou "conta" aberto
+const menuAberto = ref(false); // celular
+const navRef = ref(null);
+const contaRef = ref(null);
+
+function grupoAtivo(g) {
+	return g.itens.some((i) => i.nome === route.name);
+}
+function rotuloAcessivel(item) {
+	return item.contador && tarefas.data?.abertas ? `${item.rotulo}, ${tarefas.data.abertas} aberta(s)` : item.rotulo;
+}
+function fecharFora(evento) {
+	if (navRef.value?.contains(evento.target) || contaRef.value?.contains(evento.target)) return;
+	aberto.value = null;
+}
+function fecharEsc(evento) {
+	if (evento.key === "Escape") aberto.value = null;
+}
+onMounted(() => {
+	document.addEventListener("click", fecharFora);
+	document.addEventListener("keydown", fecharEsc);
+});
+onBeforeUnmount(() => {
+	document.removeEventListener("click", fecharFora);
+	document.removeEventListener("keydown", fecharEsc);
+});
+watch(
+	() => route.name,
+	() => {
+		aberto.value = null;
+		menuAberto.value = false;
+	}
+);
 
 function irParaConteudo() {
 	const conteudo = document.getElementById("conteudo");
@@ -110,3 +195,18 @@ const sessao = createResource({
 });
 provide("sessao", sessao);
 </script>
+
+<style scoped>
+.item {
+	@apply flex items-center whitespace-nowrap rounded-md px-2.5 py-2 font-medium text-texto-suave hover:bg-superficie-suave md:py-1.5;
+}
+.ativo {
+	@apply !bg-primario-suave !text-primario-texto;
+}
+.contador {
+	@apply ml-1 rounded-full px-1.5 text-[10px] font-semibold;
+}
+.botao-topo {
+	@apply inline-flex items-center gap-1 rounded-md border border-borda px-2 py-1 text-xs md:text-sm;
+}
+</style>

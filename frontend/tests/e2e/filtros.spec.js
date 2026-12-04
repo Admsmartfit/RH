@@ -46,9 +46,13 @@ test("erro num bloco não derruba os outros", async ({ page }) => {
 
 test("o menu leva às três telas mantendo os filtros", async ({ page }) => {
 	await page.goto("/ponto?competencia=2026-08");
-	await page.getByRole("navigation", { name: "Telas do painel" }).getByRole("link", { name: "Inconsistências" }).click();
+	const menu = page.getByRole("navigation", { name: "Telas do painel" });
+	await menu.getByRole("button", { name: "Ponto" }).click();
+	await menu.getByRole("link", { name: "Inconsistências" }).click();
 	await expect(page).toHaveURL(/\/ponto\/inconsistencias\?competencia=2026-08/);
-	await page.getByRole("navigation", { name: "Telas do painel" }).getByRole("link", { name: "Colaborador" }).click();
+	await menu.getByRole("button", { name: "Pessoas" }).click();
+	await menu.getByRole("link", { name: "Colaborador" }).click();
 	await expect(page).toHaveURL(/\/ponto\/colaborador\?competencia=2026-08/);
+	await page.getByRole("button", { name: /Conta|Administrator/ }).click();
 	await expect(page.getByRole("link", { name: "Abrir no Desk" })).toHaveAttribute("href", "/app/ponto");
 });

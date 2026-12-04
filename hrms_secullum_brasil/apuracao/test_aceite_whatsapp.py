@@ -52,7 +52,7 @@ class TestAceiteWhatsapp(FrappeTestCase):
 		self.assertEqual(emp.whatsapp_numero_aceito, "27998761234")
 		registro = frappe.get_doc(aw.ACEITE, emp.whatsapp_aceite)
 		self.assertEqual(registro.acao, "Aceite")
-		self.assertEqual(registro.versao_texto, "1")
+		self.assertEqual(registro.versao_texto, aw.a.VERSAO_TEXTO)
 		aw.tocou(d["token"], "contato")
 		aw.tocou(d["token"], "mensagem")
 		registro.reload()

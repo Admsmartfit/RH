@@ -16,6 +16,7 @@ from frappe import _
 from frappe.utils import getdate, now_datetime
 
 from hrms_secullum_brasil.engine import auditoria_folha as af
+from hrms_secullum_brasil.engine import email_contabilidade as ec
 from hrms_secullum_brasil.ingestion import esocial
 
 DOCTYPE = "Conferencia Folha eSocial"
@@ -236,7 +237,9 @@ def _documento(company: str, competencia: str):
 	return frappe.get_doc({"doctype": DOCTYPE, "company": company, "competencia": competencia})
 
 
-def gravar(company: str, competencia: str, achados: list[af.Achado], eventos: int) -> str:
+def gravar(
+	company: str, competencia: str, achados: list[af.Achado], eventos: int, mensagem: str | None = None
+) -> str:
 	doc = _documento(company, competencia)
 	anteriores = {d.chave: d for d in doc.get("divergencias") or []}
 	linhas = []
@@ -267,13 +270,13 @@ def gravar(company: str, competencia: str, achados: list[af.Achado], eventos: in
 	contagem = af.resumo(achados)
 	doc.update(
 		{
-			"situacao": af.situacao(achados, tratadas),
+			"situacao": af.situacao(achados, tratadas, eventos),
 			"erros": contagem["erros"],
 			"avisos": contagem["avisos"],
 			"pessoas": contagem["pessoas"],
 			"eventos": eventos,
 			"conferido_em": now_datetime(),
-			"mensagem": None,
+			"mensagem": mensagem,
 		}
 	)
 	doc.save(ignore_permissions=True)
@@ -399,6 +402,8 @@ def detalhe(nome: str) -> dict:
 		"avisos": doc.avisos,
 		"conferido_em": str(doc.conferido_em or ""),
 		"mensagem": doc.mensagem,
+		"eventos": doc.eventos,
+		"pessoas": doc.pessoas,
 		"regras": {k: v[1] for k, v in af.REGRAS.items()},
 		"linhas": [
 			{
@@ -421,6 +426,81 @@ def detalhe(nome: str) -> dict:
 			for d in doc.divergencias
 		],
 	}
+
+
+def _mascarar(cpf: str) -> str:
+	return f"***.{cpf[3:6]}.***-{cpf[9:]}" if cpf and len(cpf) == 11 else cpf
+
+
+@frappe.whitelist()
+def por_colaborador(nome: str) -> list[dict]:
+	"""O que o programa tem e o que foi baixado do eSocial, por pessoa (para ver os lançamentos de cada um)."""
+	_exigir()
+	doc = frappe.get_doc(DOCTYPE, nome)
+	entrada = montar(doc.company, doc.competencia)
+	por_cpf: dict[str, list] = {}
+	for ev in entrada.eventos:
+		por_cpf.setdefault(ev.cpf, []).append(ev)
+	pessoas = [
+		(c.cpf, c.employee, c.nome, c.rubricas, c.sem_codigo, c.salario) for c in entrada.colaboradores
+	]
+	pessoas += [(r.cpf, None, r.nome, {}, (), None) for r in entrada.rpas]
+	vistos = {p[0] for p in pessoas}
+	pessoas += [
+		(cpf, _employee_do_cpf(doc.company, cpf), "", {}, (), None) for cpf in por_cpf if cpf not in vistos
+	]
+	saida = []
+	for cpf, employee, nome_pessoa, rubricas, sem_codigo, salario in pessoas:
+		eventos = []
+		for ev in sorted(por_cpf.get(cpf, []), key=lambda e: (e.tipo, str(e.data or ""))):
+			eventos.append(
+				{
+					"tipo": ev.tipo,
+					"competencia": ev.competencia,
+					"data": str(ev.data or ""),
+					"recibo": ev.recibo,
+					"retificacao": ev.retificacao,
+					"salario": float(ev.salario) if ev.salario is not None else None,
+					"rubricas": [{"codigo": r.codigo, "valor": float(r.valor)} for r in ev.rubricas],
+				}
+			)
+		saida.append(
+			{
+				"cpf": _mascarar(cpf),
+				"employee": employee,
+				"nome": nome_pessoa
+				or (frappe.db.get_value("Employee", employee, "employee_name") if employee else ""),
+				"salario": float(salario) if salario is not None else None,
+				"rubricas": [{"codigo": k, "valor": float(v)} for k, v in sorted(rubricas.items())],
+				"sem_codigo": list(sem_codigo),
+				"eventos": eventos,
+			}
+		)
+	return sorted(saida, key=lambda x: (not x["eventos"], x["nome"] or ""))
+
+
+@frappe.whitelist()
+def da_competencia(competencia: str, company: str | None = None) -> list[dict]:
+	"""Todas as conferências da competência (de uma empresa ou de todas), cada uma com as suas divergências e a
+	empresa: a tela mostra tudo junto e diz de qual empresa é cada pessoa."""
+	_exigir()
+	filtros = {"competencia": competencia}
+	if company:
+		filtros["company"] = company
+	nomes = frappe.get_all(DOCTYPE, filters=filtros, pluck="name", order_by="company asc")
+	return [detalhe(n) for n in nomes]
+
+
+@frappe.whitelist(methods=["POST"])
+def rodar_todas(competencia: str) -> dict:
+	""" "Conferir agora" com todas as empresas: uma conferência em fila por empresa com a busca configurada."""
+	_exigir()
+	empresas = frappe.get_all("Configuracao eSocial", pluck="company")
+	if not empresas:
+		frappe.throw(_("Nenhuma empresa tem a Configuracao eSocial."))
+	for company in empresas:
+		rodar(company, competencia)
+	return {"empresas": len(empresas)}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -469,7 +549,7 @@ def tratar(nome: str, linha: str, situacao: str, justificativa: str | None = Non
 	elif achados_abertos:
 		doc.situacao = "Avisos pendentes"
 	else:
-		doc.situacao = "Conferida"
+		doc.situacao = af.SEM_DADOS if not doc.eventos else "Conferida"
 	doc.save(ignore_permissions=True)
 	_atualizar_quadro()
 	return {"situacao": doc.situacao}
@@ -512,6 +592,166 @@ def exportar(nome: str):
 			]
 		)
 	arquivo = make_xlsx(linhas, "Divergencias")
+	if frappe.flags.so_planilha:
+		return arquivo.getvalue()
 	frappe.response["filename"] = f"conferencia-folha-{dados['company']}-{dados['competencia']}.xlsx"
 	frappe.response["filecontent"] = arquivo.getvalue()
 	frappe.response["type"] = "binary"
+
+
+# ------------------------------------------------------------------ e-mail à contabilidade
+
+
+def _linhas_para_email(doc, nomes=None) -> list:
+	"""As divergências que ainda pedem ação (não justificadas nem resolvidas), ou só as escolhidas."""
+	linhas = [d for d in doc.divergencias if d.situacao not in SITUACOES_TRATADAS]
+	if nomes:
+		linhas = [d for d in linhas if d.name in set(nomes)]
+	return linhas
+
+
+def _contatos(company: str) -> tuple[str, str]:
+	para, cc = frappe.db.get_value(
+		"Configuracao eSocial", company, ["email_contabilidade", "email_contabilidade_cc"]
+	) or ("", "")
+	return para or "", cc or ""
+
+
+@frappe.whitelist()
+def motivos(nome: str) -> dict:
+	"""Para a tela do e-mail: cada divergência aberta com os motivos prováveis (escolher quando houver mais de um)."""
+	_exigir()
+	doc = frappe.get_doc(DOCTYPE, nome)
+	para, cc = _contatos(doc.company)
+	return {
+		"para": para,
+		"cc": cc,
+		"outro": ec.OUTRO,
+		"linhas": [
+			{
+				"name": d.name,
+				"tipo": d.tipo,
+				"nome": d.nome,
+				"regra": d.regra,
+				"titulo": af.REGRAS.get(d.regra, ("", d.regra))[1],
+				"descricao": d.descricao,
+				"situacao": d.situacao,
+				"motivos": [{"valor": m[0], "rotulo": m[1]} for m in ec.motivos_da_regra(d.regra)],
+			}
+			for d in _linhas_para_email(doc)
+		],
+	}
+
+
+def _itens(doc, escolhas: list[dict]) -> list:
+	por_linha = {e.get("linha"): e for e in escolhas}
+	itens = []
+	for d in _linhas_para_email(doc, list(por_linha)):
+		e = por_linha[d.name]
+		itens.append(
+			ec.ItemEmail(
+				d.nome or "",
+				_mascarar(d.cpf),
+				d.regra,
+				af.REGRAS.get(d.regra, ("", d.regra))[1],
+				d.descricao or "",
+				e.get("motivo") or "",
+				e.get("texto_outro") or "",
+			)
+		)
+	return itens
+
+
+@frappe.whitelist(methods=["POST"])
+def previa_email(nome: str, escolhas) -> dict:
+	"""Monta o e-mail formal (editável na tela) com os motivos escolhidos."""
+	_exigir()
+	doc = frappe.get_doc(DOCTYPE, nome)
+	escolhas = frappe.parse_json(escolhas) or []
+	itens = _itens(doc, escolhas)
+	if not itens:
+		frappe.throw(_("Escolha ao menos uma divergência."))
+	erros = ec.erros_da_escolha(itens)
+	if erros:
+		frappe.throw("<br>".join(erros))
+	remetente = frappe.db.get_value("User", frappe.session.user, "full_name") or ""
+	assunto, corpo = ec.montar(_nome_empresa(doc.company), doc.competencia, itens, remetente)
+	para, cc = _contatos(doc.company)
+	return {"assunto": assunto, "corpo": corpo, "para": para, "cc": cc}
+
+
+def _html_do_email(corpo: str) -> str:
+	"""O texto editado pelo RH, com a faixa fixa "Sistema Automático RH" em destaque no topo."""
+	faixa = (
+		'<div style="background:#fef3c7;border:2px solid #b45309;border-radius:6px;padding:12px 16px;'
+		'margin-bottom:16px;font-family:Arial,sans-serif;color:#78350f">'
+		f'<b style="font-size:15px">{frappe.utils.escape_html(ec.AVISO_SISTEMA)}</b><br>'
+		"Este e-mail foi gerado pelo sistema de controle de ponto a partir da conferência com o eSocial."
+		"</div>"
+	)
+	linhas = [x for x in corpo.split(chr(10)) if ec.AVISO_SISTEMA not in x]
+	texto = frappe.utils.escape_html(chr(10).join(linhas).strip()).replace(chr(10), "<br>")
+	return f'{faixa}<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5">{texto}</div>'
+
+
+def tem_conta_de_saida() -> bool:
+	return bool(frappe.db.exists("Email Account", {"default_outgoing": 1, "enable_outgoing": 1}))
+
+
+def _nome_empresa(company: str) -> str:
+	return frappe.db.get_value("Company", company, "company_name") or company
+
+
+def _emails(texto: str) -> list[str]:
+	lista = [
+		e.strip() for e in str(texto or "").replace(";", ",").replace(chr(10), ",").split(",") if e.strip()
+	]
+	invalidos = [e for e in lista if not frappe.utils.validate_email_address(e)]
+	if invalidos:
+		frappe.throw(_("E-mail inválido: {0}").format(", ".join(invalidos)))
+	return lista
+
+
+@frappe.whitelist(methods=["POST"])
+def enviar_email(nome: str, para: str, assunto: str, corpo: str, linhas, cc: str | None = None) -> dict:
+	"""Envia o e-mail (texto editado pelo RH) com a planilha anexa e marca as divergências como cobradas."""
+	_exigir()
+	doc = frappe.get_doc(DOCTYPE, nome)
+	destinos, copias = _emails(para), _emails(cc)
+	if not destinos:
+		frappe.throw(_("Informe o e-mail da contabilidade."))
+	if not (assunto or "").strip() or not (corpo or "").strip():
+		frappe.throw(_("O assunto e o texto do e-mail não podem ficar vazios."))
+	if not tem_conta_de_saida():
+		frappe.throw(
+			_('Configure a conta de e-mail de saída (Email Account, "Default Outgoing") antes de enviar.')
+		)
+	escolhidas = _linhas_para_email(doc, frappe.parse_json(linhas) or [])
+	frappe.flags.so_planilha = True
+	try:
+		planilha = exportar(nome)
+	finally:
+		frappe.flags.so_planilha = False
+	frappe.sendmail(
+		recipients=destinos,
+		cc=copias,
+		subject=assunto.strip(),
+		message=_html_do_email(corpo),
+		attachments=[{"fname": f"conferencia-folha-{doc.competencia}.xlsx", "fcontent": planilha}],
+		reference_doctype=DOCTYPE,
+		reference_name=doc.name,
+		now=False,
+	)
+	agora = now_datetime()
+	for d in escolhidas:
+		d.situacao = "Cobrada do contador"
+		d.tratado_por = frappe.session.user
+		d.tratado_em = agora
+	doc.save(ignore_permissions=True)
+	doc.add_comment(
+		"Comment", _("E-mail à contabilidade ({0}): {1}").format(", ".join(destinos), assunto.strip())
+	)
+	if not _contatos(doc.company)[0]:
+		frappe.db.set_value("Configuracao eSocial", doc.company, "email_contabilidade", destinos[0])
+	_atualizar_quadro()
+	return {"situacao": doc.situacao, "cobradas": len(escolhidas)}

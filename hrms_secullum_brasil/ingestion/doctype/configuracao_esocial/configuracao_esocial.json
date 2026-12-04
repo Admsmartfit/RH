@@ -17,7 +17,10 @@
   "certificado_validade",
   "section_busca",
   "ultima_busca",
-  "ultima_busca_resumo"
+  "ultima_busca_resumo",
+  "section_contabilidade",
+  "email_contabilidade",
+  "email_contabilidade_cc"
  ],
  "fields": [
   {
@@ -96,6 +99,24 @@
    "fieldtype": "Small Text",
    "label": "Resumo",
    "read_only": 1
+  },
+  {
+   "fieldname": "section_contabilidade",
+   "fieldtype": "Section Break",
+   "label": "Contabilidade"
+  },
+  {
+   "fieldname": "email_contabilidade",
+   "fieldtype": "Data",
+   "options": "Email",
+   "label": "E-mail da contabilidade",
+   "description": "Para onde vai o e-mail da Conferência da folha."
+  },
+  {
+   "fieldname": "email_contabilidade_cc",
+   "fieldtype": "Small Text",
+   "label": "Com cópia para",
+   "description": "Outros e-mails, separados por vírgula (não precisam ter cadastro)."
   }
  ],
  "links": [],

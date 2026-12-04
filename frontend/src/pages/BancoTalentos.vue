@@ -1,9 +1,17 @@
 <template>
 	<div class="space-y-6">
 		<header class="flex flex-wrap items-end justify-between gap-3">
-			<div>
+			<div class="relative flex items-center gap-2">
 				<h1 class="text-xl font-semibold">Banco de Talentos</h1>
-				<p class="text-sm text-texto-suave">
+				<!-- RH, 04/12/2026: a explicação vira balão para não ocupar a tela -->
+				<button type="button" class="botao-p" :aria-expanded="String(comoFunciona)" aria-controls="como-funciona" @click="comoFunciona = !comoFunciona">
+					Como funciona?
+				</button>
+				<p
+					v-if="comoFunciona"
+					id="como-funciona"
+					class="absolute left-0 top-full z-20 mt-2 w-80 max-w-[90vw] rounded-md border border-borda bg-superficie p-3 text-sm shadow-lg"
+				>
 					Professores, recepção e limpeza sob demanda. Eles se cadastram pelo QR Code da unidade, passam pela triagem e
 					pela entrevista e só recebem ofertas depois das duas aprovações (gerente e RH).
 				</p>
@@ -129,12 +137,16 @@
 				<section role="dialog" aria-modal="true" aria-labelledby="titulo-qr" class="relative w-full max-w-sm rounded-lg border border-borda bg-superficie p-6 text-center shadow-xl">
 					<h2 id="titulo-qr" class="text-lg font-semibold">Banco de Talentos — {{ qr.empresa }}</h2>
 					<img v-if="qr.qr" :src="qr.qr" alt="QR Code do cadastro no Banco de Talentos" class="mx-auto mt-3 w-56 bg-white p-2" />
-					<p class="mt-3 break-all text-xs">{{ qr.url }}</p>
-					<div class="mt-4 flex justify-center gap-2">
+					<p class="mt-3 text-sm">{{ INSTRUCAO }}</p>
+					<p class="mt-2 break-all text-xs text-texto-suave">{{ qr.url }}</p>
+					<div class="mt-4 flex flex-wrap justify-center gap-2">
+						<button type="button" class="botao" @click="imprimir">Imprimir cartaz</button>
+						<button type="button" class="botao" title="Na janela de impressão, escolha &quot;Salvar como PDF&quot;" @click="imprimir">Salvar em PDF</button>
+						<button v-if="qr.qr" type="button" class="botao" @click="baixarQr">Baixar só o QR Code</button>
 						<button type="button" class="botao" @click="copiar">Copiar link</button>
-						<button type="button" class="botao" @click="imprimir">Imprimir</button>
 						<button ref="fecharQr" type="button" class="botao" @click="qr = null">Fechar</button>
 					</div>
+					<p class="mt-2 text-xs text-texto-suave">Para o PDF, escolha "Salvar como PDF" na janela de impressão.</p>
 				</section>
 			</div>
 		</Teleport>
@@ -178,6 +190,8 @@ const situacao = ref("Aprovado");
 const aviso = ref("");
 const dialogo = ref(null);
 const qr = ref(null);
+const comoFunciona = ref(false);
+const INSTRUCAO = "Professor, recepção ou limpeza: cadastre-se para trabalhar sob demanda. Aponte a câmera do celular para o QR Code.";
 const fecharQr = ref(null);
 const hoje = new Date().toLocaleDateString("sv-SE");
 
@@ -307,6 +321,12 @@ async function copiar() {
 		aviso.value = qr.value.url;
 	}
 }
+function baixarQr() {
+	const a = document.createElement("a");
+	a.href = qr.value.qr;
+	a.download = `qrcode-banco-de-talentos-${qr.value.empresa}.png`;
+	a.click();
+}
 function imprimir() {
 	const janela = window.open("", "_blank");
 	if (!janela) return;
@@ -317,7 +337,7 @@ function imprimir() {
 	const h1 = doc.createElement("h1");
 	h1.textContent = `Banco de Talentos — ${qr.value.empresa}`;
 	const p = doc.createElement("p");
-	p.textContent = "Professor, recepção ou limpeza: cadastre-se para trabalhar sob demanda. Aponte a câmera do celular:";
+	p.textContent = INSTRUCAO;
 	corpo.append(h1, p);
 	if (qr.value.qr) {
 		const img = doc.createElement("img");

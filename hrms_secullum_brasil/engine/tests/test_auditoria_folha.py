@@ -179,3 +179,8 @@ def test_resumo_situacao_e_chave():
 	assert af.situacao(achados, [af.chave(a) for a in achados]) == "Conferida"
 	assert af.competencia_de(date(2026, 1, 31)) == "2026-01"
 	assert af.REGRAS.keys() >= {a.regra for a in achados}
+
+
+def test_sem_evento_baixado_nao_e_conferida():
+	assert af.situacao([], eventos=0) == af.SEM_DADOS
+	assert af.situacao([], eventos=3) == "Conferida"

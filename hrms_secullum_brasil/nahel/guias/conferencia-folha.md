@@ -24,15 +24,25 @@ governo.
 - Onde acessar: [[desk-lista:Configuracao eSocial|Configuração eSocial]]
 
 ### Conferir uma competência
-- O que fazer: escolha a empresa e o mês e clique em **Conferir agora**. A busca roda em segundo plano; de madrugada
-  ela também roda sozinha.
-- Onde acessar: [[painel:conferencia-folha|Conferência da folha]]
+- O que fazer: a conferência roda sozinha todo dia às 5h30. Para ver, escolha a competência e **Todas as empresas**
+  (cada pessoa mostra a empresa dela) ou uma empresa só. **Conferir agora** antecipa a busca.
+- Onde acessar: [[painel:conferencia-folha|Conferência eSocial]]
+
+### Ver os lançamentos de um colaborador
+- O que fazer: clique em **Ver os lançamentos por colaborador**: de um lado o que o ponto mandou, do outro o que veio do
+  eSocial. "Sem dados do eSocial" quer dizer que nada foi baixado (confira a configuração).
+- Onde acessar: [[painel:conferencia-folha|Conferência eSocial]]
 
 ### Tratar as divergências
-- O que fazer: abra a competência. **Erros** a contabilidade precisa corrigir (clique em **Cobrei do contador**);
-  **Fora do padrão** você confere e clica em **Justificar** (o texto é obrigatório e vale nas próximas conferências).
-  Use **Planilha para o contador** para mandar a lista.
-- Onde acessar: [[painel:conferencia-folha|Conferência da folha]]
+- O que fazer: **Erros** a contabilidade precisa corrigir; **Fora do padrão** você confere e clica em **Justificar**.
+  Use **Resolvida** quando já foi corrigido.
+- Onde acessar: [[painel:conferencia-folha|Conferência eSocial]]
+
+### Mandar o e-mail à contabilidade
+- O que fazer: cadastre o **E-mail da contabilidade** na configuração. Na conferência, clique em **E-mail para a
+  contabilidade**, marque os casos, escolha o motivo provável de cada um, clique em **Gerar e-mail**, revise o texto
+  e clique em **Enviar à contabilidade**. A planilha vai anexa e os casos ficam como cobrados.
+- Onde acessar: [[desk-lista:Configuracao eSocial|Configuração eSocial]]
 
 ## Como testar
 - Ação: com o **Modo de teste** ligado, clique em **Conferir agora**.

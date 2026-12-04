@@ -1,18 +1,20 @@
 <template>
-	<!-- Conferência da folha com o eSocial (docs/PRD-conferencia-folha-esocial.md): só leitura do eSocial; os achados
-	e as regras vêm do servidor (payroll_handoff/conferencia_esocial.py → engine/auditoria_folha.py) -->
+	<!-- Conferência da folha com o eSocial (docs/PRD-conferencia-folha-esocial.md): só leitura do eSocial; os achados,
+	os motivos prováveis e o texto do e-mail vêm do servidor (conferencia_esocial.py → engine/auditoria_folha.py e
+	engine/email_contabilidade.py). Roda sozinha todo dia às 5h30; "Conferir agora" só antecipa. -->
 	<div class="space-y-4">
 		<header class="flex flex-wrap items-end gap-2">
 			<div class="flex-1">
-				<h1 class="text-xl font-semibold">Conferência da folha</h1>
+				<h1 class="text-xl font-semibold">Conferência eSocial</h1>
 				<p class="text-sm text-texto-suave">
-					O que o ponto mandou para a folha comparado com o que a contabilidade declarou no eSocial. O programa só lê o
-					eSocial: nada é enviado ao governo.
+					O ponto comparado com o que a contabilidade declarou no eSocial. Confere sozinho todo dia às 5h30 (mês anterior e
+					mês atual); o programa só lê o eSocial.
 				</p>
 			</div>
 			<label class="flex flex-col text-xs">
 				Empresa
 				<select v-model="empresa" class="campo mt-1">
+					<option value="">Todas as empresas</option>
 					<option v-for="e in empresas" :key="e.company" :value="e.company">{{ e.company }}</option>
 				</select>
 			</label>
@@ -20,7 +22,7 @@
 				Competência
 				<input v-model="competencia" type="month" class="campo mt-1" />
 			</label>
-			<button type="button" class="acao" :disabled="!empresa || !competencia || rodando" @click="rodar">Conferir agora</button>
+			<button type="button" class="acao" :disabled="!competencia || rodando || !empresas.length" @click="rodar">Conferir agora</button>
 		</header>
 
 		<p v-if="!lista.loading && !empresas.length" class="rounded-md bg-aviso-suave p-3 text-sm">
@@ -30,62 +32,74 @@
 		<p v-if="aviso" class="text-sm text-sucesso-texto" role="status">{{ aviso }}</p>
 		<p v-if="erro" class="rounded-md bg-perigo-suave p-2 text-sm text-perigo-texto" role="alert">{{ erro }}</p>
 
-		<section class="overflow-x-auto rounded-md border border-borda">
-			<table class="w-full text-sm">
-				<thead class="bg-superficie-suave text-left text-xs text-texto-suave">
-					<tr>
-						<th class="p-2">Competência</th>
-						<th class="p-2">Empresa</th>
-						<th class="p-2">Situação</th>
-						<th class="p-2 text-right">Erros</th>
-						<th class="p-2 text-right">Avisos</th>
-						<th class="p-2">Conferido em</th>
-					</tr>
-				</thead>
-				<tbody>
-					<tr
-						v-for="c in conferencias"
-						:key="c.name"
-						class="cursor-pointer border-t border-borda hover:bg-primario-suave"
-						:class="c.name === aberta ? 'bg-primario-suave' : ''"
-						tabindex="0"
-						@click="abrir(c.name)"
-						@keydown.enter="abrir(c.name)"
-					>
-						<td class="p-2 font-mono">{{ c.competencia }}</td>
-						<td class="p-2">{{ c.company }}</td>
-						<td class="p-2">
-							<span class="rounded px-2 py-0.5 text-xs" :class="COR[c.situacao] || ''">{{ c.situacao }}</span>
-							<span v-if="c.mensagem" class="block text-xs text-perigo-texto">{{ c.mensagem }}</span>
-						</td>
-						<td class="p-2 text-right">{{ c.erros }}</td>
-						<td class="p-2 text-right">{{ c.avisos }}</td>
-						<td class="p-2 text-xs">{{ quando(c.conferido_em) }}</td>
-					</tr>
-					<tr v-if="!conferencias.length">
-						<td colspan="6" class="p-3 text-texto-suave">Nenhuma conferência ainda.</td>
-					</tr>
-				</tbody>
-			</table>
-		</section>
+		<!-- resumo: uma linha por empresa e competência; clicar escolhe a competência -->
+		<details class="rounded-md border border-borda">
+			<summary class="cursor-pointer p-2 text-sm font-medium">Histórico das conferências ({{ conferencias.length }})</summary>
+			<div class="overflow-x-auto">
+				<table class="w-full text-sm">
+					<thead class="bg-superficie-suave text-left text-xs text-texto-suave">
+						<tr>
+							<th class="p-2">Competência</th>
+							<th class="p-2">Empresa</th>
+							<th class="p-2">Situação</th>
+							<th class="p-2 text-right">Erros</th>
+							<th class="p-2 text-right">Avisos</th>
+							<th class="p-2">Conferido em</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr
+							v-for="c in conferencias"
+							:key="c.name"
+							class="cursor-pointer border-t border-borda hover:bg-primario-suave"
+							tabindex="0"
+							@click="competencia = c.competencia"
+							@keydown.enter="competencia = c.competencia"
+						>
+							<td class="p-2 font-mono">{{ c.competencia }}</td>
+							<td class="p-2">{{ c.company }}</td>
+							<td class="p-2"><span class="rounded px-2 py-0.5 text-xs" :class="COR[c.situacao] || ''">{{ c.situacao }}</span></td>
+							<td class="p-2 text-right">{{ c.erros }}</td>
+							<td class="p-2 text-right">{{ c.avisos }}</td>
+							<td class="p-2 text-xs">{{ quando(c.conferido_em) }}</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		</details>
 
-		<section v-if="det" class="space-y-3" aria-live="polite">
+		<p v-if="!blocos.loading && !(blocos.data || []).length" class="text-sm text-texto-suave">
+			Nenhuma conferência de {{ competencia }} {{ empresa ? `para ${empresa}` : "" }} ainda. Clique em "Conferir agora".
+		</p>
+
+		<section v-for="b in blocos.data || []" :key="b.name" class="space-y-3 rounded-md border border-borda p-3" aria-live="polite">
 			<header class="flex flex-wrap items-center gap-2">
-				<h2 class="flex-1 text-base font-semibold">{{ det.company }} · {{ det.competencia }} — {{ det.situacao }}</h2>
-				<a class="acao" :href="`/api/method/hrms_secullum_brasil.payroll_handoff.conferencia_esocial.exportar?nome=${encodeURIComponent(det.name)}`">
-					Planilha para o contador
+				<h2 class="flex-1 text-base font-semibold">
+					{{ b.company }} · {{ b.competencia }}
+					<span class="ml-1 rounded px-2 py-0.5 text-xs font-normal" :class="COR[b.situacao] || ''">{{ b.situacao }}</span>
+				</h2>
+				<button v-if="abertasDe(b).length" type="button" class="acao" @click="abrirEmail(b)">E-mail para a contabilidade</button>
+				<a class="acao" :href="`/api/method/hrms_secullum_brasil.payroll_handoff.conferencia_esocial.exportar?nome=${encodeURIComponent(b.name)}`">
+					Planilha
 				</a>
 			</header>
-			<p v-if="!det.linhas.length" class="text-sm text-texto-suave">Nenhuma divergência: o eSocial bate com o ponto.</p>
-			<div v-for="grupo in grupos" :key="grupo.tipo" class="space-y-2">
+			<p class="text-sm text-texto-suave">
+				{{ b.eventos || 0 }} evento(s) baixado(s) do eSocial · {{ b.pessoas || 0 }} pessoa(s) com apontamento · conferido em
+				{{ quando(b.conferido_em) }}
+			</p>
+			<p v-if="b.mensagem" class="rounded-md bg-aviso-suave p-2 text-sm" role="alert">{{ b.mensagem }}</p>
+			<p v-if="!b.linhas.length && b.eventos" class="text-sm text-texto-suave">Nenhuma divergência: o eSocial bate com o ponto.</p>
+
+			<div v-for="grupo in gruposDe(b)" :key="grupo.tipo" class="space-y-2">
 				<h3 class="text-sm font-semibold">{{ grupo.titulo }} ({{ grupo.linhas.length }})</h3>
 				<article v-for="l in grupo.linhas" :key="l.name" class="rounded-md border border-borda p-3 text-sm">
 					<p class="font-medium">
 						{{ l.nome || "CPF " + l.cpf }}
-						<span class="font-normal text-texto-suave">· {{ det.regras[l.regra] || l.regra }} · {{ l.evento }}</span>
+						<span class="ml-1 rounded bg-superficie-suave px-1.5 py-0.5 text-xs font-normal">Empresa: {{ b.company }}</span>
+						<span class="font-normal text-texto-suave"> · {{ b.regras[l.regra] || l.regra }} · {{ l.evento }}</span>
 					</p>
 					<p>{{ l.descricao }}</p>
-					<p v-if="l.diferenca !== null && l.diferenca !== undefined" class="text-xs text-texto-suave">
+					<p v-if="Number(l.valor_programa) || Number(l.valor_esocial)" class="text-xs text-texto-suave">
 						Programa {{ moeda(l.valor_programa) }} · eSocial {{ moeda(l.valor_esocial) }} · diferença {{ moeda(l.diferenca) }}
 					</p>
 					<p class="text-xs">
@@ -94,16 +108,52 @@
 						<span v-if="l.tratado_por" class="ml-1 text-texto-suave">— {{ l.tratado_por }} {{ quando(l.tratado_em) }}</span>
 					</p>
 					<div class="mt-2 flex flex-wrap gap-2">
-						<button v-if="l.situacao !== 'Cobrada do contador'" type="button" class="acao" :disabled="ocupado" @click="tratar(l, 'Cobrada do contador')">
+						<button v-if="l.situacao !== 'Cobrada do contador'" type="button" class="acao" :disabled="ocupado" @click="tratar(b, l, 'Cobrada do contador')">
 							Cobrei do contador
 						</button>
-						<button type="button" class="acao" :disabled="ocupado" @click="justificando = l">Justificar</button>
-						<button v-if="l.situacao !== 'Resolvida'" type="button" class="acao" :disabled="ocupado" @click="tratar(l, 'Resolvida')">Resolvida</button>
-						<button v-if="l.situacao !== 'Aberta'" type="button" class="acao" :disabled="ocupado" @click="tratar(l, 'Aberta')">Reabrir</button>
+						<button type="button" class="acao" :disabled="ocupado" @click="justificando = { b, l }">Justificar</button>
+						<button v-if="l.situacao !== 'Resolvida'" type="button" class="acao" :disabled="ocupado" @click="tratar(b, l, 'Resolvida')">Resolvida</button>
+						<button v-if="l.situacao !== 'Aberta'" type="button" class="acao" :disabled="ocupado" @click="tratar(b, l, 'Aberta')">Reabrir</button>
 						<router-link v-if="l.employee" class="acao" :to="{ name: 'Colaborador', params: { employee: l.employee } }">Colaborador</router-link>
 					</div>
 				</article>
 			</div>
+
+			<div>
+				<button type="button" class="acao" :aria-expanded="String(Boolean(pessoas[b.name]))" @click="alternarPessoas(b)">
+					{{ pessoas[b.name] ? "Esconder" : "Ver" }} os lançamentos por colaborador
+				</button>
+			</div>
+			<section v-if="pessoas[b.name]" class="space-y-2" :aria-label="`Lançamentos por colaborador de ${b.company}`">
+				<input v-model="buscaPessoa" type="search" class="campo w-full md:w-72" placeholder="Buscar pelo nome" aria-label="Buscar pelo nome" />
+				<p v-if="pessoas[b.name] === 'carregando'" class="text-sm text-texto-suave">Carregando…</p>
+				<template v-else>
+					<details v-for="p in filtrarPessoas(pessoas[b.name])" :key="p.cpf" class="rounded-md border border-borda p-2 text-sm">
+						<summary class="cursor-pointer">
+							<b>{{ p.nome || "Sem cadastro" }}</b>
+							<span class="text-texto-suave"> · {{ b.company }} · CPF {{ p.cpf }} · {{ p.eventos.length }} evento(s) no eSocial · {{ p.rubricas.length }} rubrica(s) no ponto</span>
+						</summary>
+						<div class="mt-2 grid gap-3 md:grid-cols-2">
+							<div>
+								<h4 class="text-xs font-semibold">No programa (Fechamento de Ponto)</h4>
+								<p v-if="p.salario" class="text-xs">Salário vigente: {{ moeda(p.salario) }}</p>
+								<p v-for="r in p.rubricas" :key="r.codigo" class="text-xs">Rubrica {{ r.codigo }}: {{ moeda(r.valor) }}</p>
+								<p v-if="p.sem_codigo.length" class="text-xs text-perigo-texto">Sem "Código na folha": {{ p.sem_codigo.join(", ") }}</p>
+								<p v-if="!p.rubricas.length && !p.salario" class="text-xs text-texto-suave">Nada lançado.</p>
+							</div>
+							<div>
+								<h4 class="text-xs font-semibold">Baixado do eSocial</h4>
+								<p v-if="!p.eventos.length" class="text-xs text-texto-suave">Nenhum evento baixado.</p>
+								<div v-for="(e, i) in p.eventos" :key="i" class="text-xs">
+									<b>{{ e.tipo }}</b> {{ e.competencia || quando(e.data) }}<span v-if="e.retificacao"> (retificação)</span>
+									<span v-if="e.salario"> · salário {{ moeda(e.salario) }}</span>
+									<span v-for="r in e.rubricas" :key="r.codigo" class="block pl-3">Rubrica {{ r.codigo }}: {{ moeda(r.valor) }}</span>
+								</div>
+							</div>
+						</div>
+					</details>
+				</template>
+			</section>
 		</section>
 
 		<DialogoTexto
@@ -112,16 +162,68 @@
 			titulo="Justificar a divergência"
 			descricao="Explique por que está certo assim (fica registrado com o seu nome e vale nas próximas conferências)."
 			rotulo-texto="Justificativa"
-			:texto-inicial="justificando.justificativa || ''"
-			:enviar="({ texto }) => tratar(justificando, 'Justificada', texto)"
+			:texto-inicial="justificando.l.justificativa || ''"
+			:enviar="({ texto }) => tratar(justificando.b, justificando.l, 'Justificada', texto)"
 			@fechar="justificando = null"
 			@concluido="justificando = null"
 		/>
+
+		<!-- e-mail à contabilidade: 1) escolher o motivo provável de cada divergência; 2) revisar/editar e enviar -->
+		<Teleport to="body">
+			<div v-if="email" class="fixed inset-0 z-[60] flex items-center justify-center p-3" @keydown.esc="email = null">
+				<div class="absolute inset-0 bg-black/40" aria-hidden="true" @click="email = null"></div>
+				<section role="dialog" aria-modal="true" aria-labelledby="titulo-email" class="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-lg border border-borda bg-superficie p-5 shadow-xl">
+					<h2 id="titulo-email" class="text-lg font-semibold">E-mail para a contabilidade — {{ email.bloco.company }}</h2>
+					<p v-if="email.carregando" class="mt-3 text-sm">Carregando…</p>
+
+					<template v-else-if="email.passo === 1">
+						<p class="mt-1 text-sm text-texto-suave">Marque o que vai no e-mail e escolha o motivo mais provável de cada caso.</p>
+						<fieldset v-for="l in email.linhas" :key="l.name" class="mt-3 rounded-md border border-borda p-3 text-sm">
+							<legend class="px-1">
+								<label class="flex items-center gap-2 font-medium">
+									<input v-model="l.incluir" type="checkbox" />
+									{{ l.nome || "Sem cadastro" }} — {{ l.titulo }}
+								</label>
+							</legend>
+							<p class="text-xs text-texto-suave">{{ l.descricao }}</p>
+							<div v-if="l.incluir" class="mt-2 space-y-1">
+								<label v-for="m in l.motivos" :key="m.valor" class="flex items-start gap-2">
+									<input v-model="l.motivo" type="radio" :name="`motivo-${l.name}`" :value="m.valor" />
+									<span>{{ m.rotulo }}</span>
+								</label>
+								<label class="flex items-start gap-2">
+									<input v-model="l.motivo" type="radio" :name="`motivo-${l.name}`" :value="email.outro" />
+									<span>Outro motivo</span>
+								</label>
+								<input v-if="l.motivo === email.outro" v-model="l.texto_outro" type="text" class="campo w-full" placeholder="Escreva o motivo" />
+							</div>
+						</fieldset>
+						<div class="mt-4 flex justify-end gap-2">
+							<button type="button" class="acao" @click="email = null">Cancelar</button>
+							<button type="button" class="acao" :disabled="email.ocupado || !email.linhas.some((l) => l.incluir)" @click="gerarEmail">Gerar e-mail</button>
+						</div>
+					</template>
+
+					<template v-else>
+						<p class="mt-1 text-sm text-texto-suave">Revise e edite à vontade. A planilha das divergências vai anexa.</p>
+						<label class="mt-3 block text-xs">Para<input v-model="email.para" type="text" class="campo mt-1 w-full" placeholder="contabilidade@exemplo.com.br" /></label>
+						<label class="mt-2 block text-xs">Com cópia (separe por vírgula)<input v-model="email.cc" type="text" class="campo mt-1 w-full" /></label>
+						<label class="mt-2 block text-xs">Assunto<input v-model="email.assunto" type="text" class="campo mt-1 w-full" /></label>
+						<label class="mt-2 block text-xs">Texto<textarea v-model="email.corpo" rows="16" class="campo mt-1 w-full font-mono text-xs"></textarea></label>
+						<div class="mt-4 flex flex-wrap justify-end gap-2">
+							<button type="button" class="acao" @click="email.passo = 1">Voltar</button>
+							<button type="button" class="acao" :disabled="email.ocupado" @click="enviarEmail">Enviar à contabilidade</button>
+						</div>
+					</template>
+					<p v-if="email.erro" class="mt-2 whitespace-pre-line rounded-md bg-perigo-suave p-2 text-sm text-perigo-texto" role="alert">{{ email.erro }}</p>
+				</section>
+			</div>
+		</Teleport>
 	</div>
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { call, createResource } from "frappe-ui";
 import DialogoTexto from "@/components/DialogoTexto.vue";
 import { mensagem } from "@/utils/erros";
@@ -132,47 +234,73 @@ const COR = {
 	"Com erros": "bg-perigo-suave text-perigo-texto",
 	"Avisos pendentes": "bg-aviso-suave",
 	Conferida: "bg-sucesso-suave text-sucesso-texto",
+	"Sem dados do eSocial": "bg-aviso-suave",
 	Erro: "bg-perigo-suave text-perigo-texto",
 };
+const TRATADAS = ["Justificada", "Resolvida"];
 
 const hoje = new Date();
 const anterior = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1);
-const empresa = ref("");
+const empresa = ref(""); // vazio = todas as empresas
 const competencia = ref(`${anterior.getFullYear()}-${String(anterior.getMonth() + 1).padStart(2, "0")}`);
-const aberta = ref(null);
 const rodando = ref(false);
 const ocupado = ref(false);
 const aviso = ref("");
 const erro = ref("");
 const justificando = ref(null);
+const pessoas = reactive({}); // conferência -> lista | "carregando"
+const buscaPessoa = ref("");
+const email = ref(null);
 
 const lista = createResource({ url: `${API}.lista`, auto: true });
 const empresas = computed(() => lista.data?.empresas || []);
 const conferencias = computed(() => (lista.data?.conferencias || []).filter((c) => !empresa.value || c.company === empresa.value));
-watch(empresas, (lst) => {
-	if (!empresa.value && lst.length) empresa.value = lst[0].company;
+
+const blocos = createResource({
+	url: `${API}.da_competencia`,
+	makeParams: () => ({ competencia: competencia.value, company: empresa.value || undefined }),
+	auto: true,
+});
+watch([empresa, competencia], () => {
+	for (const k of Object.keys(pessoas)) delete pessoas[k];
+	blocos.reload();
 });
 
-const detalhe = createResource({ url: `${API}.detalhe`, makeParams: () => ({ nome: aberta.value }) });
-const det = computed(() => (aberta.value ? detalhe.data : null));
-const grupos = computed(() => {
-	const linhas = det.value?.linhas || [];
+function gruposDe(b) {
 	return [
-		{ tipo: "Erro", titulo: "Erros (a contabilidade precisa corrigir)", linhas: linhas.filter((l) => l.tipo === "Erro") },
-		{ tipo: "Aviso", titulo: "Fora do padrão (confira e justifique)", linhas: linhas.filter((l) => l.tipo === "Aviso") },
+		{ tipo: "Erro", titulo: "Erros (a contabilidade precisa corrigir)", linhas: b.linhas.filter((l) => l.tipo === "Erro") },
+		{ tipo: "Aviso", titulo: "Fora do padrão (confira e justifique)", linhas: b.linhas.filter((l) => l.tipo === "Aviso") },
 	].filter((g) => g.linhas.length);
-});
-
+}
+function abertasDe(b) {
+	return b.linhas.filter((l) => !TRATADAS.includes(l.situacao));
+}
 function quando(iso) {
 	if (!iso) return "";
 	const [d, h] = String(iso).split(" ");
 	const [a, m, dia] = d.split("-");
 	return `${dia}/${m}/${a}${h ? ` ${h.slice(0, 5)}` : ""}`;
 }
+function filtrarPessoas(lst) {
+	const termo = buscaPessoa.value.trim().toLowerCase();
+	return (lst || []).filter((p) => !termo || (p.nome || "").toLowerCase().includes(termo));
+}
+async function alternarPessoas(b) {
+	if (pessoas[b.name]) {
+		delete pessoas[b.name];
+		return;
+	}
+	pessoas[b.name] = "carregando";
+	try {
+		pessoas[b.name] = await call(`${API}.por_colaborador`, { nome: b.name });
+	} catch (e) {
+		delete pessoas[b.name];
+		erro.value = mensagem(e);
+	}
+}
 
-function abrir(nome) {
-	aberta.value = nome;
-	detalhe.reload();
+async function recarregar() {
+	await Promise.all([blocos.reload(), lista.reload()]);
 }
 
 async function rodar() {
@@ -180,10 +308,10 @@ async function rodar() {
 	erro.value = "";
 	aviso.value = "";
 	try {
-		const r = await call(`${API}.rodar`, { company: empresa.value, competencia: competencia.value });
+		if (empresa.value) await call(`${API}.rodar`, { company: empresa.value, competencia: competencia.value });
+		else await call(`${API}.rodar_todas`, { competencia: competencia.value });
 		aviso.value = "Na fila: o eSocial é consultado em segundo plano. Atualize em alguns minutos.";
-		await lista.reload();
-		abrir(r.name);
+		await recarregar();
 	} catch (e) {
 		erro.value = mensagem(e);
 	} finally {
@@ -191,19 +319,78 @@ async function rodar() {
 	}
 }
 
-async function tratar(linha, situacao, justificativa = null) {
+async function tratar(b, linha, situacao, justificativa = null) {
 	ocupado.value = true;
 	erro.value = "";
 	try {
-		const r = await call(`${API}.tratar`, { nome: det.value.name, linha: linha.name, situacao, justificativa });
-		aviso.value = `Registrado. Situação da competência: ${r.situacao}.`;
-		await Promise.all([detalhe.reload(), lista.reload()]);
+		const r = await call(`${API}.tratar`, { nome: b.name, linha: linha.name, situacao, justificativa });
+		aviso.value = `Registrado. Situação de ${b.company}: ${r.situacao}.`;
+		await recarregar();
 		return r;
 	} catch (e) {
 		if (justificativa !== null) throw e;
 		erro.value = mensagem(e);
 	} finally {
 		ocupado.value = false;
+	}
+}
+
+async function abrirEmail(b) {
+	email.value = { bloco: b, carregando: true, passo: 1, linhas: [], erro: "" };
+	try {
+		const r = await call(`${API}.motivos`, { nome: b.name });
+		Object.assign(email.value, {
+			carregando: false,
+			outro: r.outro,
+			para: r.para,
+			cc: r.cc,
+			// com um motivo só, ele já vem escolhido; com mais de um, o RH escolhe
+			linhas: r.linhas.map((l) => ({ ...l, incluir: l.tipo === "Erro", motivo: l.motivos.length === 1 ? l.motivos[0].valor : "", texto_outro: "" })),
+		});
+	} catch (e) {
+		email.value = null;
+		erro.value = mensagem(e);
+	}
+}
+function escolhidas() {
+	return email.value.linhas.filter((l) => l.incluir);
+}
+async function gerarEmail() {
+	const e = email.value;
+	e.ocupado = true;
+	e.erro = "";
+	try {
+		const r = await call(`${API}.previa_email`, {
+			nome: e.bloco.name,
+			escolhas: JSON.stringify(escolhidas().map((l) => ({ linha: l.name, motivo: l.motivo, texto_outro: l.texto_outro }))),
+		});
+		Object.assign(e, { assunto: r.assunto, corpo: r.corpo, para: e.para || r.para, cc: e.cc || r.cc, passo: 2 });
+	} catch (x) {
+		e.erro = mensagem(x).replace(/<br\s*\/?>/g, "\n");
+	} finally {
+		e.ocupado = false;
+	}
+}
+async function enviarEmail() {
+	const e = email.value;
+	e.ocupado = true;
+	e.erro = "";
+	try {
+		const r = await call(`${API}.enviar_email`, {
+			nome: e.bloco.name,
+			para: e.para,
+			cc: e.cc,
+			assunto: e.assunto,
+			corpo: e.corpo,
+			linhas: JSON.stringify(escolhidas().map((l) => l.name)),
+		});
+		aviso.value = `E-mail enviado à contabilidade de ${e.bloco.company}; ${r.cobradas} divergência(s) marcada(s) como cobrada(s).`;
+		email.value = null;
+		await recarregar();
+	} catch (x) {
+		e.erro = mensagem(x);
+	} finally {
+		if (email.value) e.ocupado = false;
 	}
 }
 </script>

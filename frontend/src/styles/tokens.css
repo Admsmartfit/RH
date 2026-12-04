@@ -46,8 +46,10 @@
 	--tl-noturno: #4338ca;
 }
 
+/* Tema escolhido no painel (composables/tema.js): data-tema="claro" | "escuro"; sem ele vale o sistema */
 @media (prefers-color-scheme: dark) {
-	:root {
+	:root:not([data-tema="claro"]) {
+		color-scheme: dark;
 		--background: #0f172a;
 		--surface: #1e293b;
 		--surface-muted: #273449;
@@ -88,4 +90,47 @@
 		--tl-intervalo: #475569;
 		--tl-noturno: #a5b4fc;
 	}
+}
+
+:root[data-tema="escuro"] {
+	color-scheme: dark;
+	--background: #0f172a;
+	--surface: #1e293b;
+	--surface-muted: #273449;
+	--border: #334155;
+	--text: #f1f5f9;
+	--text-muted: #b6c2d3;
+
+	--primary: #38bdf8;
+	--primary-text: #7dd3fc;
+	--primary-soft: #0c4a6e;
+	--primary-strong: #7dd3fc;
+	--on-primary-strong: #0f172a;
+
+	--status-compliant: #34d399;
+	--status-compliant-text: #6ee7b7;
+	--status-compliant-soft: #064e3b;
+
+	--status-warning: #fbbf24;
+	--status-warning-text: #fcd34d;
+	--status-warning-soft: #78350f;
+
+	--status-danger: #f87171;
+	--status-danger-text: #fca5a5;
+	--status-danger-soft: #7f1d1d;
+
+	--status-neutral: #94a3b8;
+	--status-neutral-text: #cbd5e1;
+	--status-neutral-soft: #334155;
+
+	--focus: #7dd3fc;
+
+	--tl-previsto: #334155;
+	--tl-tolerancia: #0c4a6e;
+	--tl-trabalhado: #34d399;
+	--tl-extra: #38bdf8;
+	--tl-atraso: #fbbf24;
+	--tl-falta: #f87171;
+	--tl-intervalo: #475569;
+	--tl-noturno: #a5b4fc;
 }

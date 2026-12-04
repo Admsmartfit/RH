@@ -56,7 +56,7 @@ const routes = [
 				path: "conferencia-folha",
 				name: "ConferenciaFolha",
 				component: () => import("@/pages/ConferenciaFolha.vue"),
-				meta: { titulo: "Conferência da folha", semFiltros: true },
+				meta: { titulo: "Conferência eSocial", semFiltros: true },
 			},
 		],
 	},

@@ -97,3 +97,37 @@ class TestConferenciaESocial(FrappeTestCase):
 		texto = esocial.sem_dados_sensiveis(ex.afastamento("X", "11122233344", "2026-11-01"))
 		self.assertNotIn("infoAtestado", texto)
 		self.assertIn("dtIniAfast", texto)
+
+	def test_por_colaborador_mostra_o_que_foi_baixado(self):
+		doc = self.conferir()
+		pessoas = {p["employee"]: p for p in ce.por_colaborador(doc.name) if p["employee"]}
+		eu = pessoas[self.employee]
+		self.assertIn("S-2200", [e["tipo"] for e in eu["eventos"]])
+		self.assertIn("***", eu["cpf"])
+		self.assertEqual(ce.detalhe(doc.name)["eventos"], doc.eventos)
+
+	def test_email_para_a_contabilidade(self):
+		doc = self.conferir()
+		linha = self.minhas(doc)["CONC-ADM"]
+		dados = ce.motivos(doc.name)
+		opcoes = next(x for x in dados["linhas"] if x["name"] == linha.name)["motivos"]
+		self.assertGreater(len(opcoes), 1)
+		with self.assertRaises(frappe.ValidationError):
+			ce.previa_email(doc.name, [{"linha": linha.name}])
+		previa = ce.previa_email(doc.name, [{"linha": linha.name, "motivo": "data_diferente"}])
+		self.assertIn("Prezados", previa["corpo"])
+		self.assertNotIn(self.digitos, previa["corpo"])
+		with self.assertRaises(frappe.ValidationError):
+			ce.enviar_email(doc.name, "nao-e-email", previa["assunto"], previa["corpo"], [linha.name])
+		with (
+			patch.object(frappe, "sendmail") as envio,
+			patch.object(ce, "tem_conta_de_saida", return_value=True),
+			patch.object(frappe, "enqueue"),
+		):
+			ce.enviar_email(
+				doc.name, "contador@example.com", previa["assunto"], "Texto editado", [linha.name]
+			)
+		self.assertEqual(envio.call_args.kwargs["recipients"], ["contador@example.com"])
+		self.assertIn("Texto editado", envio.call_args.kwargs["message"])
+		doc.reload()
+		self.assertEqual(self.minhas(doc)["CONC-ADM"].situacao, "Cobrada do contador")
