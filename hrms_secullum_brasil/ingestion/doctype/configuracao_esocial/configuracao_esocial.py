@@ -7,6 +7,9 @@ class ConfiguracaoeSocial(Document):
 	def validate(self):
 		from hrms_secullum_brasil.ingestion import esocial
 
+		if (self.acessos_por_dia or 0) > 10:
+			frappe.throw(_("O eSocial permite no máximo 10 acessos por dia para a empresa toda."))
+
 		if not self.certificado:
 			self.certificado_titular = None
 			self.certificado_validade = None

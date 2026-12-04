@@ -141,3 +141,43 @@ class TestConferenciaESocial(FrappeTestCase):
 		self.assertNotIn("CONC-ADM", self.minhas(doc))
 		self.assertIn("10 acessos", doc.mensagem)
 		self.assertEqual(doc.situacao, "Consulta em andamento")
+
+	def test_teto_de_acessos_por_empresa(self):
+		frappe.db.set_value("Configuracao eSocial", EMPRESA, "acessos_por_dia", 3)
+		chave = esocial._chave_empresa(EMPRESA)
+		self.addCleanup(frappe.cache.delete_value, chave)
+		frappe.cache.set_value(chave, 3)
+		self.assertEqual(esocial.orcamento_de_hoje(EMPRESA), 0)
+		frappe.cache.set_value(chave, 1)
+		self.assertEqual(esocial.orcamento_de_hoje(EMPRESA), 2)
+
+	def test_importar_arquivo_do_portal_grava_e_marca_o_periodo(self):
+		import io
+		import zipfile
+
+		buf = io.BytesIO()
+		sufixo = hash_curto()
+		with zipfile.ZipFile(buf, "w") as z:
+			z.writestr("adm.xml", ex.admissao(f"I{sufixo}", self.digitos, "2026-11-03", "2000.00"))
+		frappe.db.set_value("Configuracao eSocial", EMPRESA, "consultas_feitas", "{}")
+		resumo = esocial.importar_arquivo(
+			EMPRESA,
+			buf.getvalue(),
+			"pacote.zip",
+			frappe.utils.getdate("2026-10-04"),
+			frappe.utils.getdate("2026-11-03"),
+		)
+		self.assertEqual(resumo["novos"], 1)
+		self.assertIn("2026-11", resumo["competencias"])
+		pend = esocial.pendentes(EMPRESA, "2026-11", *ce.periodo("2026-11"))
+		self.assertNotIn("admissao", pend.get(self.digitos, set()))
+		guia = ce.guia_importacao("2026-11")
+		self.assertEqual((guia["inicio"], guia["fim"]), ("2026-11-16", "2026-12-15"))
+		with self.assertRaises(frappe.ValidationError):
+			esocial.importar_arquivo(
+				EMPRESA,
+				b"<x/>",
+				"x.xml",
+				frappe.utils.getdate("2026-10-01"),
+				frappe.utils.getdate("2026-12-01"),
+			)

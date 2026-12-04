@@ -841,3 +841,61 @@ def enviar_email(nome: str, para: str, assunto: str, corpo: str, linhas, cc: str
 		frappe.db.set_value("Configuracao eSocial", doc.company, "email_contabilidade", destinos[0])
 	_atualizar_quadro()
 	return {"situacao": doc.situacao, "cobradas": len(escolhidas)}
+
+
+# ------------------------------------------------------------------ importação do arquivo do portal
+
+PORTAL_ESOCIAL = "https://login.esocial.gov.br/login.aspx"
+
+
+@frappe.whitelist()
+def guia_importacao(competencia: str) -> dict:
+	"""Passo a passo para baixar o arquivo no portal do eSocial, com o período certo da competência."""
+	_exigir()
+	from hrms_secullum_brasil.integrations.esocial import regras
+
+	periodo(competencia)
+	ini, fim = regras.janela_da_folha(competencia)
+	de, ate = ini.strftime("%d/%m/%Y"), fim.strftime("%d/%m/%Y")
+	return {
+		"link": PORTAL_ESOCIAL,
+		"inicio": f"{ini:%Y-%m-%d}",
+		"fim": f"{fim:%Y-%m-%d}",
+		"passos": [
+			"Abra o portal do eSocial pelo link abaixo e entre com o certificado digital da empresa (ou gov.br do "
+			"responsável).",
+			"Escolha o perfil e o CNPJ da empresa que você vai conferir.",
+			'No menu de cima, clique em "Download" e depois em "Solicitação".',
+			f'Escolha "Todos os eventos" e preencha o período de {de} a {ate} (a folha de {competencia[5:]}/'
+			f"{competencia[:4]} é transmitida até o dia 15 do mês seguinte; até 35 dias por pedido).",
+			'Clique em "Solicitar". O eSocial prepara o arquivo em algumas horas.',
+			'Volte em "Download" > "Consulta". Quando a situação for "Disponível", clique para baixar o ZIP '
+			"(ele fica disponível por cerca de 7 dias).",
+			'Aqui, clique em "Escolher o arquivo", selecione o ZIP baixado, confira o período e clique em "Importar".',
+		],
+		"avisos": [
+			"O download pelo portal não usa os acessos diários do webservice da contabilidade.",
+			"O portal aceita até 12 pedidos por dia; um por mês basta.",
+			"O arquivo tem dados pessoais: depois de importar, apague-o do computador.",
+		],
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def importar_arquivo(company: str, inicio: str, fim: str) -> dict:
+	"""Recebe o ZIP/XML baixado do portal, grava os eventos e refaz a conferência dos meses que ele cobre."""
+	_exigir()
+	if not frappe.db.exists("Configuracao eSocial", company):
+		frappe.throw(_("Cadastre a Configuração eSocial da empresa {0}.").format(company))
+	arquivo = (frappe.request.files or {}).get("arquivo") if frappe.request else None
+	if arquivo is None:
+		frappe.throw(_("Escolha o arquivo baixado do eSocial."))
+	conteudo = arquivo.stream.read()
+	resumo = esocial.importar_arquivo(
+		company, conteudo, arquivo.filename or "", getdate(inicio), getdate(fim)
+	)
+	comps = set(resumo["competencias"])
+	for comp in comps:
+		conferir(company, comp, baixar=False)
+	_atualizar_quadro()
+	return resumo

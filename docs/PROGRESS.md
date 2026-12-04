@@ -3247,3 +3247,6 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
   janela, em sequência, com o limite diário; quem falta consultar fica "Consulta em andamento" em vez de aviso.
   Limitação: sem a consulta do empregador, CPF que está no eSocial e não no programa não é descoberto (CONC-SEM-CADASTRO
   só com eventos já baixados).
+- Teto de 3 acessos por dia por empresa (configurável) e importação do arquivo baixado no portal do eSocial, com
+  manual passo a passo e link (04/12/2026). Pendência: conferir a importação com um ZIP real do portal (o formato foi
+  feito pelo manual; o usuário ainda não tem o arquivo).

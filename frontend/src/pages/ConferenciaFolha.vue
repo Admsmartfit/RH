@@ -23,6 +23,7 @@
 				<input v-model="competencia" type="month" class="campo mt-1" />
 			</label>
 			<button type="button" class="acao" :disabled="!competencia || rodando || !empresas.length" @click="rodar">Conferir agora</button>
+			<button type="button" class="acao" :disabled="!competencia || !empresas.length" @click="abrirImportacao">Importar arquivo do eSocial</button>
 		</header>
 
 		<p v-if="!lista.loading && !empresas.length" class="rounded-md bg-aviso-suave p-3 text-sm">
@@ -181,6 +182,44 @@
 			@concluido="justificando = null"
 		/>
 
+		<!-- importar o arquivo baixado no portal do eSocial: primeiro o passo a passo (vem do servidor), depois o envio -->
+		<Teleport to="body">
+			<div v-if="imp" class="fixed inset-0 z-[60] flex items-center justify-center p-3" @keydown.esc="imp = null">
+				<div class="absolute inset-0 bg-black/40" aria-hidden="true" @click="imp = null"></div>
+				<section role="dialog" aria-modal="true" aria-labelledby="titulo-imp" class="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-borda bg-superficie p-5 shadow-xl">
+					<h2 id="titulo-imp" class="text-lg font-semibold">Importar o arquivo do eSocial — {{ competencia }}</h2>
+					<p v-if="!imp.guia" class="mt-3 text-sm">Carregando…</p>
+					<template v-else>
+						<p class="mt-1 text-sm text-texto-suave">Baixe o arquivo no portal do eSocial e traga para cá. Não gasta os acessos diários.</p>
+						<ol class="mt-3 list-decimal space-y-2 pl-5 text-sm">
+							<li v-for="(p, i) in imp.guia.passos" :key="i">{{ p }}</li>
+						</ol>
+						<a :href="imp.guia.link" target="_blank" rel="noopener" class="acao mt-3">Abrir o portal do eSocial ↗</a>
+						<ul class="mt-3 space-y-1 text-xs text-texto-suave">
+							<li v-for="(a, i) in imp.guia.avisos" :key="i">• {{ a }}</li>
+						</ul>
+						<div class="mt-4 grid gap-2 rounded-md border border-borda p-3 md:grid-cols-2">
+							<label class="text-xs md:col-span-2">Empresa
+								<select v-model="imp.company" class="campo mt-1 w-full">
+									<option v-for="e in empresas" :key="e.company" :value="e.company">{{ e.company }}</option>
+								</select>
+							</label>
+							<label class="text-xs">Período do pedido: de<input v-model="imp.inicio" type="date" class="campo mt-1 w-full" /></label>
+							<label class="text-xs">até<input v-model="imp.fim" type="date" class="campo mt-1 w-full" /></label>
+							<label class="text-xs md:col-span-2">Arquivo baixado (ZIP ou XML)
+								<input type="file" accept=".zip,.xml" class="campo mt-1 w-full" @change="imp.arquivo = $event.target.files[0] || null" />
+							</label>
+						</div>
+						<div class="mt-4 flex justify-end gap-2">
+							<button type="button" class="acao" @click="imp = null">Fechar</button>
+							<button type="button" class="acao" :disabled="imp.ocupado || !imp.arquivo || !imp.company" @click="importar">Importar</button>
+						</div>
+					</template>
+					<p v-if="imp.erro" class="mt-2 whitespace-pre-line rounded-md bg-perigo-suave p-2 text-sm text-perigo-texto" role="alert">{{ imp.erro }}</p>
+				</section>
+			</div>
+		</Teleport>
+
 		<!-- e-mail à contabilidade: 1) escolher o motivo provável de cada divergência; 2) revisar/editar e enviar -->
 		<Teleport to="body">
 			<div v-if="email" class="fixed inset-0 z-[60] flex items-center justify-center p-3" @keydown.esc="email = null">
@@ -265,6 +304,7 @@ const justificando = ref(null);
 const pessoas = reactive({}); // conferência -> lista | "carregando"
 const buscaPessoa = ref("");
 const email = ref(null);
+const imp = ref(null); // janela de importação do arquivo do portal
 
 const lista = createResource({ url: `${API}.lista`, auto: true });
 const empresas = computed(() => lista.data?.empresas || []);
@@ -346,6 +386,46 @@ async function tratar(b, linha, situacao, justificativa = null) {
 		erro.value = mensagem(e);
 	} finally {
 		ocupado.value = false;
+	}
+}
+
+async function abrirImportacao() {
+	imp.value = { guia: null, company: empresa.value || empresas.value[0]?.company || "", arquivo: null, erro: "" };
+	try {
+		const g = await call(`${API}.guia_importacao`, { competencia: competencia.value });
+		Object.assign(imp.value, { guia: g, inicio: g.inicio, fim: g.fim });
+	} catch (e) {
+		imp.value.erro = mensagem(e);
+	}
+}
+async function importar() {
+	const i = imp.value;
+	i.ocupado = true;
+	i.erro = "";
+	try {
+		const corpo = new FormData();
+		corpo.append("company", i.company);
+		corpo.append("inicio", i.inicio);
+		corpo.append("fim", i.fim);
+		corpo.append("arquivo", i.arquivo);
+		const r = await fetch(`/api/method/${API}.importar_arquivo`, {
+			method: "POST",
+			body: corpo,
+			headers: { "X-Frappe-CSRF-Token": window.csrf_token },
+		});
+		const dados = await r.json();
+		if (!r.ok) {
+			const servidor = dados._server_messages ? JSON.parse(JSON.parse(dados._server_messages)[0]).message : "";
+			throw new Error(servidor || dados.exception || "Não foi possível importar.");
+		}
+		const m = dados.message;
+		aviso.value = `Arquivo importado: ${m.eventos} evento(s), ${m.novos} novo(s). Conferência refeita: ${m.competencias.join(", ") || "nenhum mês completo no período"}.`;
+		imp.value = null;
+		await recarregar();
+	} catch (e) {
+		i.erro = (e.message || String(e)).replace(/<br\s*\/?>/g, "\n");
+	} finally {
+		if (imp.value) i.ocupado = false;
 	}
 }
 

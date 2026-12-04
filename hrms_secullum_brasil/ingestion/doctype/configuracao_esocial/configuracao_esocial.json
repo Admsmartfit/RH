@@ -10,6 +10,7 @@
   "ativo",
   "ambiente",
   "modo_teste",
+  "acessos_por_dia",
   "column_break_cert",
   "certificado",
   "senha_certificado",
@@ -54,6 +55,14 @@
    "label": "Modo de teste (sem certificado)",
    "default": "0",
    "description": "Usa eventos de exemplo, sem acessar o eSocial."
+  },
+  {
+   "fieldname": "acessos_por_dia",
+   "fieldtype": "Int",
+   "label": "Acessos por dia que o programa pode usar",
+   "default": "3",
+   "non_negative": 1,
+   "description": "O eSocial permite 10 por dia para a empresa toda (consultas + downloads); o resto fica para a contabilidade. 0 = só importação de arquivo."
   },
   {
    "fieldname": "column_break_cert",
@@ -129,7 +138,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-04 15:00:00.000000",
+ "modified": "2026-12-04 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Ingestion",
  "name": "Configuracao eSocial",

@@ -28,6 +28,13 @@ governo.
   (cada pessoa mostra a empresa dela) ou uma empresa só. **Conferir agora** antecipa a busca.
 - Onde acessar: [[painel:conferencia-folha|Conferência eSocial]]
 
+### Importar o arquivo do portal do eSocial
+- O que fazer: clique em **Importar arquivo do eSocial**: a tela mostra o passo a passo e o link do portal (Download >
+  Solicitação, todos os eventos, período já calculado). Baixe o ZIP em Download > Consulta, escolha o arquivo e clique
+  em **Importar**. Não gasta os acessos diários; o programa usa no máximo 3 por dia por empresa (campo "Acessos por
+  dia que o programa pode usar" na configuração).
+- Onde acessar: [[painel:conferencia-folha|Conferência eSocial]]
+
 ### Ver os lançamentos de um colaborador
 - O que fazer: clique em **Ver os lançamentos por colaborador**: de um lado o que o ponto mandou, do outro o que veio do
   eSocial. "Sem dados do eSocial" quer dizer que nada foi baixado (confira a configuração).

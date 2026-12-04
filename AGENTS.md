@@ -487,3 +487,9 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   empregador não traz evento de trabalhador. Janelas por CPF (`janelas_do_cpf`: admissão, desligamento, folha de 16/M a
   15/M+1), marcadas em `Configuracao eSocial.consultas_feitas`; só se gasta acesso com janela completa. CPF com janela
   não lida não é julgado (`EntradaConferencia.pendentes`, situação "Consulta em andamento"): nunca vira erro.
+- **Acessos do programa** (RH, 04/12/2026): no máximo `Configuracao eSocial.acessos_por_dia` (padrão 3, até 10) por
+  empresa por dia (`esocial.orcamento_de_hoje`); o resto dos 10 do eSocial fica para a contabilidade. **Importação do
+  arquivo do portal** (Download > Solicitação, sem gastar acesso): leitura pura em `integrations/esocial/arquivo.py`
+  (ZIP/XML, limites contra ZIP malicioso, recusa outro CNPJ), gravação e marca das janelas em
+  `esocial.importar_arquivo`; o passo a passo vem de `conferencia_esocial.guia_importacao` (período da folha
+  calculado). O arquivo não é guardado.

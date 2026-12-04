@@ -163,12 +163,45 @@ def _chave_uso(cnpj_raiz: str) -> str:
 	return f"esocial-acessos:{cnpj_raiz}:{now_datetime():%Y-%m-%d}"
 
 
+TETO_PADRAO = 3  # acessos por dia por empresa (RH, 04/12/2026): o resto dos 10 fica para a contabilidade
+
+
+def teto_da_empresa(company: str) -> int:
+	valor = frappe.db.get_value(CONFIG, company, "acessos_por_dia")
+	valor = TETO_PADRAO if valor is None else int(valor)
+	return max(0, min(valor, regras.LIMITE_DIARIO))
+
+
+def _chave_empresa(company: str) -> str:
+	return f"esocial-acessos-empresa:{company}:{now_datetime():%Y-%m-%d}"
+
+
+def acessos_da_empresa_hoje(company: str) -> int:
+	return int(frappe.cache.get_value(_chave_empresa(company)) or 0)
+
+
+def orcamento_de_hoje(company: str) -> int:
+	"""Quantos acessos o programa ainda pode usar hoje: o teto da empresa e, por segurança, os 10 do eSocial."""
+	raiz = _cnpj_raiz(company)
+	return max(
+		0,
+		min(
+			teto_da_empresa(company) - acessos_da_empresa_hoje(company),
+			regras.LIMITE_DIARIO - acessos_hoje(raiz),
+		),
+	)
+
+
 def acessos_hoje(cnpj_raiz: str) -> int:
 	return int(frappe.cache.get_value(_chave_uso(cnpj_raiz)) or 0)
 
 
-def _contar_acesso(cnpj_raiz: str, quantos: int = 1) -> None:
+def _contar_acesso(cnpj_raiz: str, quantos: int = 1, company: str | None = None) -> None:
 	frappe.cache.set_value(_chave_uso(cnpj_raiz), acessos_hoje(cnpj_raiz) + quantos, expires_in_sec=2 * 86400)
+	if company:
+		frappe.cache.set_value(
+			_chave_empresa(company), acessos_da_empresa_hoje(company) + quantos, expires_in_sec=2 * 86400
+		)
 
 
 def _cnpj_raiz(company: str) -> str:
@@ -213,7 +246,7 @@ def buscar(company: str, competencia: str, inicio: date, fim: date) -> dict:
 		resumo["bloqueio"] = bloqueio
 		return _fechar_resumo(company, competencia, inicio, fim, resumo)
 	cli = cliente(company)
-	orcamento = regras.LIMITE_DIARIO - acessos_hoje(raiz)
+	orcamento = orcamento_de_hoje(company)
 	marcas = _marcas(company)
 	plano = regras.planejar(janelas(company, competencia, inicio, fim), marcas, agora, orcamento)
 	ids_por_janela: dict[str, list[str]] = {}
@@ -223,13 +256,13 @@ def buscar(company: str, competencia: str, inicio: date, fim: date) -> dict:
 		j, dt_ini = consulta.janela, consulta.inicio
 		ids = []
 		while True:
-			if acessos_hoje(raiz) >= regras.LIMITE_DIARIO - 1:  # guarda 1 para o download
+			if orcamento_de_hoje(company) <= 1:  # guarda 1 para o download
 				parar = True
 				break
 			try:
 				pagina = cli.consultar_trabalhador_pagina(j.cpf, dt_ini, consulta.fim)
 			except ESocialRespostaError as exc:
-				_contar_acesso(raiz)
+				_contar_acesso(raiz, company=company)
 				if exc.codigo in regras.PARAR_O_DIA:
 					resumo["bloqueio"] = _texto_parada(exc)
 					parar = True
@@ -243,7 +276,7 @@ def buscar(company: str, competencia: str, inicio: date, fim: date) -> dict:
 				parar = True
 				ids = None
 				break
-			_contar_acesso(raiz)
+			_contar_acesso(raiz, company=company)
 			resumo["consultas"] += 1
 			ids += [i.id for i in pagina.ids]
 			if pagina.total > len(pagina.ids) and pagina.ultimo and pagina.ultimo > dt_ini:
@@ -262,15 +295,15 @@ def buscar(company: str, competencia: str, inicio: date, fim: date) -> dict:
 	)
 	baixados_ok: set[str] = set()
 	for lote in regras.lotes(novos):
-		if acessos_hoje(raiz) >= regras.LIMITE_DIARIO:
+		if orcamento_de_hoje(company) <= 0:
 			break
 		try:
 			conteudos = cli.baixar(lote)
 		except ESocialError as exc:
-			_contar_acesso(raiz)
+			_contar_acesso(raiz, company=company)
 			resumo["bloqueio"] = _texto_parada(exc) if isinstance(exc, ESocialRespostaError) else str(exc)
 			break
-		_contar_acesso(raiz)
+		_contar_acesso(raiz, company=company)
 		for conteudo in conteudos:
 			if gravar(company, conteudo):
 				resumo["baixados"] += 1
@@ -321,6 +354,64 @@ def _fechar_resumo(company, competencia, inicio, fim, resumo) -> dict:
 		update_modified=False,
 	)
 	return resumo
+
+
+def importar_arquivo(company: str, conteudo: bytes, nome: str, inicio: date, fim: date) -> dict:
+	"""Importa o arquivo baixado no portal do eSocial (Download > Solicitação, período `inicio` a `fim` de
+	recepção). Não gasta nenhum acesso ao webservice. Marca como lidas as janelas dos CPFs que cabem no período."""
+	from hrms_secullum_brasil.integrations.esocial import arquivo
+
+	if fim < inicio or (fim - inicio).days > 35:
+		frappe.throw(_("O período do pedido no portal vai de 1 a 35 dias."))
+	try:
+		leitura = arquivo.ler(conteudo, nome)
+	except arquivo.ArquivoInvalidoError as exc:
+		frappe.throw(str(exc))
+	raiz = "".join(c for c in (frappe.db.get_value("Company", company, "tax_id") or "") if c.isdigit())[:8]
+	outros = sorted(c for c in leitura.cnpjs if raiz and c != raiz)
+	if outros:
+		frappe.throw(
+			_("O arquivo é de outro CNPJ ({0}), não da empresa {1}.").format(", ".join(outros), company)
+		)
+	novos = 0
+	for conteudo_evt in leitura.eventos:
+		if gravar(company, conteudo_evt):
+			novos += 1
+	ini_dt = datetime.combine(inicio, datetime.min.time())
+	fim_dt = datetime.combine(fim, datetime.max.time()).replace(microsecond=0)
+	marcas = _marcas(company)
+	competencias = set()
+	mes = date(inicio.year, inicio.month, 1)
+	mes = date(mes.year - (mes.month == 1), 12 if mes.month == 1 else mes.month - 1, 1)
+	while mes <= fim:
+		comp = f"{mes:%Y-%m}"
+		ini_c, fim_c = date(mes.year, mes.month, 1), _ultimo_dia(mes)
+		for grupo in janelas(company, comp, ini_c, fim_c):
+			for j in grupo:
+				if j.inicio >= ini_dt and j.fim <= fim_dt + timedelta(seconds=1):
+					marcas[j.marca] = j.fim
+					competencias.add(comp)
+		mes = date(mes.year + (mes.month == 12), 1 if mes.month == 12 else mes.month + 1, 1)
+	_gravar_marcas(company, marcas)
+	frappe.db.set_value(
+		CONFIG,
+		company,
+		{
+			"ultima_busca": now_datetime(),
+			"ultima_busca_resumo": _(
+				"Arquivo {0} importado: {1} evento(s), {2} novo(s); período de {3} a {4}."
+			).format(
+				nome, len(leitura.eventos), novos, inicio.strftime("%d/%m/%Y"), fim.strftime("%d/%m/%Y")
+			),
+		},
+		update_modified=False,
+	)
+	return {"eventos": len(leitura.eventos), "novos": novos, "competencias": sorted(competencias)}
+
+
+def _ultimo_dia(mes: date) -> date:
+	seguinte = date(mes.year + (mes.month == 12), 1 if mes.month == 12 else mes.month + 1, 1)
+	return seguinte - timedelta(days=1)
 
 
 def eventos_do_cpf(company: str, cpfs) -> list:
