@@ -12,7 +12,7 @@
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import datetime
 
 import requests
 from lxml import etree
@@ -57,8 +57,9 @@ _SERVICO_NS = {
 	"download": "http://www.esocial.gov.br/servicos/empregador/download/solicitacao/v1_0_0",
 }
 SOAP = "http://schemas.xmlsoap.org/soap/envelope/"
-MAX_IDS_POR_DOWNLOAD = 10
-RESPOSTAS_OK = {"200", "201"}
+MAX_IDS_POR_DOWNLOAD = 50  # manual do desenvolvedor v1.16, 7.8.12: id 1..50
+RESPOSTAS_OK = {"200", "201", "202", "203"}
+SEM_REGISTROS = "406"  # "Não foram encontrados registros": consulta vazia, não é erro
 
 
 class ESocialError(Exception):
@@ -90,6 +91,13 @@ class ConfigESocial:
 
 
 @dataclass(frozen=True)
+class Pagina:
+	ids: list
+	total: int = 0  # qtdeTotEvtsConsulta
+	ultimo: datetime | None = None  # dhUltimoEvtRetornado: dtIni da próxima página quando total > 50
+
+
+@dataclass(frozen=True)
 class Identificador:
 	id: str
 	recibo: str = ""
@@ -111,7 +119,14 @@ def _el(pai, ns: str, nome: str, texto: str | None = None):
 	return no
 
 
-def pedido_trabalhador(cnpj_raiz: str, cpf: str, inicio: date, fim: date) -> etree._Element:
+def _quando(valor, fim: bool) -> str:
+	if isinstance(valor, datetime):
+		return f"{valor:%Y-%m-%dT%H:%M:%S}"
+	return f"{valor:%Y-%m-%d}T{'23:59:59' if fim else '00:00:00'}"
+
+
+def pedido_trabalhador(cnpj_raiz: str, cpf: str, inicio, fim) -> etree._Element:
+	"""`inicio`/`fim` = data/hora de RECEPÇÃO do evento (até 31 dias; fim até 1h antes de agora)."""
 	ns = SERVICOS["trabalhador"][2]
 	raiz = etree.Element(f"{{{ns}}}eSocial", nsmap={None: ns})
 	consulta = _el(raiz, ns, "consultaIdentificadoresEvts")
@@ -120,8 +135,8 @@ def pedido_trabalhador(cnpj_raiz: str, cpf: str, inicio: date, fim: date) -> etr
 	_el(ide, ns, "nrInsc", cnpj_raiz)
 	trab = _el(consulta, ns, "consultaEvtsTrabalhador")
 	_el(trab, ns, "cpfTrab", "".join(c for c in cpf if c.isdigit()))
-	_el(trab, ns, "dtIni", f"{inicio:%Y-%m-%d}T00:00:00")
-	_el(trab, ns, "dtFim", f"{fim:%Y-%m-%d}T23:59:59")
+	_el(trab, ns, "dtIni", _quando(inicio, False))
+	_el(trab, ns, "dtFim", _quando(fim, True))
 	return raiz
 
 
@@ -174,9 +189,33 @@ def ler_status(raiz) -> tuple[str, str]:
 	return x.texto(status, "cdResposta"), x.texto(status, "descResposta")
 
 
+def _data_hora(texto: str) -> datetime | None:
+	if not texto:
+		return None
+	try:
+		return datetime.fromisoformat(texto.strip()[:19])
+	except ValueError:
+		return None
+
+
+def ler_pagina(resposta: bytes) -> Pagina:
+	"""Identificadores + total + data do último (para a próxima página)."""
+	raiz = x.ler(resposta)
+	codigo, _mensagem = ler_status(raiz)
+	if codigo == SEM_REGISTROS:
+		return Pagina([], 0, None)
+	ids = ler_identificadores(resposta)
+	ret = x.primeiro(raiz, "retornoIdentificadoresEvts")
+	total = int(x.texto(ret, "qtdeTotEvtsConsulta") or len(ids)) if ret is not None else len(ids)
+	ultimo = _data_hora(x.texto(ret, "dhUltimoEvtRetornado")) if ret is not None else None
+	return Pagina(ids, total, ultimo)
+
+
 def ler_identificadores(resposta: bytes) -> list[Identificador]:
 	raiz = x.ler(resposta)
 	codigo, mensagem = ler_status(raiz)
+	if codigo == SEM_REGISTROS:
+		return []
 	if codigo and codigo not in RESPOSTAS_OK:
 		raise ESocialRespostaError(codigo, mensagem)
 	saida = []
@@ -246,9 +285,13 @@ class ClienteESocial:
 
 	# ------------------------------------------------------------------ operações
 
-	def consultar_trabalhador(self, cpf: str, inicio: date, fim: date) -> list[Identificador]:
+	def consultar_trabalhador(self, cpf: str, inicio, fim) -> list[Identificador]:
+		return self.consultar_trabalhador_pagina(cpf, inicio, fim).ids
+
+	def consultar_trabalhador_pagina(self, cpf: str, inicio, fim) -> Pagina:
+		"""Uma página (até 50) da consulta por CPF. Cada chamada conta 1 dos 10 acessos do dia."""
 		pedido = pedido_trabalhador(self.config.cnpj_raiz, cpf, inicio, fim)
-		return ler_identificadores(self._chamar("trabalhador", pedido))
+		return ler_pagina(self._chamar("trabalhador", pedido))
 
 	def consultar_empregador(self, tipo_evento: str, competencia: str) -> list[Identificador]:
 		pedido = pedido_empregador(self.config.cnpj_raiz, tipo_evento, competencia)

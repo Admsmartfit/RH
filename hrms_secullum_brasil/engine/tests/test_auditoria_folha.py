@@ -205,3 +205,12 @@ def test_consulta_que_falhou_nao_acusa_falta_de_evento():
 	achados = af.conferir(entrada([], [novo], cpfs_sem_consulta=frozenset({CPF})))
 	assert regras(achados) == ["CONC-SEM-CONSULTA"]
 	assert af.REGRAS["CONC-SEM-CONSULTA"][0] == af.AVISO
+
+
+def test_pendencia_de_consulta_segura_so_o_que_depende_dela():
+	novo = colab(admissao=date(2026, 11, 3))
+	so_folha = af.conferir(entrada([], [novo], pendentes={CPF: frozenset({"folha"})}))
+	assert regras(so_folha) == ["CONC-ADM"]  # a admissão já foi lida; o resto da folha espera
+	tudo = af.conferir(entrada([], [novo], pendentes={CPF: frozenset({"admissao", "folha"})}))
+	assert tudo == []
+	assert af.situacao([], eventos=0, pendentes=1) == af.EM_ANDAMENTO

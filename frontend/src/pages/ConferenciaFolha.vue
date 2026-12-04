@@ -7,8 +7,8 @@
 			<div class="flex-1">
 				<h1 class="text-xl font-semibold">Conferência eSocial</h1>
 				<p class="text-sm text-texto-suave">
-					O ponto comparado com o que a contabilidade declarou no eSocial. Confere sozinho todo dia às 5h30 (mês anterior e
-					mês atual); o programa só lê o eSocial.
+					O ponto comparado com o que a contabilidade declarou no eSocial. Confere sozinho todo dia às 5h30, seguindo as regras do
+					eSocial: no máximo 10 acessos por dia, nada do dia 1 ao 7, e a folha do mês só a partir do dia 16 seguinte.
 				</p>
 			</div>
 			<label class="flex flex-col text-xs">
@@ -248,6 +248,7 @@ const COR = {
 	"Avisos pendentes": "bg-aviso-suave",
 	Conferida: "bg-sucesso-suave text-sucesso-texto",
 	"Sem dados do eSocial": "bg-aviso-suave",
+	"Consulta em andamento": "bg-primario-suave text-primario-texto",
 	Erro: "bg-perigo-suave text-perigo-texto",
 };
 const TRATADAS = ["Justificada", "Resolvida"];

@@ -3,7 +3,7 @@ recebidos (XMLs fictícios), sem rede e sem certificado."""
 
 from datetime import date
 
-from hrms_secullum_brasil.integrations.esocial.client import Identificador
+from hrms_secullum_brasil.integrations.esocial.client import Identificador, Pagina
 from hrms_secullum_brasil.integrations.esocial.eventos import ler_evento
 
 
@@ -26,6 +26,10 @@ class ClienteESocialMock:
 		self.chamadas.append(("trabalhador", cpf, inicio, fim))
 		cpf = "".join(c for c in cpf if c.isdigit())
 		return [Identificador(i, e.recibo) for i, e in self._lidos() if e.cpf == cpf]
+
+	def consultar_trabalhador_pagina(self, cpf: str, inicio, fim) -> Pagina:
+		ids = self.consultar_trabalhador(cpf, inicio, fim)
+		return Pagina(ids, len(ids), None)
 
 	def consultar_empregador(self, tipo_evento: str, competencia: str) -> list[Identificador]:
 		self.chamadas.append(("empregador", tipo_evento, competencia))

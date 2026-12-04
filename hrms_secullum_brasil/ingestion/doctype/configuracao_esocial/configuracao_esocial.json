@@ -20,7 +20,8 @@
   "ultima_busca_resumo",
   "section_contabilidade",
   "email_contabilidade",
-  "email_contabilidade_cc"
+  "email_contabilidade_cc",
+  "consultas_feitas"
  ],
  "fields": [
   {
@@ -117,10 +118,18 @@
    "fieldtype": "Small Text",
    "label": "Com cópia para",
    "description": "Outros e-mails, separados por vírgula (não precisam ter cadastro)."
+  },
+  {
+   "fieldname": "consultas_feitas",
+   "fieldtype": "Long Text",
+   "label": "Consultas feitas ao eSocial",
+   "hidden": 1,
+   "read_only": 1,
+   "description": "Janelas já lidas por CPF (controle interno)."
   }
  ],
  "links": [],
- "modified": "2026-12-03 12:00:00.000000",
+ "modified": "2026-12-04 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Ingestion",
  "name": "Configuracao eSocial",

@@ -41,7 +41,7 @@
    "fieldname": "situacao",
    "fieldtype": "Select",
    "label": "Situação",
-   "options": "Na fila\nBaixando\nCom erros\nAvisos pendentes\nConferida\nErro",
+   "options": "Na fila\nBaixando\nCom erros\nAvisos pendentes\nConsulta em andamento\nConferida\nSem dados do eSocial\nErro",
    "default": "Na fila",
    "in_list_view": 1
   },
@@ -100,7 +100,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-03 12:00:00.000000",
+ "modified": "2026-12-04 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Payroll Handoff",
  "name": "Conferencia Folha eSocial",

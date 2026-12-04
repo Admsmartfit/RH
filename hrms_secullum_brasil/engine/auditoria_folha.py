@@ -95,6 +95,8 @@ class EntradaConferencia:
 	competencias_conferidas: frozenset = frozenset()  # AAAA-MM já conferidas e liberadas
 	# CPFs cuja consulta ao eSocial falhou: não dá para afirmar que falta evento (RH, 04/12/2026)
 	cpfs_sem_consulta: frozenset = frozenset()
+	# CPF -> janelas do eSocial ainda não lidas ('folha', 'admissao', 'desligamento'): as regras delas esperam
+	pendentes: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -176,7 +178,7 @@ def conferir(e: EntradaConferencia) -> list[Achado]:
 				)
 			)
 			continue
-		achados += _colaborador(e, c, por_cpf.get(c.cpf, []))
+		achados += _sem_pendentes(_colaborador(e, c, por_cpf.get(c.cpf, [])), e.pendentes.get(c.cpf, ()))
 	for r in e.rpas:
 		achados += _rpa(e, r, por_cpf.get(r.cpf, []))
 	for cpf, lista in por_cpf.items():
@@ -284,6 +286,25 @@ def _colaborador(e: EntradaConferencia, c: ColaboradorPrograma, eventos: list) -
 	saida += _contrato(e, c, eventos)
 	saida += _afastamentos(e, c, eventos)
 	saida += _operacao(e, c, eventos, remun)
+	return saida
+
+
+def _sem_pendentes(achados: list, pendentes) -> list:
+	"""Não acusa o que depende de uma consulta ao eSocial ainda não feita (limite de acessos do eSocial):
+	admissão espera a janela 'admissao'; desligamento, a sua ou a da folha; o resto, a da folha."""
+	pend = set(pendentes)
+	if not pend:
+		return achados
+	saida = []
+	for a in achados:
+		if a.regra == "CONC-ADM":
+			espera = "admissao" in pend
+		elif a.regra == "CONC-DESL":
+			espera = bool(pend & {"desligamento", "folha"})
+		else:
+			espera = "folha" in pend
+		if not espera:
+			saida.append(a)
 	return saida
 
 
@@ -548,7 +569,15 @@ def resumo(achados: Iterable[Achado]) -> dict:
 SEM_DADOS = "Sem dados do eSocial"
 
 
-def situacao(achados: Iterable[Achado], justificados: Iterable[str] = (), eventos: int | None = None) -> str:
+EM_ANDAMENTO = "Consulta em andamento"
+
+
+def situacao(
+	achados: Iterable[Achado],
+	justificados: Iterable[str] = (),
+	eventos: int | None = None,
+	pendentes: int = 0,
+) -> str:
 	"""Situação da conferência: 'Com erros', 'Avisos pendentes' ou 'Conferida' (justificados = chaves já tratadas).
 	Nenhum evento baixado e nada apontado = 'Sem dados do eSocial' (nunca 'Conferida' sem ter com o que comparar)."""
 	tratados = set(justificados)
@@ -557,6 +586,8 @@ def situacao(achados: Iterable[Achado], justificados: Iterable[str] = (), evento
 		return "Com erros"
 	if abertos:
 		return "Avisos pendentes"
+	if pendentes:
+		return EM_ANDAMENTO
 	if eventos == 0:
 		return SEM_DADOS
 	return "Conferida"

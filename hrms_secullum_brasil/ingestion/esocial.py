@@ -6,14 +6,15 @@ Só leitura (consulta e download): nada é transmitido ao governo. O cliente pur
 - idempotente pelo Id do evento (`Evento eSocial`); o CID e os dados do atestado nunca são gravados.
 """
 
-from datetime import date, timedelta
+import json
+from datetime import date, datetime, timedelta
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, getdate, now_datetime
+from frappe.utils import getdate, now_datetime
 from lxml import etree
 
-from hrms_secullum_brasil.integrations.esocial import assinatura
+from hrms_secullum_brasil.integrations.esocial import assinatura, regras
 from hrms_secullum_brasil.integrations.esocial import xml_seguro as x
 from hrms_secullum_brasil.integrations.esocial.client import (
 	PRODUCAO,
@@ -21,16 +22,15 @@ from hrms_secullum_brasil.integrations.esocial.client import (
 	ClienteESocial,
 	ConfigESocial,
 	ESocialError,
+	ESocialRespostaError,
 )
 from hrms_secullum_brasil.integrations.esocial.eventos import ler_evento
 from hrms_secullum_brasil.integrations.esocial.mock import ClienteESocialMock
 
 CONFIG = "Configuracao eSocial"
 EVENTO = "Evento eSocial"
-PERIODICOS = ("S-1200", "S-1210", "S-3000")
 # o que nunca é gravado (LGPD): atestado, CID, médico emitente
 SENSIVEIS = frozenset({"infoAtestado", "codCID", "emitente", "nmEmit", "ideOC", "nrOC", "ufOC", "infoCessao"})
-DIAS_PRIMEIRA_CONSULTA = 365
 
 _MOCKS: dict[str, ClienteESocialMock] = {}
 
@@ -120,60 +120,204 @@ def _ja_baixados(ids) -> set:
 	return set(frappe.get_all(EVENTO, filters={"id_evento": ["in", lista]}, pluck="id_evento"))
 
 
-def _baixar_novos(cli, company: str, identificadores) -> int:
-	novos = [i.id for i in identificadores if i.id not in _ja_baixados([i.id for i in identificadores])]
-	gravados = 0
-	for conteudo in cli.baixar(novos) if novos else []:
-		if gravar(company, conteudo):
-			gravados += 1
-	return gravados
-
-
-def cpfs_da_competencia(company: str, inicio: date, fim: date) -> list[tuple[str, date | None]]:
-	"""(CPF, admissão) de quem esteve na empresa no período."""
+def cpfs_da_competencia(company: str, inicio: date, fim: date) -> list[tuple[str, date | None, date | None]]:
+	"""(CPF, admissão, desligamento) de quem esteve na empresa no período."""
 	saida = []
 	for emp in frappe.get_all(
 		"Employee",
 		filters={"company": company, "date_of_joining": ["<=", fim]},
 		or_filters=[["relieving_date", "is", "not set"], ["relieving_date", ">=", inicio]],
-		fields=["cpf", "date_of_joining"],
+		fields=["cpf", "date_of_joining", "relieving_date"],
 	):
 		cpf = "".join(c for c in str(emp.cpf or "") if c.isdigit())
 		if len(cpf) == 11:
-			saida.append((cpf, getdate(emp.date_of_joining) if emp.date_of_joining else None))
+			saida.append(
+				(
+					cpf,
+					getdate(emp.date_of_joining) if emp.date_of_joining else None,
+					getdate(emp.relieving_date) if emp.relieving_date else None,
+				)
+			)
+	return saida
+
+
+# ------------------------------------------------------------------ marcas e limite diário
+
+
+def _marcas(company: str) -> dict[str, datetime]:
+	texto = frappe.db.get_value(CONFIG, company, "consultas_feitas") or "{}"
+	try:
+		dados = json.loads(texto)
+	except ValueError:
+		dados = {}
+	return {k: datetime.fromisoformat(v) for k, v in dados.items() if isinstance(v, str)}
+
+
+def _gravar_marcas(company: str, marcas: dict[str, datetime]) -> None:
+	limite = now_datetime() - timedelta(days=400)  # só o último ano interessa
+	dados = {k: f"{v:%Y-%m-%dT%H:%M:%S}" for k, v in marcas.items() if v >= limite}
+	frappe.db.set_value(CONFIG, company, "consultas_feitas", json.dumps(dados), update_modified=False)
+
+
+def _chave_uso(cnpj_raiz: str) -> str:
+	return f"esocial-acessos:{cnpj_raiz}:{now_datetime():%Y-%m-%d}"
+
+
+def acessos_hoje(cnpj_raiz: str) -> int:
+	return int(frappe.cache.get_value(_chave_uso(cnpj_raiz)) or 0)
+
+
+def _contar_acesso(cnpj_raiz: str, quantos: int = 1) -> None:
+	frappe.cache.set_value(_chave_uso(cnpj_raiz), acessos_hoje(cnpj_raiz) + quantos, expires_in_sec=2 * 86400)
+
+
+def _cnpj_raiz(company: str) -> str:
+	return (
+		"".join(c for c in (frappe.db.get_value("Company", company, "tax_id") or "") if c.isdigit())[:8]
+		or company
+	)
+
+
+def janelas(company: str, competencia: str, inicio: date, fim: date) -> list[list[regras.Janela]]:
+	"""As janelas de cada CPF, por prioridade: quem entrou ou saiu no mês primeiro."""
+	primeiro, depois = [], []
+	for cpf, admissao, desligamento in cpfs_da_competencia(company, inicio, fim):
+		lista = regras.janelas_do_cpf(cpf, competencia, admissao, desligamento)
+		(primeiro if len(lista) > 1 else depois).append(lista)
+	return [[j for lst in primeiro for j in lst], [j for lst in depois for j in lst]]
+
+
+def pendentes(company: str, competencia: str, inicio: date, fim: date) -> dict[str, set[str]]:
+	"""CPF -> janelas ('folha', 'admissao', 'desligamento') ainda não lidas até o fim: o que depende delas espera."""
+	marcas = _marcas(company)
+	saida: dict[str, set[str]] = {}
+	for grupo in janelas(company, competencia, inicio, fim):
+		for j in grupo:
+			if regras.pendente(j, marcas):
+				saida.setdefault(j.cpf, set()).add(j.chave)
 	return saida
 
 
 def buscar(company: str, competencia: str, inicio: date, fim: date) -> dict:
-	"""Baixa o que falta da competência: periódicos e os não periódicos de cada CPF. Devolve o resumo."""
+	"""Baixa o que falta da competência seguindo as regras do eSocial (integrations/esocial/regras.py): nada do dia 1
+	ao 7, no máximo 10 acessos por dia por empregador, janelas de até 31 dias pela data de recepção e até 50 Ids por
+	página/download. O que não cabe hoje fica para os próximos dias (não é erro)."""
+	resumo = {"baixados": 0, "consultas": 0, "erros": [], "cpfs_com_erro": [], "bloqueio": None}
+	agora = now_datetime()
+	bloqueio = regras.motivo_bloqueio(agora)
+	raiz = _cnpj_raiz(company)
+	cfg_teste = frappe.db.get_value(CONFIG, company, "modo_teste") or getattr(
+		frappe.flags, "esocial_mock", None
+	)
+	if bloqueio and not cfg_teste:
+		resumo["bloqueio"] = bloqueio
+		return _fechar_resumo(company, competencia, inicio, fim, resumo)
 	cli = cliente(company)
-	resumo = {"periodicos": 0, "nao_periodicos": 0, "erros": [], "cpfs_com_erro": []}
-	for tipo in PERIODICOS:
+	orcamento = regras.LIMITE_DIARIO - acessos_hoje(raiz)
+	marcas = _marcas(company)
+	plano = regras.planejar(janelas(company, competencia, inicio, fim), marcas, agora, orcamento)
+	ids_por_janela: dict[str, list[str]] = {}
+	feitas: dict[str, datetime] = {}
+	parar = False
+	for consulta in plano:
+		j, dt_ini = consulta.janela, consulta.inicio
+		ids = []
+		while True:
+			if acessos_hoje(raiz) >= regras.LIMITE_DIARIO - 1:  # guarda 1 para o download
+				parar = True
+				break
+			try:
+				pagina = cli.consultar_trabalhador_pagina(j.cpf, dt_ini, consulta.fim)
+			except ESocialRespostaError as exc:
+				_contar_acesso(raiz)
+				if exc.codigo in regras.PARAR_O_DIA:
+					resumo["bloqueio"] = _texto_parada(exc)
+					parar = True
+				else:
+					resumo["erros"].append(f"CPF final {j.cpf[-4:]}: {exc}")
+					resumo["cpfs_com_erro"].append(j.cpf)
+				ids = None
+				break
+			except ESocialError as exc:
+				resumo["bloqueio"] = str(exc)
+				parar = True
+				ids = None
+				break
+			_contar_acesso(raiz)
+			resumo["consultas"] += 1
+			ids += [i.id for i in pagina.ids]
+			if pagina.total > len(pagina.ids) and pagina.ultimo and pagina.ultimo > dt_ini:
+				dt_ini = pagina.ultimo  # próxima página (o eSocial devolve 50 por vez)
+				continue
+			break
+		if ids is not None and not parar:
+			ids_por_janela[j.marca] = ids
+			feitas[j.marca] = consulta.fim
+		if parar:
+			break
+	# download: só os Ids novos, 50 por pedido, enquanto houver acesso
+	novos = sorted(
+		{i for lst in ids_por_janela.values() for i in lst}
+		- _ja_baixados([i for lst in ids_por_janela.values() for i in lst])
+	)
+	baixados_ok: set[str] = set()
+	for lote in regras.lotes(novos):
+		if acessos_hoje(raiz) >= regras.LIMITE_DIARIO:
+			break
 		try:
-			resumo["periodicos"] += _baixar_novos(cli, company, cli.consultar_empregador(tipo, competencia))
+			conteudos = cli.baixar(lote)
 		except ESocialError as exc:
-			resumo["erros"].append(f"{tipo}: {exc}")
-	for cpf, admissao in cpfs_da_competencia(company, inicio, fim):
-		ja_tem = frappe.db.exists(EVENTO, {"cpf": cpf, "tipo": ["in", ["S-2200", "S-2206"]]})
-		desde = add_days(fim, -DIAS_PRIMEIRA_CONSULTA) if not ja_tem else add_days(inicio, -31)
-		if admissao and not ja_tem:
-			desde = max(getdate(desde), admissao - timedelta(days=31))
-		try:
-			ids = cli.consultar_trabalhador(cpf, getdate(desde), fim)
-			resumo["nao_periodicos"] += _baixar_novos(cli, company, ids)
-		except ESocialError as exc:
-			resumo["erros"].append(f"CPF final {cpf[-4:]}: {exc}")
-			resumo["cpfs_com_erro"].append(cpf)
+			_contar_acesso(raiz)
+			resumo["bloqueio"] = _texto_parada(exc) if isinstance(exc, ESocialRespostaError) else str(exc)
+			break
+		_contar_acesso(raiz)
+		for conteudo in conteudos:
+			if gravar(company, conteudo):
+				resumo["baixados"] += 1
+		baixados_ok |= set(lote)
+	# a janela só fica marcada como lida quando todos os Ids dela foram baixados
+	for marca, ids in ids_por_janela.items():
+		if not (set(ids) - baixados_ok - _ja_baixados(ids)):
+			marcas[marca] = feitas[marca]
+	_gravar_marcas(company, marcas)
+	return _fechar_resumo(company, competencia, inicio, fim, resumo)
+
+
+def _texto_parada(exc) -> str:
+	codigo = getattr(exc, "codigo", "")
+	textos = {
+		regras.BLOQUEIO_DO_MES: "O eSocial não aceita consultas do dia 1 ao dia 7; a busca volta sozinha no dia 8.",
+		regras.LIMITE_DO_DIA: "Os 10 acessos do dia ao eSocial acabaram; a busca continua amanhã sozinha.",
+		"407": "O certificado não tem procuração para consultar estes eventos (resposta 407 do eSocial).",
+		"411": "O certificado não é do CNPJ da empresa nem de procurador habilitado (resposta 411 do eSocial).",
+	}
+	return textos.get(codigo, str(exc))
+
+
+def _fechar_resumo(company, competencia, inicio, fim, resumo) -> dict:
+	faltam = pendentes(company, competencia, inicio, fim)
+	resumo["pendentes"] = {cpf: sorted(chaves) for cpf, chaves in faltam.items()}
+	raiz = _cnpj_raiz(company)
+	linhas = [
+		_(
+			"Competência {0}: {1} consulta(s), {2} evento(s) baixado(s); acessos ao eSocial hoje: {3} de {4}."
+		).format(
+			competencia, resumo["consultas"], resumo["baixados"], acessos_hoje(raiz), regras.LIMITE_DIARIO
+		)
+	]
+	if faltam:
+		linhas.append(
+			_(
+				"{0} pessoa(s) com consulta ainda por fazer (a folha do mês só é lida a partir do dia 16 seguinte)."
+			).format(len(faltam))
+		)
+	if resumo["bloqueio"]:
+		linhas.append(resumo["bloqueio"])
+	linhas += resumo["erros"][:10]
 	frappe.db.set_value(
 		CONFIG,
 		company,
-		{
-			"ultima_busca": now_datetime(),
-			"ultima_busca_resumo": _(
-				"Competência {0}: {1} evento(s) da folha e {2} do contrato baixados; {3} erro(s)."
-			).format(competencia, resumo["periodicos"], resumo["nao_periodicos"], len(resumo["erros"]))
-			+ ("\n" + "\n".join(resumo["erros"][:10]) if resumo["erros"] else ""),
-		},
+		{"ultima_busca": now_datetime(), "ultima_busca_resumo": "\n".join(linhas)},
 		update_modified=False,
 	)
 	return resumo

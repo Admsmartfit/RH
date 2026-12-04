@@ -3242,3 +3242,8 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
   evento" × "Data diferente", o que veio do eSocial para o CPF); CPF cuja consulta ao eSocial falhou vira o aviso
   `CONC-SEM-CONSULTA` em vez de acusar falta de evento; a chave da justificativa passou a ser um resumo (hash) da
   descrição (justificativas feitas antes desta versão precisam ser refeitas).
+- Conferência eSocial segue as regras oficiais do download (04/12/2026, noite): as 11 falhas da PRAIA eram o eSocial
+  recusando (dia 1 a 7 bloqueado, janela de 365 dias > 31, limite de 10 acessos/dia). A busca virou planejada por CPF e
+  janela, em sequência, com o limite diário; quem falta consultar fica "Consulta em andamento" em vez de aviso.
+  Limitação: sem a consulta do empregador, CPF que está no eSocial e não no programa não é descoberto (CONC-SEM-CADASTRO
+  só com eventos já baixados).

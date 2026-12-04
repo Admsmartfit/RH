@@ -60,7 +60,6 @@ class TestConferenciaESocial(FrappeTestCase):
 		self.assertNotIn("Z000", xml)
 		achados = self.minhas(doc)
 		self.assertIn("CONC-ADM", achados)  # programa 03/11, eSocial 05/11
-		self.assertIn("CONC-SEM-CADASTRO", achados)
 		self.assertEqual(achados["CONC-ADM"].employee, self.employee)
 		self.assertEqual(doc.situacao, "Com erros")
 		# idempotente: a segunda busca não grava de novo
@@ -131,3 +130,14 @@ class TestConferenciaESocial(FrappeTestCase):
 		self.assertIn("Texto editado", envio.call_args.kwargs["message"])
 		doc.reload()
 		self.assertEqual(self.minhas(doc)["CONC-ADM"].situacao, "Cobrada do contador")
+
+	def test_limite_de_10_acessos_por_dia_nao_chama_e_nao_acusa(self):
+		raiz = esocial._cnpj_raiz(EMPRESA)
+		frappe.cache.set_value(esocial._chave_uso(raiz), 10)
+		self.addCleanup(frappe.cache.delete_value, esocial._chave_uso(raiz))
+		frappe.db.set_value("Configuracao eSocial", EMPRESA, "consultas_feitas", "{}")
+		doc = self.conferir()
+		self.assertNotIn(("trabalhador", self.digitos), [c[:2] for c in self.mock.chamadas])
+		self.assertNotIn("CONC-ADM", self.minhas(doc))
+		self.assertIn("10 acessos", doc.mensagem)
+		self.assertEqual(doc.situacao, "Consulta em andamento")

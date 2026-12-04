@@ -246,7 +246,7 @@ def test_retry_em_rede_e_5xx(pfx):
 		_cliente(pfx, [], ambiente="outro")
 
 
-def test_download_em_lotes_de_10_e_evento_dentro_do_retorno(pfx):
+def test_download_em_lotes_de_50_e_evento_dentro_do_retorno(pfx):
 	evento = ex.remuneracao("ID1", CPF, "2026-11", [("1000", "10.00", None)])
 	resposta = (
 		b'<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><r>'
@@ -261,7 +261,7 @@ def test_download_em_lotes_de_10_e_evento_dentro_do_retorno(pfx):
 		+ b"]]></evt></arquivo></r></s:Body></s:Envelope>"
 	)
 	cli, sessao, _ch = _cliente(pfx, [Resposta(200, resposta), Resposta(200, texto)])
-	baixados = cli.baixar([f"ID{i}" for i in range(12)])
+	baixados = cli.baixar([f"ID{i}" for i in range(52)])
 	assert len(sessao.pedidos) == 2 and len(baixados) == 2
 	assert all(ev.ler_evento(b).id == "ID1" for b in baixados)
 
@@ -277,3 +277,38 @@ def test_mock_filtra_por_cpf_tipo_e_competencia():
 	assert [i.id for i in m.consultar_trabalhador(CPF, date(2026, 1, 1), date(2026, 12, 31))] == ["R1", "A1"]
 	assert [i.id for i in m.consultar_empregador("S-1200", "2026-11")] == ["R1"]
 	assert len(m.baixar(["R1", "NAO"])) == 1
+
+
+def test_consulta_vazia_406_nao_e_erro_e_pagina_traz_total_e_ultimo(pfx):
+	vazio = (
+		b'<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><r>'
+		b"<status><cdResposta>406</cdResposta><descResposta>Nao foram encontrados registros</descResposta></status>"
+		b"</r></s:Body></s:Envelope>"
+	)
+	pagina = (
+		b'<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><r>'
+		b"<status><cdResposta>201</cdResposta></status><retornoIdentificadoresEvts>"
+		b"<qtdeTotEvtsConsulta>51</qtdeTotEvtsConsulta><dhUltimoEvtRetornado>2026-11-20T10:00:00</dhUltimoEvtRetornado>"
+		b"</retornoIdentificadoresEvts><identificadoresEvts><identificadorEvt><id>ID9</id><nrRec>9</nrRec>"
+		b"</identificadorEvt></identificadoresEvts></r></s:Body></s:Envelope>"
+	)
+	cli, _s, _ch = _cliente(pfx, [Resposta(200, vazio), Resposta(200, pagina)])
+	assert cli.consultar_trabalhador(CPF, date(2026, 11, 1), date(2026, 11, 30)) == []
+	p = cli.consultar_trabalhador_pagina(CPF, date(2026, 11, 1), date(2026, 11, 30))
+	assert [i.id for i in p.ids] == ["ID9"] and p.total == 51
+	assert p.ultimo.isoformat() == "2026-11-20T10:00:00"
+
+
+def test_limite_do_dia_vira_erro_com_codigo(pfx):
+	limite = (
+		b'<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><r>'
+		b"<status><cdResposta>405</cdResposta><descResposta>limite esgotado</descResposta></status>"
+		b"</r></s:Body></s:Envelope>"
+	)
+	cli, _s, _ch = _cliente(pfx, [Resposta(200, limite)])
+	try:
+		cli.consultar_trabalhador_pagina(CPF, date(2026, 11, 1), date(2026, 11, 30))
+	except c.ESocialRespostaError as exc:
+		assert exc.codigo == "405"
+	else:
+		raise AssertionError("devia recusar")

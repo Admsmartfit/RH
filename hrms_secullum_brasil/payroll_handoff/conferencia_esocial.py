@@ -199,7 +199,7 @@ def _rubricas_historico(company: str, competencia: str) -> frozenset:
 	return frozenset(codigos)
 
 
-def montar(company: str, competencia: str, cpfs_sem_consulta=()) -> af.EntradaConferencia:
+def montar(company: str, competencia: str, cpfs_sem_consulta=(), pendentes=None) -> af.EntradaConferencia:
 	inicio, fim = periodo(competencia)
 	colabs = colaboradores(company, inicio, fim)
 	lista_rpas = rpas(company, competencia)
@@ -225,6 +225,7 @@ def montar(company: str, competencia: str, cpfs_sem_consulta=()) -> af.EntradaCo
 		_rubricas_historico(company, competencia),
 		conferidas,
 		frozenset(cpfs_sem_consulta),
+		{cpf: frozenset(ch) for cpf, ch in (pendentes or {}).items()},
 	)
 
 
@@ -239,7 +240,12 @@ def _documento(company: str, competencia: str):
 
 
 def gravar(
-	company: str, competencia: str, achados: list[af.Achado], eventos: int, mensagem: str | None = None
+	company: str,
+	competencia: str,
+	achados: list[af.Achado],
+	eventos: int,
+	mensagem: str | None = None,
+	pendentes: int = 0,
 ) -> str:
 	doc = _documento(company, competencia)
 	anteriores = {d.chave: d for d in doc.get("divergencias") or []}
@@ -271,7 +277,7 @@ def gravar(
 	contagem = af.resumo(achados)
 	doc.update(
 		{
-			"situacao": af.situacao(achados, tratadas, eventos),
+			"situacao": af.situacao(achados, tratadas, eventos, pendentes),
 			"erros": contagem["erros"],
 			"avisos": contagem["avisos"],
 			"pessoas": contagem["pessoas"],
@@ -300,13 +306,15 @@ def _employee_do_cpf(company: str, cpf: str) -> str | None:
 
 
 def conferir(company: str, competencia: str, baixar: bool = True) -> str:
-	"""Baixa (se pedido) e confere a competência da empresa. Erro do eSocial vira mensagem, nunca exceção no job."""
+	"""Baixa (se pedido) e confere a competência da empresa. Erro do eSocial vira mensagem, nunca exceção no job.
+	Quem ainda não foi consultado (limite de 10 acessos por dia do eSocial) não é julgado: fica para os próximos dias."""
 	_CACHE_CPF.clear()
 	doc = _documento(company, competencia)
 	doc.situacao = "Baixando"
 	doc.save(ignore_permissions=True)
+	inicio, fim = periodo(competencia)
+	resumo = {"erros": [], "cpfs_com_erro": [], "bloqueio": None}
 	if baixar:
-		inicio, fim = periodo(competencia)
 		try:
 			resumo = esocial.buscar(company, competencia, inicio, fim)
 		except Exception as exc:
@@ -317,13 +325,37 @@ def conferir(company: str, competencia: str, baixar: bool = True) -> str:
 			doc.save(ignore_permissions=True)
 			frappe.log_error(title=f"Conferência eSocial {company} {competencia}")
 			return doc.name
-		if resumo["erros"]:
-			frappe.msgprint("\n".join(resumo["erros"][:5]), indicator="orange")
-	entrada = montar(company, competencia, resumo.get("cpfs_com_erro", []) if baixar else ())
+	pend = resumo.get("pendentes")
+	if pend is None:
+		pend = {cpf: sorted(ch) for cpf, ch in esocial.pendentes(company, competencia, inicio, fim).items()}
+	entrada = montar(company, competencia, resumo.get("cpfs_com_erro", []), pend)
 	achados = af.conferir(entrada)
-	nome = gravar(company, competencia, achados, len(entrada.eventos))
+	nome = gravar(
+		company, competencia, achados, len(entrada.eventos), _mensagem(resumo, pend, entrada), len(pend)
+	)
 	_atualizar_quadro()
 	return nome
+
+
+def _mensagem(resumo: dict, pend: dict, entrada) -> str | None:
+	"""O que o RH precisa saber sobre a busca (o job roda em fila: nada de msgprint)."""
+	partes = []
+	if resumo.get("bloqueio"):
+		partes.append(resumo["bloqueio"])
+	if pend:
+		so_folha = sum(1 for ch in pend.values() if set(ch) == {"folha"})
+		partes.append(
+			_(
+				"{0} pessoa(s) ainda sem consulta ao eSocial nesta competência e por isso sem conferência ({1} só "
+				"esperam a folha, que o eSocial recebe até o dia 15 do mês seguinte). O eSocial permite 10 acessos por "
+				"dia e nenhum do dia 1 ao 7: o sistema continua sozinho nos próximos dias."
+			).format(len(pend), so_folha)
+		)
+	if resumo.get("erros"):
+		partes.append(_("Erros na busca: ") + "; ".join(resumo["erros"][:5]))
+	if not partes and not entrada.eventos:
+		partes.append(_("Nenhum evento do eSocial para esta competência."))
+	return " ".join(partes) or None
 
 
 def _atualizar_quadro() -> None:
@@ -344,18 +376,38 @@ def competencias_a_conferir(hoje: date) -> list[str]:
 
 
 def diario() -> None:
-	"""Job diário: cada empresa com a busca ativa confere a competência anterior e a atual (em fila)."""
-	for company in frappe.get_all("Configuracao eSocial", filters={"ativo": 1}, pluck="company"):
-		for competencia in competencias_a_conferir(getdate()):
-			frappe.enqueue(
-				"hrms_secullum_brasil.payroll_handoff.conferencia_esocial.conferir",
-				queue="long",
-				timeout=3600,
-				company=company,
-				competencia=competencia,
-				job_id=f"conferencia-esocial-{company}-{competencia}",
-				deduplicate=True,
-			)
+	"""Job diário (5h30): as empresas com a busca ativa, uma de cada vez (o eSocial não aceita chamadas em paralelo
+	do mesmo empregador), a competência anterior primeiro (a folha dela fecha no dia 15)."""
+	pares = [
+		(company, competencia)
+		for competencia in competencias_a_conferir(getdate())
+		for company in frappe.get_all("Configuracao eSocial", filters={"ativo": 1}, pluck="company")
+	]
+	if pares:
+		_enfileirar(pares, "conferencia-esocial-diaria")
+
+
+def _enfileirar(pares: list[tuple[str, str]], job_id: str) -> None:
+	frappe.enqueue(
+		"hrms_secullum_brasil.payroll_handoff.conferencia_esocial.conferir_em_sequencia",
+		queue="long",
+		timeout=4 * 3600,
+		pares=pares,
+		job_id=job_id,
+		deduplicate=True,
+		enqueue_after_commit=True,
+	)
+
+
+def conferir_em_sequencia(pares: list) -> None:
+	"""Uma conferência depois da outra; erro de uma não impede as outras."""
+	for company, competencia in pares:
+		try:
+			conferir(company, competencia)
+			frappe.db.commit()
+		except Exception:
+			frappe.db.rollback()
+			frappe.log_error(title=f"Conferência eSocial {company} {competencia}")
 
 
 # ------------------------------------------------------------------ painel
@@ -523,13 +575,17 @@ def da_competencia(competencia: str, company: str | None = None) -> list[dict]:
 
 @frappe.whitelist(methods=["POST"])
 def rodar_todas(competencia: str) -> dict:
-	""" "Conferir agora" com todas as empresas: uma conferência em fila por empresa com a busca configurada."""
+	""" "Conferir agora" com todas as empresas: uma depois da outra, num job só."""
 	_exigir()
+	periodo(competencia)
 	empresas = frappe.get_all("Configuracao eSocial", pluck="company")
 	if not empresas:
 		frappe.throw(_("Nenhuma empresa tem a Configuracao eSocial."))
 	for company in empresas:
-		rodar(company, competencia)
+		doc = _documento(company, competencia)
+		doc.situacao = "Na fila"
+		doc.save(ignore_permissions=True)
+	_enfileirar([(c, competencia) for c in empresas], f"conferencia-esocial-todas-{competencia}")
 	return {"empresas": len(empresas)}
 
 

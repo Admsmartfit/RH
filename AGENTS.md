@@ -480,3 +480,10 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   tema e "Abrir no Desk" no menu da conta. Tela nova entra num grupo. Tela com filtros próprios usa `meta.semFiltros`.
 - **Aceite do WhatsApp** (versão 2 do texto): o número é de sistema automático, só envia e não lê respostas
   (`aceite_whatsapp.AVISO_SO_ENVIA`, destaque na página `/ponto/whatsapp`).
+- **Regras do download do eSocial** (Manual do Desenvolvedor v1.16, 7.7/7.8; puras em `integrations/esocial/regras.py`):
+  nada do dia 1 ao 7; no máximo 10 acessos/dia por empregador (consultas + downloads, contados por CNPJ raiz em
+  `esocial.acessos_hoje`); uma chamada por vez (jobs em sequência, `conferir_em_sequencia`); consulta por CPF com janela
+  de até 31 dias pela data de RECEPÇÃO e fim até 1h antes de agora; 50 Ids por página/download; a consulta do
+  empregador não traz evento de trabalhador. Janelas por CPF (`janelas_do_cpf`: admissão, desligamento, folha de 16/M a
+  15/M+1), marcadas em `Configuracao eSocial.consultas_feitas`; só se gasta acesso com janela completa. CPF com janela
+  não lida não é julgado (`EntradaConferencia.pendentes`, situação "Consulta em andamento"): nunca vira erro.
