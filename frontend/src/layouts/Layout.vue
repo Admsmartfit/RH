@@ -12,7 +12,7 @@
 			<div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 md:px-4 lg:flex-nowrap">
 				<p class="shrink-0 text-base font-semibold">Painel de ponto</p>
 				<!-- celular (02/12/2026): o menu vira uma faixa que rola para o lado, em vez de ocupar várias linhas -->
-				<nav aria-label="Telas do painel" class="order-last -mx-3 w-[calc(100%+1.5rem)] min-w-0 flex-1 overflow-x-auto px-3 md:order-none md:mx-0 md:w-auto md:overflow-visible md:px-0">
+				<nav aria-label="Telas do painel" class="order-last -mx-3 min-w-0 basis-[calc(100%+1.5rem)] overflow-x-auto md:flex-1 px-3 md:order-none md:mx-0 md:w-auto md:overflow-visible md:px-0">
 					<ul class="flex flex-nowrap gap-0.5 text-sm md:flex-wrap">
 						<li v-for="item in menu" :key="item.nome">
 							<router-link
@@ -45,13 +45,14 @@
 					<SinoTarefas />
 					<!-- docs/PRD-ajuda-nahel.md: ajuda passo a passo (Ctrl+K) -->
 					<NahelAssistente v-if="sessao.data?.nahel" />
-					<button type="button" class="rounded-md border border-borda px-2 py-1 text-xs md:hidden" :aria-expanded="String(verFiltros)" aria-controls="filtros-painel" @click="verFiltros = !verFiltros">
+					<button v-if="!route.meta.semFiltros" type="button" class="rounded-md border border-borda px-2 py-1 text-xs md:hidden" :aria-expanded="String(verFiltros)" aria-controls="filtros-painel" @click="verFiltros = !verFiltros">
 						Filtros
 					</button>
 					<p class="hidden max-w-[10rem] truncate text-sm text-texto-suave sm:block" :title="sessao.data?.nome">{{ sessao.data?.nome }}</p>
 				</div>
 			</div>
-			<div id="filtros-painel" class="mx-auto max-w-7xl px-3 pb-2 md:block md:px-4" :class="verFiltros ? 'block' : 'hidden'">
+			<!-- telas com filtros próprios (Tarefas, Conferência da folha) não mostram os de cima -->
+			<div v-if="!route.meta.semFiltros" id="filtros-painel" class="mx-auto max-w-7xl px-3 pb-2 md:block md:px-4" :class="verFiltros ? 'block' : 'hidden'">
 				<FiltrosPeriodo />
 			</div>
 		</header>

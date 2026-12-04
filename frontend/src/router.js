@@ -30,7 +30,7 @@ const routes = [
 				path: "tarefas",
 				name: "Tarefas",
 				component: () => import("@/pages/Tarefas.vue"),
-				meta: { titulo: "Tarefas" },
+				meta: { titulo: "Tarefas", semFiltros: true },
 			},
 			{
 				path: "termos",
@@ -56,7 +56,7 @@ const routes = [
 				path: "conferencia-folha",
 				name: "ConferenciaFolha",
 				component: () => import("@/pages/ConferenciaFolha.vue"),
-				meta: { titulo: "Conferência da folha" },
+				meta: { titulo: "Conferência da folha", semFiltros: true },
 			},
 		],
 	},
