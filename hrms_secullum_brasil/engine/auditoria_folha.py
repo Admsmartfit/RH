@@ -6,6 +6,7 @@ vigente, admissão, desligamento, afastamentos e RPAs pagos); o eSocial mostra o
 Nada aqui decide pagamento: é só a lista para o RH cobrar ou justificar.
 """
 
+import hashlib
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -30,6 +31,7 @@ REGRAS = {
 	"CONC-ADM": (ERRO, "Admissão sem S-2200 ou com data diferente"),
 	"CONC-DESL": (ERRO, "Desligamento sem S-2299 ou com data diferente"),
 	"CONC-AFAST": (AVISO, "Afastamento ou férias do programa sem S-2230"),
+	"CONC-SEM-CONSULTA": (AVISO, "Não foi possível consultar o eSocial para este CPF"),
 	"CONC-RPA": (ERRO, "RPA pago com valor diferente do declarado (S-1200 categoria 701)"),
 	"ANOM-SAL-01": (AVISO, "Dois ou mais aumentos salariais em 12 meses"),
 	"ANOM-SAL-05": (ERRO, "Redução do salário declarado"),
@@ -91,6 +93,8 @@ class EntradaConferencia:
 	eventos: tuple  # integrations.esocial.eventos.Evento (só os atributos são usados)
 	rubricas_historico: frozenset = frozenset()  # códigos usados nos S-1200 dos 6 meses anteriores
 	competencias_conferidas: frozenset = frozenset()  # AAAA-MM já conferidas e liberadas
+	# CPFs cuja consulta ao eSocial falhou: não dá para afirmar que falta evento (RH, 04/12/2026)
+	cpfs_sem_consulta: frozenset = frozenset()
 
 
 @dataclass(frozen=True)
@@ -161,6 +165,17 @@ def conferir(e: EntradaConferencia) -> list[Achado]:
 		por_cpf[ev.cpf].append(ev)
 	cpfs_programa = {c.cpf for c in e.colaboradores} | {r.cpf for r in e.rpas}
 	for c in e.colaboradores:
+		if c.cpf in e.cpfs_sem_consulta:
+			achados.append(
+				Achado(
+					"CONC-SEM-CONSULTA",
+					c.cpf,
+					c.nome,
+					"A consulta ao eSocial deste CPF falhou nesta conferência; nada foi apontado. Confira de novo.",
+					"",
+				)
+			)
+			continue
 		achados += _colaborador(e, c, por_cpf.get(c.cpf, []))
 	for r in e.rpas:
 		achados += _rpa(e, r, por_cpf.get(r.cpf, []))
@@ -272,6 +287,14 @@ def _colaborador(e: EntradaConferencia, c: ColaboradorPrograma, eventos: list) -
 	return saida
 
 
+def _o_que_veio(eventos: list) -> str:
+	"""Diz o que foi baixado deste CPF (ajuda a separar "não transmitido" de "não baixado")."""
+	if not eventos:
+		return "Nenhum evento deste CPF foi baixado do eSocial."
+	tipos = ", ".join(sorted({x.tipo for x in eventos}))
+	return f"Do eSocial vieram {len(eventos)} outro(s) evento(s) deste CPF ({tipos})."
+
+
 def _contrato(e: EntradaConferencia, c: ColaboradorPrograma, eventos: list) -> list[Achado]:
 	saida = []
 	admissoes = [x for x in eventos if x.tipo == "S-2200"]
@@ -282,7 +305,8 @@ def _contrato(e: EntradaConferencia, c: ColaboradorPrograma, eventos: list) -> l
 					"CONC-ADM",
 					c.cpf,
 					c.nome,
-					f"Admitido em {_d(c.admissao)} e sem S-2200 no eSocial.",
+					f"Falta o evento: no programa (cadastro do colaborador) a admissão é {_d(c.admissao)}; no eSocial "
+					f"não há S-2200 deste CPF. {_o_que_veio(eventos)}",
 					"S-2200",
 				)
 			)
@@ -292,7 +316,8 @@ def _contrato(e: EntradaConferencia, c: ColaboradorPrograma, eventos: list) -> l
 					"CONC-ADM",
 					c.cpf,
 					c.nome,
-					f"Admissão em {_d(c.admissao)} no programa e {_d(admissoes[-1].data)} no eSocial.",
+					f"Data diferente: no programa (cadastro do colaborador) a admissão é {_d(c.admissao)}; no "
+					f"eSocial (S-2200, recibo {admissoes[-1].recibo or 'sem número'}) é {_d(admissoes[-1].data)}.",
 					"S-2200",
 				)
 			)
@@ -304,7 +329,8 @@ def _contrato(e: EntradaConferencia, c: ColaboradorPrograma, eventos: list) -> l
 					"CONC-DESL",
 					c.cpf,
 					c.nome,
-					f"Desligado em {_d(c.desligamento)} e sem S-2299 no eSocial.",
+					f"Falta o evento: no programa (cadastro do colaborador) o desligamento é "
+					f"{_d(c.desligamento)}; no eSocial não há S-2299 deste CPF. {_o_que_veio(eventos)}",
 					"S-2299",
 				)
 			)
@@ -314,7 +340,8 @@ def _contrato(e: EntradaConferencia, c: ColaboradorPrograma, eventos: list) -> l
 					"CONC-DESL",
 					c.cpf,
 					c.nome,
-					f"Desligamento em {_d(c.desligamento)} no programa e {_d(desligamentos[-1].data)} no eSocial.",
+					f"Data diferente: no programa (cadastro do colaborador) o desligamento é "
+					f"{_d(c.desligamento)}; no eSocial (S-2299) é {_d(desligamentos[-1].data)}.",
 					"S-2299",
 				)
 			)
@@ -537,7 +564,8 @@ def situacao(achados: Iterable[Achado], justificados: Iterable[str] = (), evento
 
 def chave(a: Achado) -> str:
 	"""Identifica o achado entre uma conferência e a seguinte (para não perder a justificativa)."""
-	return f"{a.regra}|{a.cpf}|{a.descricao}"[:280]
+	resumo = hashlib.sha1(a.descricao.encode("utf-8")).hexdigest()[:16]
+	return f"{a.regra}|{a.cpf}|{resumo}"
 
 
 def competencia_de(dia: date) -> str:

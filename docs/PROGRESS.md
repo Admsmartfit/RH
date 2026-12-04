@@ -3238,3 +3238,7 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
   colaborador (ponto × eSocial), "Sem dados do eSocial" quando nada foi baixado (o erro da busca fica visível) e
   e-mail formal à contabilidade com motivo provável escolhido, texto editável e faixa "Sistema Automático RH".
 - Pendência: o e-mail precisa da conta de saída (Email Account "Default Outgoing").
+- Conferência eSocial (04/12/2026, tarde): cada achado de admissão/desligamento diz de onde vem cada data ("Falta o
+  evento" × "Data diferente", o que veio do eSocial para o CPF); CPF cuja consulta ao eSocial falhou vira o aviso
+  `CONC-SEM-CONSULTA` em vez de acusar falta de evento; a chave da justificativa passou a ser um resumo (hash) da
+  descrição (justificativas feitas antes desta versão precisam ser refeitas).

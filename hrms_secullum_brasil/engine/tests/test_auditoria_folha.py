@@ -184,3 +184,24 @@ def test_resumo_situacao_e_chave():
 def test_sem_evento_baixado_nao_e_conferida():
 	assert af.situacao([], eventos=0) == af.SEM_DADOS
 	assert af.situacao([], eventos=3) == "Conferida"
+
+
+def test_admissao_diz_de_onde_vem_cada_data():
+	novo = colab(admissao=date(2026, 11, 3))
+	falta = next(a for a in af.conferir(entrada([REMUN_OK], [novo])) if a.regra == "CONC-ADM")
+	assert falta.descricao.startswith(
+		"Falta o evento: no programa (cadastro do colaborador) a admissão é 03/11/2026"
+	)
+	assert "vieram 1 outro(s) evento(s) deste CPF (S-1200)" in falta.descricao
+	outra = ex.admissao("A2", CPF, "2026-11-05", "2000.00")
+	dif = next(a for a in af.conferir(entrada([REMUN_OK, outra], [novo])) if a.regra == "CONC-ADM")
+	assert dif.descricao.startswith("Data diferente:") and "05/11/2026" in dif.descricao
+	nada = next(a for a in af.conferir(entrada([], [novo])) if a.regra == "CONC-ADM")
+	assert "Nenhum evento deste CPF foi baixado" in nada.descricao
+
+
+def test_consulta_que_falhou_nao_acusa_falta_de_evento():
+	novo = colab(admissao=date(2026, 11, 3))
+	achados = af.conferir(entrada([], [novo], cpfs_sem_consulta=frozenset({CPF})))
+	assert regras(achados) == ["CONC-SEM-CONSULTA"]
+	assert af.REGRAS["CONC-SEM-CONSULTA"][0] == af.AVISO

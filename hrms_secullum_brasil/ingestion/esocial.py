@@ -147,7 +147,7 @@ def cpfs_da_competencia(company: str, inicio: date, fim: date) -> list[tuple[str
 def buscar(company: str, competencia: str, inicio: date, fim: date) -> dict:
 	"""Baixa o que falta da competência: periódicos e os não periódicos de cada CPF. Devolve o resumo."""
 	cli = cliente(company)
-	resumo = {"periodicos": 0, "nao_periodicos": 0, "erros": []}
+	resumo = {"periodicos": 0, "nao_periodicos": 0, "erros": [], "cpfs_com_erro": []}
 	for tipo in PERIODICOS:
 		try:
 			resumo["periodicos"] += _baixar_novos(cli, company, cli.consultar_empregador(tipo, competencia))
@@ -163,6 +163,7 @@ def buscar(company: str, competencia: str, inicio: date, fim: date) -> dict:
 			resumo["nao_periodicos"] += _baixar_novos(cli, company, ids)
 		except ESocialError as exc:
 			resumo["erros"].append(f"CPF final {cpf[-4:]}: {exc}")
+			resumo["cpfs_com_erro"].append(cpf)
 	frappe.db.set_value(
 		CONFIG,
 		company,

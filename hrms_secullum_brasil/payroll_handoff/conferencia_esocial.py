@@ -199,7 +199,7 @@ def _rubricas_historico(company: str, competencia: str) -> frozenset:
 	return frozenset(codigos)
 
 
-def montar(company: str, competencia: str) -> af.EntradaConferencia:
+def montar(company: str, competencia: str, cpfs_sem_consulta=()) -> af.EntradaConferencia:
 	inicio, fim = periodo(competencia)
 	colabs = colaboradores(company, inicio, fim)
 	lista_rpas = rpas(company, competencia)
@@ -224,6 +224,7 @@ def montar(company: str, competencia: str) -> af.EntradaConferencia:
 		tuple(eventos.values()),
 		_rubricas_historico(company, competencia),
 		conferidas,
+		frozenset(cpfs_sem_consulta),
 	)
 
 
@@ -318,7 +319,7 @@ def conferir(company: str, competencia: str, baixar: bool = True) -> str:
 			return doc.name
 		if resumo["erros"]:
 			frappe.msgprint("\n".join(resumo["erros"][:5]), indicator="orange")
-	entrada = montar(company, competencia)
+	entrada = montar(company, competencia, resumo.get("cpfs_com_erro", []) if baixar else ())
 	achados = af.conferir(entrada)
 	nome = gravar(company, competencia, achados, len(entrada.eventos))
 	_atualizar_quadro()
