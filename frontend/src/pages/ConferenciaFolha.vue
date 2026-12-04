@@ -87,6 +87,19 @@
 				{{ b.eventos || 0 }} evento(s) baixado(s) do eSocial · {{ b.pessoas || 0 }} pessoa(s) com apontamento · conferido em
 				{{ quando(b.conferido_em) }}
 			</p>
+			<!-- de onde vêm os dados: modo de teste e produção restrita NÃO são o eSocial real da empresa -->
+			<p v-if="b.busca?.modo_teste" class="rounded-md bg-perigo-suave p-2 text-sm text-perigo-texto" role="alert">
+				<b>Modo de teste ligado:</b> nada foi lido do eSocial de verdade, por isso tudo aparece como faltando. Desligue o
+				"Modo de teste" na Configuracao eSocial desta empresa e confira de novo.
+			</p>
+			<p v-else-if="b.busca?.ambiente === 'Produção restrita'" class="rounded-md bg-aviso-suave p-2 text-sm" role="alert">
+				<b>Produção restrita:</b> esse é o ambiente de testes do governo, não tem o que a contabilidade transmitiu. Para a
+				conferência real, use "Produção" na Configuracao eSocial.
+			</p>
+			<details v-if="b.busca?.resumo" class="text-xs text-texto-suave">
+				<summary class="cursor-pointer">Última busca no eSocial: {{ quando(b.busca.ultima_busca) }}</summary>
+				<p class="mt-1 whitespace-pre-line">{{ b.busca.resumo }}</p>
+			</details>
 			<p v-if="b.mensagem" class="rounded-md bg-aviso-suave p-2 text-sm" role="alert">{{ b.mensagem }}</p>
 			<p v-if="!b.linhas.length && b.eventos" class="text-sm text-texto-suave">Nenhuma divergência: o eSocial bate com o ponto.</p>
 

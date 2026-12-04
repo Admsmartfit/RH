@@ -405,6 +405,7 @@ def detalhe(nome: str) -> dict:
 		"mensagem": doc.mensagem,
 		"eventos": doc.eventos,
 		"pessoas": doc.pessoas,
+		"busca": _situacao_da_busca(doc.company),
 		"regras": {k: v[1] for k, v in af.REGRAS.items()},
 		"linhas": [
 			{
@@ -426,6 +427,34 @@ def detalhe(nome: str) -> dict:
 			}
 			for d in doc.divergencias
 		],
+	}
+
+
+def _situacao_da_busca(company: str) -> dict:
+	"""Como o eSocial está sendo lido (para a tela avisar quando os dados não são do eSocial real)."""
+	cfg = (
+		frappe.db.get_value(
+			"Configuracao eSocial",
+			company,
+			[
+				"modo_teste",
+				"ambiente",
+				"ativo",
+				"ultima_busca",
+				"ultima_busca_resumo",
+				"certificado_validade",
+			],
+			as_dict=True,
+		)
+		or {}
+	)
+	return {
+		"modo_teste": bool(cfg.get("modo_teste")),
+		"ambiente": cfg.get("ambiente") or "",
+		"ativo": bool(cfg.get("ativo")),
+		"ultima_busca": str(cfg.get("ultima_busca") or ""),
+		"resumo": cfg.get("ultima_busca_resumo") or "",
+		"certificado_validade": str(cfg.get("certificado_validade") or ""),
 	}
 
 
