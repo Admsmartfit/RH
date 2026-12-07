@@ -3260,3 +3260,25 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
   buraco, até a chegada do próximo; na abertura, na linha de quem chega; dia sem ninguém, linha "Ninguém escalado".
   Regra pura em `engine/escala_gantt.sem_ninguem`; `cockpit_escala.semana` devolve `sem_ninguem` por pessoa e por dia.
 - Testes: engine 1711; test_cockpit_escala (18 OK); lint e build.
+
+## Horário de funcionamento por empresa (07/12/2026, pedido do administrador)
+
+- A escola abre 07h-19h de segunda a sexta e fecha no fim de semana e no feriado (exceto eventos); as academias seguem
+  o padrão (seg-sex 05h-23h, sáb 08h-17h, dom 08h-14h). Campos novos na Company, seção "Horário de funcionamento":
+  `funcionamento_semana`, `_sabado`, `_domingo`, `_feriado` ("07:00-19:00", "Fechado" ou vazio = padrão; feriado
+  vazio segue o sábado). Regra pura em `engine/escala_cobertura` (`ler_faixa`, `tabela_da_empresa`,
+  `erros_da_empresa`); leitura em `configuracao_ponto/funcionamento.py` (validação no Company.validate).
+- Vale para as "Horas sem ninguém" da tela Escalas e para o Gantt (a régua cobre também o funcionamento, então a
+  faixa vermelha da abertura não fica cortada).
+- Patch `funcionamento_escola`: cria os campos e preenche a empresa com "ESCOLA" no nome (só se vazia). O patch não
+  chama `sync_fixtures` (rodar duas vezes numa migração trava o Role Profile: DocumentLockedError).
+- Testes: engine 1714; test_cockpit_escala 19 OK; Nahel.
+
+## Sem WhatsApp do intervalo do horista e sem tarefas da Conferência eSocial (07/12/2026, pedido do administrador)
+
+- Retirados o WhatsApp diário das 8h30 ao RH (`intervalo_horista.avisar_rh`, campo `whatsapp_rh_intervalo` sem uso)
+  e a ação `lista_rh_horista` do simulador (que mandava a mesma lista ao celular do participante). No lugar, o resumo
+  `intervalo_horista` no quadro de tarefas (A fazer, RH; dias ainda sem o intervalo lançado): a pendência é Média e
+  não virava cartão pelas inconsistências Altas.
+- A Conferência eSocial não cria mais o resumo `conferencia_folha`; o patch `tarefas_sem_conferencia_esocial`
+  conclui os cartões abertos.

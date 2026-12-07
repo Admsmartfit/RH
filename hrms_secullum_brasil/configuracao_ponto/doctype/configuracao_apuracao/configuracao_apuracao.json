@@ -329,7 +329,8 @@
    "fieldname": "whatsapp_rh_intervalo",
    "fieldtype": "Small Text",
    "label": "WhatsApp do RH: instrutor horista sem intervalo",
-   "description": "Um número por linha, com DDD. Todo dia às 8h30, quem está aqui recebe a lista dos instrutores horistas que passaram de 4h15 sem marcar o intervalo, com o link para lançar o intervalo (não remunerado). Vazio: ninguém recebe."
+   "description": "Sem uso desde 07/12/2026: o RH vê o instrutor horista sem intervalo no quadro de tarefas.",
+   "hidden": 1
   },
   {
    "fieldname": "whatsapp_chip_desde",
@@ -609,7 +610,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-11 15:00:00.000000",
+ "modified": "2026-12-07 11:00:00.000000",
  "modified_by": "Administrator",
  "module": "Configuracao Ponto",
  "name": "Configuracao Apuracao",

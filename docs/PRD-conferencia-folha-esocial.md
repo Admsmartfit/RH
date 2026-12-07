@@ -22,7 +22,7 @@ desligamentos. Comparar isso com o que a contabilidade de fato declarou no eSoci
 4. **Tratamento**: cada divergência fica Aberta / Cobrada do contador / Justificada (texto obrigatório) / Resolvida,
    com quem e quando; a situação e a justificativa continuam nas conferências seguintes (pela `chave`).
 5. **Tela** `/ponto/conferencia-folha` (RH Ponto e System Manager) e planilha para o contador (XLSX). Competência
-   com erros vira o resumo `conferencia_folha` no quadro de tarefas. Rodada diária às 5h30.
+   com erros fica só na tela Conferência eSocial (sem cartão no quadro de tarefas desde 07/12/2026). Rodada diária às 5h30.
 
 ## Fora do escopo
 Guias S-5011/S-5013, tabelas S-1000 a S-1070, scorecard do contador, transmissão de qualquer evento.

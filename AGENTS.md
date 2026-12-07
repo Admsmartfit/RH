@@ -208,7 +208,7 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   relógio → só `intervalo_nao_marcado_horista` (`apuracao_dia.intervalo_nao_marcado`), sem `intrajornada` nem
   `excesso_jornada_nao_autorizada`, e o intervalo lançado nesse dia **não é pago**. O tipo está em
   `termo_ocorrencias.SO_NO_TERMO`: entra no termo, nunca em `COBRAVEIS` (o instrutor não recebe WhatsApp). O RH
-  recebe a lista diária e lança pelo `acoes.lancar_intervalo` (`apuracao/intervalo_horista.py`, regra pura em
+  vê o resumo `intervalo_horista` no quadro de tarefas (sem WhatsApp, 07/12/2026) e lança pelo `acoes.lancar_intervalo` (`apuracao/intervalo_horista.py`, regra pura em
   `engine/intervalo_horista.py`). O aviso mensal do monitoramento também não vai ao instrutor horista
   (`monitoramento_horistas.instrutor_horista`; o gestor continua recebendo, RH 10/11/2026).
 - **Jornada fragmentada** (intervalo > 2h permitido) é parâmetro do cargo na CCT (`cargo.jornada_fragmentada`); o
@@ -303,7 +303,8 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
 ## Cockpit de escalas e tratamento de inconsistências — docs/PRD-cockpit-escalas.md e docs/PRD-tratamento-inconsistencias.md
 
 - **Horas sem ninguém** na tela Escalas (RH, 11/11/2026): regra pura em `engine/escala_cobertura.py` (funcionamento
-  em `FUNCIONAMENTO`, pausa não é furo); `cockpit_escala.mes` devolve `cobertura` por dia (de hoje em diante) e a
+  em `FUNCIONAMENTO`, ou o da empresa pelos campos `funcionamento_*` da Company via
+  `configuracao_ponto/funcionamento.tabela`, pausa não é furo); `cockpit_escala.mes` devolve `cobertura` por dia (de hoje em diante) e a
   tela só mostra um sinal por dia e o balão.
 - **Validação da escala** só no engine: `engine/escala_validacao.py` (quebras, soluções A/B, `ajustar_repouso`),
   `engine/escala_custo.py` (custo previsto; nunca gera verba — DE-3), `engine/escala_equidade.py`,
@@ -487,6 +488,7 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   empregador não traz evento de trabalhador. Janelas por CPF (`janelas_do_cpf`: admissão, desligamento, folha de 16/M a
   15/M+1), marcadas em `Configuracao eSocial.consultas_feitas`; só se gasta acesso com janela completa. CPF com janela
   não lida não é julgado (`EntradaConferencia.pendentes`, situação "Consulta em andamento"): nunca vira erro.
+- **Sem cartão no quadro de tarefas** (07/12/2026): a Conferência eSocial é acompanhada só pela própria tela.
 - **Acessos do programa** (RH, 04/12/2026): no máximo `Configuracao eSocial.acessos_por_dia` (padrão 3, até 10) por
   empresa por dia (`esocial.orcamento_de_hoje`); o resto dos 10 do eSocial fica para a contabilidade. **Importação do
   arquivo do portal** (Download > Solicitação, sem gastar acesso): leitura pura em `integrations/esocial/arquivo.py`

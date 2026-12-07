@@ -386,15 +386,20 @@ def _termos() -> list:
 	]
 
 
-def _conferencias_folha() -> list:
-	"""Conferências da folha com o eSocial que ainda têm erro aberto (docs/PRD-conferencia-folha-esocial.md)."""
+def _intervalos_horista() -> list:
+	"""Dias de instrutor horista acima de 4h15 sem intervalo que o RH ainda não lançou (o lançado continua aberto
+	até o termo do mês, com "lançado pelo RH" na descrição)."""
+	from hrms_secullum_brasil.apuracao.intervalo_horista import JA_LANCADO
+	from hrms_secullum_brasil.engine.intervalo_horista import TIPO
+
 	return [
-		(x.company, f"Competência {x.competencia}: {x.erros} erro(s)", x.conferido_em or x.modified)
+		(x.company, f"{x.employee_name}: {x.data.strftime('%d/%m')}", x.creation)
 		for x in frappe.get_all(
-			"Conferencia Folha eSocial",
-			filters={"situacao": "Com erros"},
-			fields=["company", "competencia", "erros", "conferido_em", "modified"],
+			"Inconsistencia de Ponto",
+			filters={"tipo": TIPO, "status": "Aberta"},
+			fields=["company", "employee_name", "data", "creation", "descricao"],
 		)
+		if JA_LANCADO not in (x.descricao or "")
 	]
 
 
@@ -537,7 +542,7 @@ CONSULTAS = {
 	"rpa_a_pagar": _rpas,
 	"termo_sem_assinatura": _termos,
 	"termo_nao_reconhecido": _termos_nao_reconhecidos,
-	"conferencia_folha": _conferencias_folha,
+	"intervalo_horista": _intervalos_horista,
 	"horario_sem_assinatura": _horarios,
 	"convite_sem_resposta": _convites,
 	"vaga_aberta": _vagas,

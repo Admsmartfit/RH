@@ -61,3 +61,35 @@ def test_periodo_que_passa_da_meia_noite_e_duracao_quebrada():
 	assert c.resumo(r) == "30 min sem ninguém"
 	r = c.cobertura_do_dia([], h(8), 570)
 	assert c.resumo(r) == "1h30 sem ninguém"
+
+
+def test_horario_da_empresa_escola():
+	"""07/12/2026: escola 07h-19h de segunda a sexta, fechada no fim de semana e no feriado."""
+	t = c.tabela_da_empresa(
+		{
+			"funcionamento_semana": "07:00-19:00",
+			"funcionamento_sabado": "Fechado",
+			"funcionamento_domingo": "fechado",
+			"funcionamento_feriado": "Fechado",
+		}
+	)
+	assert c.funcionamento("", 0, t) == (420, 1140)
+	assert c.funcionamento(SABADO, 5, t) == (0, 0)
+	assert c.funcionamento(FERIADO, 2, t) == (0, 0)
+	assert c.cobertura_do_dia([], *c.funcionamento(DOMINGO, 6, t)).sem_ninguem == ()
+
+
+def test_horario_vazio_segue_o_padrao_e_feriado_segue_o_sabado():
+	t = c.tabela_da_empresa({"funcionamento_sabado": "09:00-13:00"})
+	assert c.funcionamento("", 0, t) == (300, 1380)
+	assert c.funcionamento(FERIADO, 2, t) == (540, 780)
+
+
+def test_formato_do_horario():
+	assert c.ler_faixa("7h - 19h") == (420, 1140)
+	assert c.ler_faixa("07:00 às 19:00") == (420, 1140)
+	assert c.ler_faixa("18:00-24:00") == (1080, 1440)
+	assert c.ler_faixa("") is None
+	for ruim in ("19:00-07:00", "abc", "07:00", "25:00-26:00"):
+		assert c.erros_da_empresa({"funcionamento_semana": ruim})
+	assert c.erros_da_empresa({"funcionamento_semana": "07:00-19:00"}) == []

@@ -6,7 +6,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from hrms_secullum_brasil.apuracao import acoes, intervalo_horista, testes_whatsapp
+from hrms_secullum_brasil.apuracao import acoes
 from hrms_secullum_brasil.apuracao.servico import reapurar_dia
 from hrms_secullum_brasil.apuracao.test_apuracao import DIAS_UTEIS, criar_raw, hash_curto, inconsistencias
 from hrms_secullum_brasil.configuracao_ponto.doctype.regra_sindical_cct.test_regra_sindical_cct import (
@@ -17,7 +17,6 @@ from hrms_secullum_brasil.configuracao_ponto.doctype.regra_sindical_cct.test_reg
 )
 from hrms_secullum_brasil.engine.intervalo_horista import TIPO
 from hrms_secullum_brasil.ingestion.test_sync_colaboradores import gerar_cpf
-from hrms_secullum_brasil.integrations.evolution.client import MockEvolutionClient
 
 INSTRUTOR = "Instrutor Horista Intervalo"
 DIA = date(2026, 9, 2)  # quarta
@@ -94,23 +93,3 @@ class TestIntervaloHorista(FrappeTestCase):
 	def test_ate_4h15_nao_abre_nada(self):
 		employee = self.instrutor((17, 0), (21, 15))
 		self.assertNotIn(TIPO, inconsistencias(employee, DIA))
-
-	def test_whatsapp_do_rh_um_por_dia_com_o_link(self):
-		mock = MockEvolutionClient()
-		frappe.flags.whatsapp_mock = mock
-		self.addCleanup(setattr, frappe.flags, "whatsapp_mock", None)
-		testes_whatsapp.ligar()
-		frappe.db.set_single_value(CONFIG, "whatsapp_rh_intervalo", "(27) 99999-0001")
-		self.addCleanup(frappe.db.set_single_value, CONFIG, "whatsapp_rh_intervalo", "")
-		employee = self.instrutor((16, 55), (21, 27))
-		self.assertEqual(intervalo_horista.avisar_rh(date(2026, 9, 3)), 1)
-		texto = frappe.db.get_value(
-			"Notificacao WhatsApp", {"chave": "intervalo-horista|2026-09-02|(27) 99999-0001"}, "texto"
-		)
-		self.assertIn("4h32 em 02/09", texto)
-		self.assertIn(f"/ponto/cartao/{employee}?competencia=2026-09&dia=2026-09-02", texto)
-		self.assertEqual(intervalo_horista.avisar_rh(date(2026, 9, 3)), 0)  # uma vez por dia
-		self.assertEqual(intervalo_horista.avisar_rh(date(2026, 9, 5)), 0)  # sem dia novo, sem mensagem
-		self.assertFalse(
-			frappe.db.exists("Notificacao WhatsApp", {"employee": employee, "destinatario": "Colaborador"})
-		)

@@ -4,7 +4,7 @@ A tela mostra só um sinal por dia na linha "Cobertura" do rodapé da grade; o d
 pausa) abre num balão. Regras:
 
 - horário de funcionamento (`FUNCIONAMENTO`): de segunda a sexta 05h-23h, sábado 08h-17h, domingo 08h-14h; feriado
-  segue o sábado;
+  segue o sábado. Cada empresa pode ter o seu (campos `funcionamento_*` da Company, `tabela_da_empresa`);
 - conta quem está na grade filtrada (o cargo escolhido na tela); minutos sem ninguém viram faixas "sem ninguém";
 - minuto sem ninguém só porque a pessoa está na pausa (entre dois períodos dela) não é furo: vira o aviso leve
   "só pausa".
@@ -49,16 +49,89 @@ class CoberturaDia:
 
 
 def funcionamento(tipo_dia: str, weekday: int, tabela: dict | None = None) -> tuple[int, int]:
-	"""(abre, fecha) do dia. Feriado segue o sábado; `tabela` por dia da semana ("0" = segunda)."""
+	"""(abre, fecha) do dia. `tabela` por dia da semana ("0" = segunda) e, opcional, "feriado" (sem ela, o feriado
+	segue o sábado). Dia fechado = (0, 0): nenhuma hora conta como "sem ninguém"."""
 	tabela = tabela or FUNCIONAMENTO
-	if tipo_dia in (FERIADO, SABADO):
+	if tipo_dia == FERIADO and FERIADO_CHAVE in tabela:
+		chave = FERIADO_CHAVE
+	elif tipo_dia in (FERIADO, SABADO):
 		chave = "5"
 	elif tipo_dia == DOMINGO:
 		chave = "6"
 	else:
 		chave = str(weekday)
-	ini, fim = tabela.get(chave) or tabela.get("0") or (300, 1380)
+	valor = tabela[chave] if chave in tabela else tabela.get("0") or (300, 1380)
+	ini, fim = valor
 	return int(ini), int(fim)
+
+
+# Horário de funcionamento por empresa (pedido do administrador, 07/12/2026: a escola abre 07h-19h de segunda a
+# sexta e fecha no fim de semana e no feriado; as academias seguem o `FUNCIONAMENTO`). Campos da Company em texto:
+# "07:00-19:00", "Fechado" ou vazio (= o padrão das academias para aquele dia).
+FERIADO_CHAVE = "feriado"
+FECHADO = (0, 0)
+CAMPOS_EMPRESA = {
+	"funcionamento_semana": ("0", "1", "2", "3", "4"),
+	"funcionamento_sabado": ("5",),
+	"funcionamento_domingo": ("6",),
+	"funcionamento_feriado": (FERIADO_CHAVE,),
+}
+ROTULOS_EMPRESA = {
+	"funcionamento_semana": "Segunda a sexta",
+	"funcionamento_sabado": "Sábado",
+	"funcionamento_domingo": "Domingo",
+	"funcionamento_feriado": "Feriado",
+}
+
+
+def ler_faixa(texto: str | None) -> tuple[int, int] | None:
+	""" "07:00-19:00" → (420, 1140); "Fechado" → (0, 0); vazio → None (vale o padrão). Formato errado: ValueError."""
+	t = (texto or "").strip()
+	if not t:
+		return None
+	if t.lower() == "fechado":
+		return FECHADO
+	partes = [x.strip() for x in t.replace("às", "-").replace("a", "-").split("-") if x.strip()]
+	if len(partes) != 2:
+		raise ValueError(t)
+	ini, fim = (_minutos(x) for x in partes)
+	if fim == 0:
+		fim = 1440
+	if fim <= ini:
+		raise ValueError(t)
+	return ini, fim
+
+
+def _minutos(texto: str) -> int:
+	h, _, m = texto.replace("h", ":").partition(":")
+	h, m = int(h), int(m or 0)
+	if not (0 <= h <= 24 and 0 <= m < 60) or (h == 24 and m):
+		raise ValueError(texto)
+	return h * 60 + m
+
+
+def erros_da_empresa(valores: dict) -> list[str]:
+	"""Mensagens para os campos de funcionamento com formato errado."""
+	erros = []
+	for campo, rotulo in ROTULOS_EMPRESA.items():
+		try:
+			ler_faixa(valores.get(campo))
+		except ValueError:
+			erros.append(
+				f"Horário de funcionamento ({rotulo}): use o formato 07:00-19:00, escreva Fechado ou deixe vazio "
+				"para o horário padrão."
+			)
+	return erros
+
+
+def tabela_da_empresa(valores: dict) -> dict:
+	"""Tabela de `funcionamento` com o que a empresa preencheu; o que ficou vazio segue o padrão."""
+	tabela = dict(FUNCIONAMENTO)
+	for campo, chaves in CAMPOS_EMPRESA.items():
+		faixa = ler_faixa(valores.get(campo))
+		if faixa is not None:
+			tabela.update(dict.fromkeys(chaves, faixa))
+	return tabela
 
 
 def _faixas(minutos: Iterable[int]) -> list[tuple[int, int]]:

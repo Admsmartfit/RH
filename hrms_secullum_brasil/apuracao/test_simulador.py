@@ -156,11 +156,12 @@ class TestSimulador(FrappeTestCase):
 		self.assertEqual(self.erros(doc), [])
 		self.assertEqual(doc.passo, sim.COMPLETO.ultimo)
 
-	def test_horista_monitoramento_e_lista_do_rh(self):
+	def test_horista_monitoramento_e_intervalo(self):
 		doc = self.ate_o_fim(self.nova("horista"))
 		self.assertEqual(self.erros(doc), [])
 		self.assertTrue(frappe.db.exists("Alerta Horista", {"employee": doc.employee}))
-		self.assertTrue(any(e.descricao.startswith("WhatsApp ao RH") for e in doc.eventos))
+		# 07/12/2026: sem WhatsApp ao RH; o intervalo do horista vira resumo no quadro de tarefas
+		self.assertFalse(any(e.descricao.startswith("WhatsApp ao RH") for e in doc.eventos))
 		self.assertTrue(
 			frappe.db.exists(
 				"Inconsistencia de Ponto", {"employee": doc.employee, "tipo": "intervalo_nao_marcado_horista"}

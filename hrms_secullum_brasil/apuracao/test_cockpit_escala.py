@@ -308,6 +308,24 @@ class TestCockpitEscala(FrappeTestCase):
 		frappe.clear_cache(doctype="Company")
 		self.assertEqual(ce.empresas_da_escala(EMPRESA), [EMPRESA])  # sem grupo comum: sozinha
 
+	def test_horario_de_funcionamento_da_empresa(self):
+		"""07/12/2026: empresa fechada no fim de semana não tem "sem ninguém" no sábado; formato errado é recusado."""
+		campos = {
+			"funcionamento_semana": "07:00-19:00",
+			"funcionamento_sabado": "Fechado",
+			"funcionamento_domingo": "Fechado",
+			"funcionamento_feriado": "Fechado",
+		}
+		frappe.db.set_value("Company", EMPRESA, campos)
+		frappe.clear_cache(doctype="Company")
+		r = ce.semana("2026-11-18", EMPRESA)
+		sabado = r["dias"][5]
+		self.assertEqual(sabado["sem_ninguem"], [])
+		self.assertTrue(all(not p["sem_ninguem"] for p in sabado["pessoas"]))
+		doc = frappe.get_doc("Company", EMPRESA)
+		doc.funcionamento_semana = "19:00-07:00"
+		self.assertRaises(frappe.ValidationError, doc.save)
+
 	def test_gantt_da_semana(self):
 		"""02/12/2026: o Gantt da semana traz os sete dias, a janela de horas e a ocupação por hora."""
 		r = ce.semana("2026-11-18", EMPRESA, designation=self.cargo.name)

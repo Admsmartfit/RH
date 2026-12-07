@@ -600,40 +600,6 @@ def _monitoramento(doc, dia: date) -> None:
 	_evento(doc, _("Monitoramento dos horistas: {0}.").format(alerta or _("sem alerta")))
 
 
-def _lista_rh_horista(doc, dia: date) -> None:
-	"""A lista diária ao RH (na vida real, às 8h30 para os números do RH): aqui, ao celular do participante."""
-	from hrms_secullum_brasil.apuracao import whatsapp
-	from hrms_secullum_brasil.apuracao.intervalo_horista import _trabalhado, link_do_dia
-	from hrms_secullum_brasil.engine import intervalo_horista as ih
-
-	if not frappe.db.exists(
-		"Inconsistencia de Ponto",
-		{"employee": doc.employee, "data": dia, "tipo": ih.TIPO, "status": "Aberta"},
-	):
-		_evento(
-			doc, _("Lista do RH: nenhum horista sem intervalo em {0}.").format(frappe.utils.formatdate(dia))
-		)
-		return
-	texto = ih.mensagem_rh(
-		add_days(dia, 1),
-		[
-			ih.ItemRH(
-				frappe.db.get_value("Employee", doc.employee, "employee_name"),
-				dia,
-				_trabalhado(doc.employee, dia),
-				link_do_dia(doc.employee, dia, doc.company),
-			)
-		],
-		0,
-		get_url(f"/ponto/inconsistencias?tipo={ih.TIPO}"),
-	)
-	nome = whatsapp.criar(
-		None, "RH", doc.celular, texto, chave=f"SIM-RH|{doc.name}|{dia}", company=doc.company
-	)
-	situacao = whatsapp.enviar(nome)
-	_evento(doc, f"WhatsApp ao RH — {situacao}: {texto[:300]}", "WhatsApp")
-
-
 def _alertas(doc, dia) -> None:
 	from hrms_secullum_brasil.apuracao.instrutores import verificar_cref
 	from hrms_secullum_brasil.seguranca_trabalho.alertas import verificar_aso_treinamentos, verificar_epi
@@ -771,7 +737,6 @@ ACOES = {
 	sim.PRAZO_D1: _prazo_d1,
 	sim.COBRAR_TERMO: _cobrar_termo,
 	sim.MONITORAMENTO: _monitoramento,
-	sim.LISTA_RH_HORISTA: _lista_rh_horista,
 	sim.ALERTAS: _alertas,
 	sim.D1_DE_NOVO: _d1_de_novo,
 	sim.ESCALA_PASSADA: _escala_passada,

@@ -333,7 +333,6 @@ def conferir(company: str, competencia: str, baixar: bool = True) -> str:
 	nome = gravar(
 		company, competencia, achados, len(entrada.eventos), _mensagem(resumo, pend, entrada), len(pend)
 	)
-	_atualizar_quadro()
 	return nome
 
 
@@ -356,17 +355,6 @@ def _mensagem(resumo: dict, pend: dict, entrada) -> str | None:
 	if not partes and not entrada.eventos:
 		partes.append(_("Nenhum evento do eSocial para esta competência."))
 	return " ".join(partes) or None
-
-
-def _atualizar_quadro() -> None:
-	frappe.enqueue(
-		"hrms_secullum_brasil.apuracao.tarefas_auto.sincronizar_tipo",
-		queue="short",
-		tipo="conferencia_folha",
-		job_id="tarefas-conferencia-folha",
-		deduplicate=True,
-		enqueue_after_commit=True,
-	)
 
 
 def competencias_a_conferir(hoje: date) -> list[str]:
@@ -637,7 +625,6 @@ def tratar(nome: str, linha: str, situacao: str, justificativa: str | None = Non
 	else:
 		doc.situacao = af.SEM_DADOS if not doc.eventos else "Conferida"
 	doc.save(ignore_permissions=True)
-	_atualizar_quadro()
 	return {"situacao": doc.situacao}
 
 
@@ -839,7 +826,6 @@ def enviar_email(nome: str, para: str, assunto: str, corpo: str, linhas, cc: str
 	)
 	if not _contatos(doc.company)[0]:
 		frappe.db.set_value("Configuracao eSocial", doc.company, "email_contabilidade", destinos[0])
-	_atualizar_quadro()
 	return {"situacao": doc.situacao, "cobradas": len(escolhidas)}
 
 
@@ -897,5 +883,4 @@ def importar_arquivo(company: str, inicio: str, fim: str) -> dict:
 	comps = set(resumo["competencias"])
 	for comp in comps:
 		conferir(company, comp, baixar=False)
-	_atualizar_quadro()
 	return resumo

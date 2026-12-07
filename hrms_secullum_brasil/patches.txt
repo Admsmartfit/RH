@@ -21,3 +21,5 @@ hrms_secullum_brasil.patches.sem_justificativas_secullum
 hrms_secullum_brasil.patches.rpa_inicial
 hrms_secullum_brasil.patches.aprovacoes_no_quadro
 hrms_secullum_brasil.patches.resumos_no_quadro
+hrms_secullum_brasil.patches.funcionamento_escola
+hrms_secullum_brasil.patches.tarefas_sem_conferencia_esocial

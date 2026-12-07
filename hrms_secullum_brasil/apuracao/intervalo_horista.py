@@ -2,7 +2,8 @@
 `engine/intervalo_horista.py`; a pendência nasce na apuração (`engine/apuracao_dia.intervalo_nao_marcado`).
 
 - O instrutor não recebe WhatsApp (o tipo não é cobrável e não abre "intrajornada" nem horas não autorizadas).
-- O RH recebe um WhatsApp por dia (`avisar_rh`, 8h30) com os dias novos e o link do cartão de cada um.
+- O RH vê os dias no quadro de tarefas e na central (o WhatsApp diário ao RH foi retirado, pedido do administrador
+  em 07/12/2026).
 - No cartão, "Lançar o intervalo" (`lancar`) põe 15 min no meio da jornada pelo `cartao_ponto.salvar`, com o motivo
   próprio. O intervalo desconta das horas e não é pago. A pendência continua até o termo do mês, que registra que ele
   excedeu o horário de trabalho de 4 h e deveria ter marcado o intervalo.
@@ -10,12 +11,11 @@
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, get_url, getdate, today
+from frappe.utils import get_url, getdate
 
 from hrms_secullum_brasil.engine import intervalo_horista as ih
 
 INCONSISTENCIA = "Inconsistencia de Ponto"
-CONFIG = "Configuracao Apuracao"
 PAPEIS = ("System Manager", "RH Ponto")
 JA_LANCADO = (
 	"lançado pelo RH"  # trecho da descrição da pendência depois do lançamento (engine/apuracao_dia.py)
@@ -60,55 +60,6 @@ def lancar(inconsistencia: str) -> dict:
 	if erros:
 		frappe.throw("; ".join(erros))
 	return {"data": str(data), "intervalo": horarios[1:3]}
-
-
-def _numeros() -> list[str]:
-	texto = frappe.db.get_single_value(CONFIG, "whatsapp_rh_intervalo") or ""
-	return [n.strip() for n in texto.replace(",", "\n").splitlines() if n.strip()]
-
-
-def avisar_rh(hoje=None) -> int:
-	"""Cron das 8h30: um WhatsApp ao RH com os dias de ontem; os de antes, ainda sem o intervalo, só contados."""
-	from hrms_secullum_brasil.apuracao import whatsapp
-
-	numeros = _numeros()
-	if not numeros:
-		return 0
-	hoje = getdate(hoje or today())
-	ontem = add_days(hoje, -1)
-	pendentes = [
-		p
-		for p in frappe.get_all(
-			INCONSISTENCIA,
-			filters={"tipo": ih.TIPO, "status": "Aberta"},
-			fields=["name", "employee", "employee_name", "company", "data", "descricao"],
-			order_by="data asc, employee_name asc",
-		)
-		if JA_LANCADO not in (p.descricao or "")
-	]
-	novos = [p for p in pendentes if getdate(p.data) == getdate(ontem)]
-	if not novos:
-		return 0
-	itens = [
-		ih.ItemRH(
-			p.employee_name or p.employee,
-			getdate(p.data),
-			_trabalhado(p.employee, p.data),
-			link_do_dia(p.employee, p.data, p.company),
-		)
-		for p in novos
-	]
-	texto = ih.mensagem_rh(
-		hoje, itens, len(pendentes) - len(novos), get_url(f"/ponto/inconsistencias?tipo={ih.TIPO}")
-	)
-	enviadas = 0
-	for numero in numeros:
-		chave = f"intervalo-horista|{ontem}|{numero}"
-		if frappe.db.exists(whatsapp.NOTIFICACAO, {"chave": chave}):
-			continue
-		whatsapp.enviar(whatsapp.criar(None, "RH", numero, texto, chave=chave))
-		enviadas += 1
-	return enviadas
 
 
 def _trabalhado(employee: str, data) -> int:

@@ -85,8 +85,8 @@ TAREFAS = {
 	COBRANCA: "Como RH: na Central de inconsistências, cobre a pendência pelo WhatsApp (Cobrar).",
 	FECHAMENTO_BANCO: "Como RH: feche o banco de horas do colaborador (Desk → Fechamento Banco de Horas).",
 	FECHAMENTO_PONTO: "Como RH: faça o Fechamento de Ponto da empresa simulada, calcule a prévia e envie.",
-	INTERVALO_HORISTA: "Como RH: lance o intervalo do dia pelo link da lista que chegou no WhatsApp (ou na "
-	"Central de inconsistências).",
+	INTERVALO_HORISTA: "Como RH: lance o intervalo do dia pelo cartão do quadro de tarefas (ou pela Central de "
+	"inconsistências).",
 	FILA_CONFERIDA: "Como RH: na fila de conferência do WhatsApp (Central → Mensagens), envie ou descarte a "
 	"mensagem oficial de horas não autorizadas.",
 	CIENTE_HORISTA: 'Como gestor: no alerta do horista que chegou no WhatsApp/painel, marque "Ciente".',
@@ -113,7 +113,6 @@ FERIADO = "feriado"  # o dia vira feriado na lista da empresa simulada antes das
 PRAZO_D1 = "prazo_d1"  # o prazo do D+1 venceu sem resposta (escalonar)
 COBRAR_TERMO = "cobrar_termo"  # o prazo do termo venceu: cobrança do gestor
 MONITORAMENTO = "monitoramento"  # monitoramento dos horistas
-LISTA_RH_HORISTA = "lista_rh_horista"  # a lista diária dos horistas sem intervalo, ao RH (o participante)
 ALERTAS = "alertas"  # ASO, treinamento, EPI e CREF
 D1_DE_NOVO = "d1_de_novo"  # D+1 do dia anterior de novo (pendência nova depois da aprovação)
 ESCALA_PASSADA = "escala_passada"  # a escala da semana simulada, como se já estivesse publicada
@@ -126,7 +125,6 @@ ACOES = (
 	PRAZO_D1,
 	COBRAR_TERMO,
 	MONITORAMENTO,
-	LISTA_RH_HORISTA,
 	ALERTAS,
 	D1_DE_NOVO,
 	ESCALA_PASSADA,
@@ -457,10 +455,9 @@ HORISTA = Roteiro(
 		Passo(
 			2,
 			"4h20 sem intervalo",
-			"Passa da tolerância sem intervalo: o RH recebe a lista do dia e lança o intervalo.",
+			"Passa da tolerância sem intervalo: vira tarefa do RH, que lança o intervalo.",
 			1,
 			("07:00", "11:20"),
-			acoes=(LISTA_RH_HORISTA,),
 			tarefas=_t(INTERVALO_HORISTA),
 		),
 		Passo(

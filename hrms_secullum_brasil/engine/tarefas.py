@@ -99,14 +99,15 @@ RESUMOS = {
 		"/ponto/inconsistencias",
 		ALTA,
 	),
-	"conferencia_folha": Resumo(
-		"Folha com divergência no eSocial",
-		"competência com divergência entre o ponto e o eSocial",
-		"competências com divergência entre o ponto e o eSocial",
+	# instrutor horista que passou de 4h15 sem marcar o intervalo e o RH ainda não lançou (substitui o WhatsApp diário
+	# ao RH, retirado a pedido do administrador em 07/12/2026)
+	"intervalo_horista": Resumo(
+		"Instrutor horista sem intervalo",
+		"dia de instrutor horista sem o intervalo lançado",
+		"dias de instrutor horista sem o intervalo lançado",
 		A_FAZER,
 		RH,
-		"/ponto/conferencia-folha",
-		ALTA,
+		"/ponto/inconsistencias?tipo=intervalo_nao_marcado_horista",
 	),
 	"termo_nao_reconhecido": Resumo(
 		"Dias não reconhecidos no termo",

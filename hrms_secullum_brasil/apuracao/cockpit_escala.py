@@ -23,7 +23,7 @@ from hrms_secullum_brasil.apuracao.adaptador import eh_feriado, lista_de_feriado
 from hrms_secullum_brasil.apuracao.lote import modo_lote
 from hrms_secullum_brasil.apuracao.periodos import periodo_fechado
 from hrms_secullum_brasil.apuracao.permissoes import employees_visiveis
-from hrms_secullum_brasil.configuracao_ponto import turnos
+from hrms_secullum_brasil.configuracao_ponto import funcionamento, turnos
 from hrms_secullum_brasil.configuracao_ponto.cargo import jornada_fragmentada
 from hrms_secullum_brasil.configuracao_ponto.escala import (
 	ESCALA,
@@ -348,13 +348,19 @@ def semana(inicio: str, company: str, designation=None, branch=None, department=
 				valido = reais.get(dia.data, dia) if dia.data < hoje else dia
 				periodos = [(x.inicio, x.fim) for x in valido.periodos] if valido.situacao == TRABALHO else []
 				por_dia[dia.data].append((pessoa, valido.situacao, periodos))
-	todos = [p for linhas in por_dia.values() for _x, _s, ps in linhas for p in ps]
-	ini, fim = eg.janela(todos)
 	feriados = lista_de_feriados(frappe._dict(company=company, holiday_list=None))
+	horario = funcionamento.tabela(company)
+
+	def _aberto(d):
+		return cob.funcionamento(tipo_do_dia(d, {d} if eh_feriado(feriados, d) else ()), d.weekday(), horario)
+
+	todos = [p for linhas in por_dia.values() for _x, _s, ps in linhas for p in ps]
+	# a régua cobre os turnos e o horário de funcionamento (a faixa vermelha da abertura não fica cortada)
+	ini, fim = eg.janela(todos + [f for f in map(_aberto, por_dia) if f[1] > f[0]])
 
 	def _dia(d, linhas):
 		linhas = sorted(linhas, key=lambda li: (not li[2], min((a for a, _b in li[2]), default=0)))
-		abre, fecha = cob.funcionamento(tipo_do_dia(d, {d} if eh_feriado(feriados, d) else ()), d.weekday())
+		abre, fecha = _aberto(d)
 		buracos = eg.sem_ninguem([ps for _x, _s, ps in linhas], abre, fecha, ini, fim)
 		return {
 			"data": str(d),
@@ -498,11 +504,12 @@ def mes(competencia: str, company: str, designation=None, branch=None, departmen
 	).items():
 		trabalhando.setdefault(data_plantao, []).extend(linhas_plantao)
 	cobertura = {}
+	horario = funcionamento.tabela(company)
 	for item in dias_mes:
 		data = getdate(item["data"])
 		if data < hoje or not pessoas:
 			continue
-		abre, fecha = cob.funcionamento(item["tipo_dia"], data.weekday())
+		abre, fecha = cob.funcionamento(item["tipo_dia"], data.weekday(), horario)
 		cobertura[item["data"]] = cob.como_dict(cob.cobertura_do_dia(trabalhando.get(data, []), abre, fecha))
 	return {
 		"competencia": competencia,

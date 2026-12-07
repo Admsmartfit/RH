@@ -4,7 +4,6 @@ import frappe
 from erpnext.setup.doctype.employee.test_employee import make_employee
 from frappe.tests.utils import FrappeTestCase
 
-from hrms_secullum_brasil.apuracao import tarefas_auto
 from hrms_secullum_brasil.apuracao.test_apuracao import hash_curto
 from hrms_secullum_brasil.ingestion import esocial
 from hrms_secullum_brasil.ingestion.test_sync_colaboradores import gerar_cpf
@@ -67,7 +66,7 @@ class TestConferenciaESocial(FrappeTestCase):
 		self.conferir()
 		self.assertEqual(frappe.db.count("Evento eSocial", {"cpf": self.digitos}), antes)
 
-	def test_justificativa_continua_na_proxima_conferencia_e_quadro(self):
+	def test_justificativa_continua_na_proxima_conferencia(self):
 		doc = self.conferir()
 		linha = self.minhas(doc)["CONC-ADM"]
 		with self.assertRaises(frappe.ValidationError):
@@ -79,9 +78,6 @@ class TestConferenciaESocial(FrappeTestCase):
 		self.assertEqual(
 			(linha.situacao, linha.justificativa), ("Justificada", "Contrato assinado no dia 05")
 		)
-		nomes = [n for c, n, _d in tarefas_auto._conferencias_folha() if c == EMPRESA]
-		if doc.situacao == "Com erros":
-			self.assertTrue(any(COMPETENCIA in n for n in nomes))
 		dados = ce.detalhe(doc.name)
 		self.assertTrue(all("***" in d["cpf"] for d in dados["linhas"] if d["cpf"]))
 

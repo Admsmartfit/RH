@@ -200,7 +200,12 @@ doc_events = {
 	# docs/PRD-sincronizacao-secullum.md: folgas da escala vão ao Secullum (pela fila, com trava)
 	"Escala Mensal": {"on_update": "hrms_secullum_brasil.ingestion.envios_secullum.on_update_escala"},
 	# dia de fechamento da folha (competência do painel e do cartão)
-	"Company": {"validate": "hrms_secullum_brasil.apuracao.competencia.validar_empresa"},
+	"Company": {
+		"validate": [
+			"hrms_secullum_brasil.apuracao.competencia.validar_empresa",
+			"hrms_secullum_brasil.configuracao_ponto.funcionamento.validar_empresa",
+		]
+	},
 	# docs/PRD-cargo.md: tela única do cargo (aplica tipo, valor e parâmetros da CCT a todos do cargo)
 	"Designation": {
 		"validate": "hrms_secullum_brasil.configuracao_ponto.cargo_padrao.validate_designation",
@@ -267,7 +272,6 @@ scheduler_events = {
 		# docs/PRD-monitoramento-horistas.md: contagem do mês às 19h e WhatsApp que ficou na fila (8h-20h)
 		"0 19 * * *": ["hrms_secullum_brasil.apuracao.monitoramento_horistas.verificar"],
 		# instrutor horista que passou de 4h15 sem marcar o intervalo: um WhatsApp por dia ao RH (09/11/2026)
-		"30 8 * * *": ["hrms_secullum_brasil.apuracao.intervalo_horista.avisar_rh"],
 		"0 * * * *": [
 			"hrms_secullum_brasil.apuracao.whatsapp.enviar_pendentes",
 			# docs/PRD-whatsapp-dia-seguinte.md: o ponto do dia anterior (D+1), com filtros e fila de conferência

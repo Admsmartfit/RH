@@ -20,9 +20,16 @@ Ver, dia a dia, se alguma hora do funcionamento ficou sem ninguém do cargo esco
 - Onde acessar: [[painel:escalas|Escalas]]
 
 ### Ver as horas
-- O que fazer: clique no sinal: o balão mostra as faixas sem ninguém e de quem é a pausa. Funcionamento: dia útil
-  05h-23h, sábado e feriado 08h-17h, domingo 08h-14h.
+- O que fazer: clique no sinal: o balão mostra as faixas sem ninguém e de quem é a pausa. Funcionamento padrão: dia
+  útil 05h-23h, sábado e feriado 08h-17h, domingo 08h-14h. No botão **Ocupação da semana**, a mesma faixa aparece
+  como uma linha vermelha na linha de quem saiu.
 - Onde acessar: [[painel:escalas|Escalas]]
+
+### Mudar o horário de funcionamento de uma empresa
+- O que fazer: abra a empresa e, na seção **Horário de funcionamento**, preencha Segunda a sexta, Sábado, Domingo e
+  Feriado no formato 07:00-19:00, ou escreva Fechado. Campo vazio = horário padrão. Dia fechado nunca mostra horas
+  sem ninguém.
+- Onde acessar: [[desk-lista:Company]]
 
 ## Como testar
 - Ação: tire o turno de quem abre a academia num dia e olhe a linha de novo.

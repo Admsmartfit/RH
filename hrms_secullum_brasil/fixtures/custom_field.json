@@ -1362,5 +1362,82 @@
   "module": "Apuracao",
   "name": "Company-simulacao",
   "modified": "2026-11-28 12:00:00.000000"
+ },
+ {
+  "doctype": "Custom Field",
+  "dt": "Company",
+  "is_system_generated": 0,
+  "modified": "2026-12-07 10:00:00.000000",
+  "module": "Configuracao Ponto",
+  "fieldname": "funcionamento_section",
+  "fieldtype": "Section Break",
+  "insert_after": "ponto_fechado_ate",
+  "label": "Horário de funcionamento",
+  "collapsible": 1,
+  "description": "Usado na tela Escalas (Horas sem ninguém e o gráfico Ocupação da semana). Escreva o horário como 07:00-19:00, ou Fechado. Vazio = horário padrão das academias (seg-sex 05:00-23:00, sábado 08:00-17:00, domingo 08:00-14:00; feriado como o sábado).",
+  "name": "Company-funcionamento_section"
+ },
+ {
+  "doctype": "Custom Field",
+  "dt": "Company",
+  "is_system_generated": 0,
+  "modified": "2026-12-07 10:00:00.000000",
+  "module": "Configuracao Ponto",
+  "fieldname": "funcionamento_semana",
+  "fieldtype": "Data",
+  "insert_after": "funcionamento_section",
+  "label": "Segunda a sexta",
+  "description": "Ex.: 05:00-23:00",
+  "name": "Company-funcionamento_semana"
+ },
+ {
+  "doctype": "Custom Field",
+  "dt": "Company",
+  "is_system_generated": 0,
+  "modified": "2026-12-07 10:00:00.000000",
+  "module": "Configuracao Ponto",
+  "fieldname": "funcionamento_sabado",
+  "fieldtype": "Data",
+  "insert_after": "funcionamento_semana",
+  "label": "Sábado",
+  "description": "Ex.: 08:00-17:00 ou Fechado",
+  "name": "Company-funcionamento_sabado"
+ },
+ {
+  "doctype": "Custom Field",
+  "dt": "Company",
+  "is_system_generated": 0,
+  "modified": "2026-12-07 10:00:00.000000",
+  "module": "Configuracao Ponto",
+  "fieldname": "funcionamento_col",
+  "fieldtype": "Column Break",
+  "insert_after": "funcionamento_sabado",
+  "name": "Company-funcionamento_col"
+ },
+ {
+  "doctype": "Custom Field",
+  "dt": "Company",
+  "is_system_generated": 0,
+  "modified": "2026-12-07 10:00:00.000000",
+  "module": "Configuracao Ponto",
+  "fieldname": "funcionamento_domingo",
+  "fieldtype": "Data",
+  "insert_after": "funcionamento_col",
+  "label": "Domingo",
+  "description": "Ex.: 08:00-14:00 ou Fechado",
+  "name": "Company-funcionamento_domingo"
+ },
+ {
+  "doctype": "Custom Field",
+  "dt": "Company",
+  "is_system_generated": 0,
+  "modified": "2026-12-07 10:00:00.000000",
+  "module": "Configuracao Ponto",
+  "fieldname": "funcionamento_feriado",
+  "fieldtype": "Data",
+  "insert_after": "funcionamento_domingo",
+  "label": "Feriado",
+  "description": "Vazio = como o sábado. Dia de evento: a escala do dia continua valendo; só o aviso de horas sem ninguém usa este horário.",
+  "name": "Company-funcionamento_feriado"
  }
 ]
