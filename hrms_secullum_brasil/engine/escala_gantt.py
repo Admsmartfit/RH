@@ -48,3 +48,32 @@ def ocupacao(pessoas: Iterable[Iterable[tuple[int, int]]], ini: int, fim: int) -
 def hhmm(minutos: int) -> str:
 	m = minutos % 1440
 	return f"{m // 60:02d}:{m % 60:02d}"
+
+
+def sem_ninguem(linhas: list[list[tuple[int, int]]], abre: int, fecha: int, ini: int, fim: int) -> dict:
+	"""Faixas sem ninguém trabalhando (pedido do administrador, 07/12/2026), na mesma regra das "Horas sem
+	ninguém" (`escala_cobertura`: só dentro do funcionamento; pausa de quem volta não é furo). Cada faixa vai para a
+	linha de quem saiu no começo dela (a saída mais próxima antes); na abertura, para quem chega no fim dela; sem
+	ninguém no dia, para a linha avulsa. Devolve {"por_linha": {índice: [barras]}, "avulsas": [barras]}."""
+	from hrms_secullum_brasil.engine import escala_cobertura as cob
+
+	c = cob.cobertura_do_dia([(str(i), p) for i, p in enumerate(linhas)], abre, fecha)
+	por_linha: dict[int, list] = {}
+	avulsas: list = []
+	for f in c.sem_ninguem:
+		dono = _quem_saiu(linhas, f.inicio)
+		if dono is None:
+			dono = _quem_chegou(linhas, f.fim)
+		destino = avulsas if dono is None else por_linha.setdefault(dono, [])
+		destino.extend(barras([(f.inicio, f.fim)], ini, fim))
+	return {"por_linha": por_linha, "avulsas": avulsas}
+
+
+def _quem_saiu(linhas, momento: int) -> int | None:
+	fins = [(b, i) for i, p in enumerate(linhas) for _a, b in p if b <= momento]
+	return max(fins)[1] if fins else None
+
+
+def _quem_chegou(linhas, momento: int) -> int | None:
+	inicios = [(a, i) for i, p in enumerate(linhas) for a, _b in p if a >= momento]
+	return min(inicios)[1] if inicios else None

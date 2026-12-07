@@ -350,30 +350,35 @@ def semana(inicio: str, company: str, designation=None, branch=None, department=
 				por_dia[dia.data].append((pessoa, valido.situacao, periodos))
 	todos = [p for linhas in por_dia.values() for _x, _s, ps in linhas for p in ps]
 	ini, fim = eg.janela(todos)
+	feriados = lista_de_feriados(frappe._dict(company=company, holiday_list=None))
+
+	def _dia(d, linhas):
+		linhas = sorted(linhas, key=lambda li: (not li[2], min((a for a, _b in li[2]), default=0)))
+		abre, fecha = cob.funcionamento(tipo_do_dia(d, {d} if eh_feriado(feriados, d) else ()), d.weekday())
+		buracos = eg.sem_ninguem([ps for _x, _s, ps in linhas], abre, fecha, ini, fim)
+		return {
+			"data": str(d),
+			"ocupacao": eg.ocupacao([ps for _x, _s, ps in linhas], ini, fim),
+			"sem_ninguem": buracos["avulsas"] if linhas else [],
+			"pessoas": [
+				{
+					"employee": x.name,
+					"nome": x.employee_name,
+					"cargo": x.designation,
+					"situacao": sit,
+					"barras": eg.barras(ps, ini, fim),
+					"sem_ninguem": buracos["por_linha"].get(i, []),
+				}
+				for i, (x, sit, ps) in enumerate(linhas)
+			],
+		}
+
 	return {
 		"inicio": str(segunda),
 		"fim": str(domingo),
 		"janela": [eg.hhmm(ini), eg.hhmm(fim) if fim < 1440 else "24:00"],
 		"horas": [eg.hhmm(h) for h in range(ini, fim, 60)],
-		"dias": [
-			{
-				"data": str(d),
-				"ocupacao": eg.ocupacao([ps for _x, _s, ps in linhas], ini, fim),
-				"pessoas": [
-					{
-						"employee": x.name,
-						"nome": x.employee_name,
-						"cargo": x.designation,
-						"situacao": sit,
-						"barras": eg.barras(ps, ini, fim),
-					}
-					for x, sit, ps in sorted(
-						linhas, key=lambda li: (not li[2], min((a for a, _b in li[2]), default=0))
-					)
-				],
-			}
-			for d, linhas in por_dia.items()
-		],
+		"dias": [_dia(d, linhas) for d, linhas in por_dia.items()],
 	}
 
 

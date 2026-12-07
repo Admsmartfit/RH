@@ -3250,3 +3250,13 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
 - Teto de 3 acessos por dia por empresa (configurável) e importação do arquivo baixado no portal do eSocial, com
   manual passo a passo e link (04/12/2026). Pendência: conferir a importação com um ZIP real do portal (o formato foi
   feito pelo manual; o usuário ainda não tem o arquivo).
+
+## Gantt da semana: semana inteira e horas sem ninguém em vermelho (07/12/2026, pedido do administrador)
+
+- "Ocupação da semana" (Escalas) mostra os sete dias numa página com rolagem (fonte menor, régua de horas fixa no
+  topo de cada dia) em vez de um dia por aba.
+- Faixa sem ninguém trabalhando, dentro do horário de funcionamento (mesma regra das "Horas sem ninguém",
+  `escala_cobertura`; pausa de quem volta não é furo), vira uma linha vermelha na linha de quem saiu antes do
+  buraco, até a chegada do próximo; na abertura, na linha de quem chega; dia sem ninguém, linha "Ninguém escalado".
+  Regra pura em `engine/escala_gantt.sem_ninguem`; `cockpit_escala.semana` devolve `sem_ninguem` por pessoa e por dia.
+- Testes: engine 1711; test_cockpit_escala (18 OK); lint e build.

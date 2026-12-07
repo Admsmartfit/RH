@@ -317,3 +317,5 @@ class TestCockpitEscala(FrappeTestCase):
 		for dia in r["dias"]:
 			for p in dia["pessoas"]:
 				self.assertTrue(all(0 <= b["esquerda"] <= 100 for b in p["barras"]))
+				self.assertTrue(all(0 <= b["esquerda"] <= 100 for b in p["sem_ninguem"]))
+			self.assertIsInstance(dia["sem_ninguem"], list)
