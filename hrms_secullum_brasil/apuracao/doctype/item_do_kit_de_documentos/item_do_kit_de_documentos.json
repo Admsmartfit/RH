@@ -1,0 +1,47 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "ordem",
+  "modelo",
+  "obrigatorio"
+ ],
+ "fields": [
+  {
+   "fieldname": "ordem",
+   "fieldtype": "Int",
+   "label": "Ordem",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "modelo",
+   "fieldtype": "Link",
+   "label": "Modelo",
+   "options": "Modelo de Documento",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "obrigatorio",
+   "fieldtype": "Check",
+   "label": "Obrigatório",
+   "default": "1",
+   "in_list_view": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-15 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Apuracao",
+ "name": "Item do Kit de Documentos",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

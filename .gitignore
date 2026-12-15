@@ -27,3 +27,7 @@ frontend/playwright-report/
 
 # relatórios com dados reais de pessoas (AGENTS.md: nunca versionar)
 privado/
+
+# minutas reais da empresa (07/12/2026): ficam só no banco, nunca no repositório público
+docs/modelos_recepcao/
+*.docx

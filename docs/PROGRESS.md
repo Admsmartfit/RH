@@ -3282,3 +3282,19 @@ PRD aprovado pelo RH com as decisões D-1 a D-10 e implementado:
   não virava cartão pelas inconsistências Altas.
 - A Conferência eSocial não cria mais o resumo `conferencia_folha`; o patch `tarefas_sem_conferencia_esocial`
   conclui os cartões abertos.
+
+## Documentos do prontuário: modelos em Word, kits e PDF (15/12/2026, PRD v2 do administrador)
+
+### Feito
+- DocTypes Modelo de Documento, Kit de Documentos, Documento do Prontuario (+ filhas); campos "Dados para
+  contratos" na Company e nacionalidade no Employee.
+- Conversão .docx → HTML pura, parametrização das minutas, validador, catálogo e Jinja com sandbox.
+- Emissão em lote (tudo ou nada), PDF privado com hash e snapshot, PDF único do lote, assinado, cancelamento.
+- Tela `/ponto/modelos-documento` e a seção "Prontuário & Contratos" no Colaborador (só RH); resumo
+  `experiencia_vencendo` no quadro (10 dias antes); guia do Nahel `documentos-prontuario`.
+- As 6 minutas da recepção convertidas no site de operação: todas Válidas; kits experiência e indeterminado.
+
+### Pendências
+- Preencher "Dados para contratos" de cada empresa e estado civil/salário dos colaboradores.
+- Aceite/assinatura pelo WhatsApp e documentos do prestador ficaram fora.
+

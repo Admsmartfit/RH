@@ -35,6 +35,9 @@ automaticamente por `engine/tests/test_permissoes.py`; mudou uma permissão, rod
 | DSR Semanal | Apuracao | L | — | L | L | LX | filtro por colaborador |
 | Fechamento Banco de Horas | Apuracao | LECXSCa | — | — | — | LECXSCa |  |
 | Inconsistencia de Ponto | Apuracao | LECX | — | LE | — | LECX | filtro por colaborador |
+| Documento do Prontuario | Apuracao | L | — | — | — | L | só pela emissão; imutável, nunca apagado |
+| Kit de Documentos | Apuracao | LECX | — | — | — | LECX | |
+| Modelo de Documento | Apuracao | LECX | — | — | — | LECX | |
 | Reapuracao Pendente | Apuracao | L | — | — | — | LEX | filtro por colaborador |
 | Regra de Beneficio | Apuracao | LECX | — | — | — | LECX |  |
 | Regra de Premiacao | Apuracao | LECX | — | — | — | LECX |  |

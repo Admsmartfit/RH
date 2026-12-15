@@ -148,6 +148,8 @@
 					</div>
 				</template>
 			</Bloco>
+
+			<ProntuarioColaborador v-if="sessao?.data?.pode_abrir_desk" :employee="employee" />
 		</template>
 	</div>
 </template>
@@ -155,7 +157,7 @@
 <script setup>
 // Espelho do mês na tela (FE-07). Conferência: o documento oficial continua o Espelho de Ponto (PDF com hash)
 // do fechamento e o espelho legal do Secullum.
-import { computed, ref, watch } from "vue";
+import { computed, inject, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { call, createResource } from "frappe-ui";
 import AuditoriaMarcacao from "@/components/AuditoriaMarcacao.vue";
@@ -164,6 +166,7 @@ import Bloco from "@/components/Bloco.vue";
 import DialogoTexto from "@/components/DialogoTexto.vue";
 import Minutos from "@/components/Minutos.vue";
 import TimelineDay from "@/components/TimelineDay.vue";
+import ProntuarioColaborador from "@/components/documentos/ProntuarioColaborador.vue";
 import { useFiltros } from "@/composables/useFiltros";
 import { dataBR, nomeDaCompetencia } from "@/utils/tempo";
 
@@ -179,6 +182,7 @@ const TOTAIS_DO_DIA = [
 ];
 const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
+const sessao = inject("sessao", null);
 const route = useRoute();
 const router = useRouter();
 const { filtros, parametros } = useFiltros();

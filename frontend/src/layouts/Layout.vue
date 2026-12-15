@@ -141,6 +141,7 @@ const GRUPOS = [
 		itens: [
 			{ nome: "Colaborador", rotulo: "Colaborador" },
 			{ nome: "BancoTalentos", rotulo: "Banco de Talentos" },
+			{ nome: "ModelosDocumento", rotulo: "Modelos de documentos", soRH: true },
 		],
 	},
 ];

@@ -386,6 +386,36 @@ def _termos() -> list:
 	]
 
 
+DIAS_AVISO_EXPERIENCIA = 10
+
+
+def _experiencias_vencendo() -> list:
+	"""Contratos de experiência emitidos (não cancelados) que terminam entre hoje e daqui a 10 dias, de quem continua
+	ativo."""
+	hoje = getdate()
+	ate = frappe.utils.add_days(hoje, DIAS_AVISO_EXPERIENCIA)
+	linhas = []
+	for x in frappe.get_all(
+		"Documento do Prontuario",
+		filters={
+			"categoria": "Contrato de Experiência",
+			"status": ["!=", "Cancelado"],
+			"data_fim_vigencia": ["between", [hoje, ate]],
+		},
+		fields=["empresa", "colaborador", "nome_colaborador", "data_fim_vigencia", "creation"],
+	):
+		if frappe.db.get_value("Employee", x.colaborador, "status") != "Active":
+			continue
+		linhas.append(
+			(
+				x.empresa,
+				f"{x.nome_colaborador}: termina em {x.data_fim_vigencia.strftime('%d/%m')}",
+				x.creation,
+			)
+		)
+	return linhas
+
+
 def _intervalos_horista() -> list:
 	"""Dias de instrutor horista acima de 4h15 sem intervalo que o RH ainda não lançou (o lançado continua aberto
 	até o termo do mês, com "lançado pelo RH" na descrição)."""
@@ -543,6 +573,7 @@ CONSULTAS = {
 	"termo_sem_assinatura": _termos,
 	"termo_nao_reconhecido": _termos_nao_reconhecidos,
 	"intervalo_horista": _intervalos_horista,
+	"experiencia_vencendo": _experiencias_vencendo,
 	"horario_sem_assinatura": _horarios,
 	"convite_sem_resposta": _convites,
 	"vaga_aberta": _vagas,

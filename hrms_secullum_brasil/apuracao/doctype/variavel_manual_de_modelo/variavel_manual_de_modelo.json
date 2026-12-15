@@ -1,0 +1,63 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "chave",
+  "rotulo",
+  "tipo_campo",
+  "obrigatorio",
+  "valor_padrao"
+ ],
+ "fields": [
+  {
+   "fieldname": "chave",
+   "fieldtype": "Data",
+   "label": "Chave",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Usada no modelo como {{ manual.chave }}."
+  },
+  {
+   "fieldname": "rotulo",
+   "fieldtype": "Data",
+   "label": "Rótulo",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "tipo_campo",
+   "fieldtype": "Select",
+   "label": "Tipo",
+   "options": "Texto\nNúmero\nMoeda\nData",
+   "default": "Texto",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "obrigatorio",
+   "fieldtype": "Check",
+   "label": "Obrigatório",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "valor_padrao",
+   "fieldtype": "Data",
+   "label": "Valor padrão",
+   "in_list_view": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-15 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Apuracao",
+ "name": "Variavel Manual de Modelo",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

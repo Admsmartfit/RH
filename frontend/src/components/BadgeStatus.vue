@@ -65,6 +65,9 @@ const MAPA = {
 	"Enviada (teste)": { texto: "Enviada (teste)", tom: "alerta", icone: Info },
 	Pendente: { texto: "Pendente", tom: "alerta", icone: CircleDashed },
 	Aceito: { texto: "Aceito", tom: "conforme", icone: CheckCircle2 },
+	// documentos do prontuário (docs/PRD-documentos-prontuario.md)
+	Gerado: { texto: "Gerado", tom: "primario", icone: Info },
+	Assinado: { texto: "Assinado", tom: "conforme", icone: CheckCircle2 },
 	Revogado: { texto: "Revogado", tom: "neutro", icone: CircleDashed },
 };
 

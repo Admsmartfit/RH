@@ -46,6 +46,13 @@ const routes = [
 				meta: { titulo: "Banco de Talentos" },
 			},
 			{
+				// docs/PRD-documentos-prontuario.md: só RH Ponto e System Manager
+				path: "modelos-documento",
+				name: "ModelosDocumento",
+				component: () => import("@/pages/ModelosDocumento.vue"),
+				meta: { titulo: "Modelos de documentos", semFiltros: true },
+			},
+			{
 				path: "colaborador/:employee?",
 				name: "Colaborador",
 				component: () => import("@/pages/Colaborador.vue"),

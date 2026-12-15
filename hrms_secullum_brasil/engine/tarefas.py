@@ -101,6 +101,15 @@ RESUMOS = {
 	),
 	# instrutor horista que passou de 4h15 sem marcar o intervalo e o RH ainda não lançou (substitui o WhatsApp diário
 	# ao RH, retirado a pedido do administrador em 07/12/2026)
+	# contrato de experiência emitido pelo prontuário que termina nos próximos 10 dias (docs/PRD-documentos-prontuario.md)
+	"experiencia_vencendo": Resumo(
+		"Contrato de experiência vencendo",
+		"contrato de experiência que termina em até 10 dias: avaliar prorrogação ou efetivação",
+		"contratos de experiência que terminam em até 10 dias: avaliar prorrogação ou efetivação",
+		A_FAZER,
+		RH,
+		"/ponto/colaborador",
+	),
 	"intervalo_horista": Resumo(
 		"Instrutor horista sem intervalo",
 		"dia de instrutor horista sem o intervalo lançado",

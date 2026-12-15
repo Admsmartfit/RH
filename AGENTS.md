@@ -290,6 +290,17 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
 - **Cartão ponto no formato do Secullum:** colunas e totais em `engine/cartao_secullum.py`, coleta e PDF em
   `reports/cartao_secullum.py` (`baixar`, RH). Nunca CID: o atestado aparece só como ATESTAD.
 
+## Documentos do prontuário — docs/PRD-documentos-prontuario.md
+
+- Só **RH Ponto** e **System Manager** (`documentos_prontuario.exigir_permissao_documentos_rh` em todo endpoint).
+- O RH envia o modelo em .docx; conversão pura em `engine/docx_html.py` (sem python-docx), troca dos espaços em
+  branco, validador, extenso e prazo da experiência em `engine/documento_prontuario.py`; contexto e Jinja com sandbox
+  em `apuracao/catalogo_variaveis_documento.py`; endpoints em `apuracao/documentos_prontuario.py`.
+- Variável nova entra em `documento_prontuario.CATALOGO` e no `contexto`. Modelo Inválido nunca fica ativo.
+- `Documento do Prontuario` nasce só pelo `emitir` (`frappe.flags.emissao_prontuario`), é imutável e nunca apagado
+  (só Cancelado com motivo); PDF privado com hash e snapshot. Faltou dado = a emissão inteira é recusada.
+- As minutas reais (.docx) nunca vão para o git (repositório público): ficam só no banco.
+
 ## Convenções de código
 
 - **Traduções:** o HRMS v16 não traz pt-BR e o ERPNext traz pouco; texto em inglês visível nas cinco áreas é traduzido em `translations/pt-BR.csv` (origem, tradução, contexto), preservando os marcadores `{0}`; `engine/tests/test_traducoes.py` valida o arquivo.
