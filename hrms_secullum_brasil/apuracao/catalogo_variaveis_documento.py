@@ -99,6 +99,29 @@ def premio_de_referencia(company: str, cargo: str | None, data) -> Decimal | Non
 	return max(valores) if valores else None
 
 
+def beneficio_do_cargo(company: str, cargo: str | None, data) -> dict:
+	"""Valor por dia e forma de entrega da Regra de Benefício vigente da empresa para o cargo (sem cargo = todos)."""
+	for r in frappe.get_all(
+		"Regra de Beneficio",
+		filters={"company": company, "vigencia_inicio": ["<=", data]},
+		fields=["name", "valor_dia", "forma_entrega", "vigencia_fim"],
+		order_by="vigencia_inicio desc",
+	):
+		if r.vigencia_fim and getdate(r.vigencia_fim) < getdate(data):
+			continue
+		cargos = frappe.get_all(
+			"Regra CCT Cargo",
+			filters={"parent": r.name, "parenttype": "Regra de Beneficio"},
+			pluck="designation",
+		)
+		if (not cargos or cargo in cargos) and flt(r.valor_dia):
+			return {
+				"valor_auxilio_dia": Decimal(str(flt(r.valor_dia))),
+				"modalidade_auxilio": (r.forma_entrega or "Cartão").lower(),
+			}
+	return {}
+
+
 def contexto(employee: str, parametros: dict | None = None, modelo=None) -> dict:
 	"""Todas as variáveis do catálogo para o colaborador. `parametros` (da tela de emissão) vencem o cadastro:
 	data_inicio, prazo_experiencia_dias, data_assinatura, data_vigencia_regulamento, salario, carga_horaria_semanal,
@@ -112,6 +135,13 @@ def contexto(employee: str, parametros: dict | None = None, modelo=None) -> dict
 	assinatura = getdate(p.get("data_assinatura") or today())
 	salario = p.get("salario")
 	salario = Decimal(str(salario)) if salario not in (None, "") else salario_vigente(employee, inicio)
+	if not salario and emp.designation:
+		# sem Atribuição de salário: o valor fixo do cargo (tela do cargo), só para mensalista
+		tipo, valor = frappe.db.get_value(
+			"Designation", emp.designation, ["tipo_remuneracao", "valor_cargo"]
+		) or (None, None)
+		if tipo == "Mensalista" and flt(valor):
+			salario = Decimal(str(flt(valor)))
 	carga = cint(p.get("carga_horaria_semanal") or CARGA_PADRAO)
 	prazo = cint(p.get("prazo_experiencia_dias") or 0)
 	fim = dp.fim_experiencia(inicio, prazo) if prazo else None
@@ -125,6 +155,7 @@ def contexto(employee: str, parametros: dict | None = None, modelo=None) -> dict
 	manual = {}
 	if modelo is not None:
 		manual = {v.chave: v.valor_padrao for v in modelo.variaveis_manuais if v.valor_padrao}
+	manual.update(beneficio_do_cargo(emp.company, emp.designation, assinatura))
 	manual.update({k: v for k, v in (p.get("manual") or {}).items() if v not in (None, "")})
 	return {
 		"empresa": empresa,

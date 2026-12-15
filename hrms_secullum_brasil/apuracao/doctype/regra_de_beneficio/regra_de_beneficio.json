@@ -21,6 +21,7 @@
   "valor_desconto_dia",
   "column_break_2",
   "coparticipacao_percentual",
+  "forma_entrega",
   "descontos_section",
   "desconta_falta",
   "desconta_atestado",
@@ -131,6 +132,14 @@
    "label": "Coparticipação do empregado"
   },
   {
+   "fieldname": "forma_entrega",
+   "fieldtype": "Select",
+   "label": "Forma de entrega",
+   "options": "Cartão\nTicket\nDinheiro",
+   "default": "Cartão",
+   "description": "Vai para o termo de ciência do auxílio (documentos do prontuário)."
+  },
+  {
    "fieldname": "descontos_section",
    "fieldtype": "Section Break",
    "label": "Ausências que reduzem o benefício (conforme CCT)"
@@ -171,7 +180,7 @@
   }
  ],
  "links": [],
- "modified": "2026-10-16 14:00:00.000000",
+ "modified": "2026-12-15 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Apuracao",
  "name": "Regra de Beneficio",

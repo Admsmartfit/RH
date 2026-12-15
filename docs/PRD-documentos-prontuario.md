@@ -43,6 +43,12 @@ lista "Campos do Word" no editor). Com esses campos, o texto fixo do RH é manti
 emissão, ex.: modalidade e valor do auxílio). Filtros: `moeda_br`, `data_br`, `extenso`, `data_extenso`. Renderização
 em Jinja com sandbox e escape automático (`apuracao/catalogo_variaveis_documento.py`).
 
+## 5.2 Valores fixos do cargo (RH, 15/12/2026)
+- Salário: Atribuição de salário do colaborador; sem ela, o valor do cargo (Designation `valor_cargo`) se Mensalista.
+- Prêmio: maior valor da Regra de Premiação vigente da empresa para o cargo.
+- Auxílio-alimentação: valor por dia e forma de entrega (`forma_entrega`) da Regra de Benefício vigente da empresa
+  para o cargo, na data da emissão. O que o RH digita na emissão vence.
+
 ## 6. Regras
 - **Experiência:** término = início + prazo − 1; prazo de 1 a 90 dias (padrão 45; botões 30/45/90).
 - **Emissão bloqueada** se faltar qualquer dado usado pelo modelo: a tela lista o que falta, com o link do cadastro.

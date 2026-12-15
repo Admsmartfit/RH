@@ -24,3 +24,4 @@ hrms_secullum_brasil.patches.resumos_no_quadro
 hrms_secullum_brasil.patches.funcionamento_escola
 hrms_secullum_brasil.patches.tarefas_sem_conferencia_esocial
 hrms_secullum_brasil.patches.modelos_da_recepcao_no_cargo
+hrms_secullum_brasil.patches.modelos_com_campos_do_word

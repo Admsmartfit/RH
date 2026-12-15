@@ -4,12 +4,14 @@ import io
 import json
 import zipfile
 from datetime import date
+from decimal import Decimal
 from unittest.mock import patch
 
 import frappe
 from erpnext.setup.doctype.employee.test_employee import make_employee
 from frappe.tests.utils import FrappeTestCase
 
+from hrms_secullum_brasil.apuracao import catalogo_variaveis_documento as cat
 from hrms_secullum_brasil.apuracao import documentos_prontuario as dp_
 from hrms_secullum_brasil.apuracao.test_apuracao import hash_curto
 from hrms_secullum_brasil.engine import documento_prontuario as dp
@@ -107,6 +109,33 @@ class TestDocumentosProntuario(FrappeTestCase):
 		self.assertEqual(kit.cargo_padrao, _cargo())
 		self.assertEqual([i.modelo for i in kit.itens], [self.contrato, self.anexo])
 		self.assertEqual(dp_.garantir_kits_do_cargo(_cargo()), [])  # nada novo: não mexe
+
+	def test_auxilio_vem_da_regra_de_beneficio_do_cargo(self):
+		frappe.get_doc(
+			{
+				"doctype": "Regra de Beneficio",
+				"company": EMPRESA,
+				"tipo": "VR",
+				"descricao": "VR teste prontuario",
+				"vigencia_inicio": "2026-01-01",
+				"modo": "Proporcional",
+				"valor_dia": 22,
+				"forma_entrega": "Ticket",
+				"cargos": [{"designation": _cargo()}],
+			}
+		).insert()
+		ctx = cat.contexto(self.employee, {}, frappe.get_doc(dp_.MODELO, self.anexo))
+		self.assertEqual(ctx["manual"]["valor_auxilio_dia"], Decimal("22"))
+		self.assertEqual(ctx["manual"]["modalidade_auxilio"], "ticket")
+		ctx = cat.contexto(self.employee, {"manual": {"valor_auxilio_dia": 30}})
+		self.assertEqual(ctx["manual"]["valor_auxilio_dia"], 30)  # o que o RH digita na emissão vence
+
+	def test_salario_sem_atribuicao_vem_do_cargo_mensalista(self):
+		frappe.db.set_value("Designation", _cargo(), {"tipo_remuneracao": "Mensalista", "valor_cargo": 1776.5})
+		ctx = cat.contexto(self.employee, {})
+		self.assertEqual(ctx["colaborador"]["salario_base"], Decimal("1776.5"))
+		frappe.db.set_value("Designation", _cargo(), "tipo_remuneracao", "Horista")
+		self.assertFalse(cat.contexto(self.employee, {})["colaborador"]["salario_base"])
 
 	def test_validador_recusa_ativar_com_marcador_esquecido(self):
 		m = frappe.get_doc(dp_.MODELO, self.anexo)
