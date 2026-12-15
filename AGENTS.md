@@ -296,6 +296,9 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
 - O RH envia o modelo em .docx; conversão pura em `engine/docx_html.py` (sem python-docx), troca dos espaços em
   branco, validador, extenso e prazo da experiência em `engine/documento_prontuario.py`; contexto e Jinja com sandbox
   em `apuracao/catalogo_variaveis_documento.py`; endpoints em `apuracao/documentos_prontuario.py`.
+- **Modelos por cargo** (RH, 15/12/2026): o envio exige o cargo; código `<cargo>_<tipo>`
+  (`documento_prontuario.codigo_do_modelo`) e um kit por contrato do cargo (`kits_do_cargo`, `garantir_kits_do_cargo`:
+  kit existente só ganha o que falta).
 - Variável nova entra em `documento_prontuario.CATALOGO` e no `contexto`. Modelo Inválido nunca fica ativo.
 - `Documento do Prontuario` nasce só pelo `emitir` (`frappe.flags.emissao_prontuario`), é imutável e nunca apagado
   (só Cancelado com motivo); PDF privado com hash e snapshot. Faltou dado = a emissão inteira é recusada.

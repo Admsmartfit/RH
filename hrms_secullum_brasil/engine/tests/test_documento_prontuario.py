@@ -202,18 +202,42 @@ def test_faltantes_aponta_onde_corrigir():
 
 
 def test_reconhece_as_minutas_pelo_titulo():
-	assert (
-		dp.reconhecer("Contrato Individual de Trabalho de Experiência")[1] == "recepcao_contrato_experiencia"
-	)
-	assert dp.reconhecer("Contrato Individual de Trabalho")[1] == "recepcao_contrato_indeterminado"
-	assert dp.reconhecer("Anexo I - Acordo Individual de Banco de Horas")[1] == "recepcao_anexo_i_banco_horas"
+	assert dp.reconhecer("Contrato Individual de Trabalho de Experiência")[1] == "contrato_experiencia"
+	assert dp.reconhecer("Contrato Individual de Trabalho")[1] == "contrato_indeterminado"
+	assert dp.reconhecer("Anexo I - Acordo Individual de Banco de Horas")[1] == "anexo_i_banco_horas"
 	assert dp.reconhecer("Anexo III - Regulamento Interno do Prêmio por Desempenho")[1].endswith(
 		"premio_desempenho"
 	)
-	assert dp.reconhecer("Termo de Autorização de Uso de Imagem e Voz")[1] == "recepcao_termo_imagem_voz"
+	assert dp.reconhecer("Termo de Autorização de Uso de Imagem e Voz")[1] == "termo_imagem_voz"
 	assert dp.reconhecer("Outro documento") is None
-	codigos = {c for _k, _t, itens in dp.KITS_RECEPCAO for c in itens}
-	assert codigos <= {c for _p, _c, c in dp.RECONHECER}
+
+
+def test_codigo_do_modelo_e_por_cargo():
+	assert dp.codigo_do_modelo("Recepcionista", "contrato_experiencia") == "recepcao_contrato_experiencia"
+	assert dp.codigo_do_modelo("Professor de Musculação", "contrato_experiencia") == (
+		"professor_de_musculacao_contrato_experiencia"
+	)
+	assert dp.slug("") == "geral"
+
+
+def test_kits_do_cargo():
+	modelos = [
+		("prof_termo_imagem_voz", "Termo de Ciência / Autorização"),
+		("prof_contrato_experiencia", "Contrato de Experiência"),
+		("prof_anexo_ii_auxilio_alimentacao", "Anexo Contratual"),
+		("prof_anexo_i_banco_horas", "Anexo Contratual"),
+	]
+	kits = dp.kits_do_cargo("Prof", modelos)
+	assert [k["codigo"] for k in kits] == ["kit_admissao_prof_experiencia"]
+	itens = kits[0]["itens"]
+	assert [i["modelo"] for i in itens] == [
+		"prof_contrato_experiencia",
+		"prof_anexo_i_banco_horas",
+		"prof_anexo_ii_auxilio_alimentacao",
+		"prof_termo_imagem_voz",
+	]
+	assert [i["obrigatorio"] for i in itens] == [1, 1, 0, 1]
+	assert dp.kits_do_cargo("Prof", [("x", "Anexo Contratual")]) == []
 
 
 def test_rotulo_das_variaveis_manuais():

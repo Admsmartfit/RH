@@ -491,25 +491,44 @@ def faltantes(contexto: dict, usadas: list[str]) -> list[dict]:
 	return saida
 
 
-# (palavras do título do modelo, categoria, código, título padrão) para reconhecer as minutas na importação
+# (palavras do título do modelo, categoria, sufixo do código) para reconhecer as minutas na importação. O código
+# do modelo é "<cargo>_<sufixo>": cada cargo tem os seus contratos e anexos (RH, 15/12/2026).
 RECONHECER = (
-	(("experiência", "contrato"), "Contrato de Experiência", "recepcao_contrato_experiencia"),
-	(("contrato individual de trabalho",), "Contrato Indeterminado", "recepcao_contrato_indeterminado"),
-	(("anexo i ", "banco de horas"), "Anexo Contratual", "recepcao_anexo_i_banco_horas"),
-	(("anexo ii", "alimenta"), "Anexo Contratual", "recepcao_anexo_ii_auxilio_alimentacao"),
-	(("anexo iii", "prêmio"), "Anexo Contratual", "recepcao_anexo_iii_premio_desempenho"),
-	(("imagem", "voz"), "Termo de Ciência / Autorização", "recepcao_termo_imagem_voz"),
+	(("experiência", "contrato"), "Contrato de Experiência", "contrato_experiencia"),
+	(("contrato individual de trabalho",), "Contrato Indeterminado", "contrato_indeterminado"),
+	(("anexo i ", "banco de horas"), "Anexo Contratual", "anexo_i_banco_horas"),
+	(("anexo ii", "alimenta"), "Anexo Contratual", "anexo_ii_auxilio_alimentacao"),
+	(("anexo iii", "prêmio"), "Anexo Contratual", "anexo_iii_premio_desempenho"),
+	(("imagem", "voz"), "Termo de Ciência / Autorização", "termo_imagem_voz"),
 )
 CONTRATOS = ("Contrato de Experiência", "Contrato Indeterminado")
+# sufixos que entram no kit como opcionais (o RH desmarca na emissão)
+OPCIONAIS_DO_KIT = ("anexo_ii_auxilio_alimentacao",)
+_SEM_ACENTO = str.maketrans("áàâãäéêèíîóôõöúüç", "aaaaaeeeiioooouuc")
 
 
 def reconhecer(titulo: str) -> tuple[str, str] | None:
-	"""Categoria e código pelo título da minuta (primeira linha do .docx)."""
+	"""Categoria e sufixo do código pela primeira linha do .docx."""
 	t = f" {titulo.lower().replace('\u2013', ' ').replace('-', ' ')} "
-	for palavras, categoria, codigo in RECONHECER:
+	for palavras, categoria, sufixo in RECONHECER:
 		if all(p in t for p in palavras):
-			return categoria, codigo
+			return categoria, sufixo
 	return None
+
+
+def slug(texto: str) -> str:
+	limpo = re.sub(r"[^a-z0-9]+", "_", (texto or "").lower().translate(_SEM_ACENTO)).strip("_")
+	return limpo or "geral"
+
+
+def prefixo_do_cargo(cargo: str) -> str:
+	"""Prefixo do código dos modelos do cargo (a recepção mantém "recepcao", das primeiras minutas)."""
+	p = slug(cargo)
+	return "recepcao" if p.startswith("recepcion") else p[:30]
+
+
+def codigo_do_modelo(cargo: str, sufixo: str) -> str:
+	return f"{prefixo_do_cargo(cargo)}_{slug(sufixo)}"[:80]
 
 
 def titulo_do_html(html_texto: str) -> str:
@@ -517,29 +536,24 @@ def titulo_do_html(html_texto: str) -> str:
 	return paragrafos[0][:140] if paragrafos else ""
 
 
-# kits da recepção: (código, título, códigos dos modelos na ordem, opcionais)
-KITS_RECEPCAO = (
-	(
-		"kit_admissao_recepcao_experiencia",
-		"Kit Admissional Recepção \u2013 Contrato de Experiência",
-		(
-			"recepcao_contrato_experiencia",
-			"recepcao_anexo_i_banco_horas",
-			"recepcao_anexo_ii_auxilio_alimentacao",
-			"recepcao_anexo_iii_premio_desempenho",
-			"recepcao_termo_imagem_voz",
-		),
-	),
-	(
-		"kit_admissao_recepcao_indeterminado",
-		"Kit Admissional Recepção \u2013 Prazo Indeterminado",
-		(
-			"recepcao_contrato_indeterminado",
-			"recepcao_anexo_i_banco_horas",
-			"recepcao_anexo_ii_auxilio_alimentacao",
-			"recepcao_anexo_iii_premio_desempenho",
-			"recepcao_termo_imagem_voz",
-		),
-	),
-)
-OPCIONAIS_DO_KIT = ("recepcao_anexo_ii_auxilio_alimentacao",)
+def kits_do_cargo(cargo: str, modelos: list[tuple[str, str]]) -> list[dict]:
+	"""Um kit por contrato do cargo (experiência, indeterminado): o contrato e, depois, os anexos e termos do cargo
+	em ordem de código. `modelos` = [(código, categoria)] dos modelos ligados ao cargo."""
+	anexos = sorted(c for c, cat in modelos if cat not in CONTRATOS)
+	kits = []
+	for categoria, sufixo, nome in (
+		("Contrato de Experiência", "experiencia", "Contrato de Experiência"),
+		("Contrato Indeterminado", "indeterminado", "Prazo Indeterminado"),
+	):
+		for contrato in sorted(c for c, cat in modelos if cat == categoria)[:1]:
+			kits.append(
+				{
+					"codigo": f"kit_admissao_{prefixo_do_cargo(cargo)}_{sufixo}",
+					"titulo": f"Kit Admissional {cargo} \u2013 {nome}",
+					"itens": [
+						{"modelo": m, "obrigatorio": 0 if m.endswith(OPCIONAIS_DO_KIT) else 1}
+						for m in [contrato, *anexos]
+					],
+				}
+			)
+	return kits

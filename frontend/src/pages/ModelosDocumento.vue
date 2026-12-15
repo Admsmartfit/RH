@@ -4,17 +4,26 @@
 	<div class="space-y-5">
 		<header class="flex flex-wrap items-center gap-3">
 			<h1 class="flex-1 text-xl font-semibold">Modelos de documentos</h1>
-			<label v-if="podeVer" class="acao cursor-pointer bg-primario-forte font-medium text-sobre-primario">
-				Enviar modelo em Word (.docx)
-				<input type="file" accept=".docx" multiple class="sr-only" :disabled="ocupado" @change="(e) => enviar(e.target.files)" />
-			</label>
+			<template v-if="podeVer">
+				<label class="flex items-center gap-2 text-sm">
+					Cargo
+					<select v-model="cargo" class="campo" aria-label="Cargo dos modelos que serão enviados">
+						<option value="">Escolha o cargo…</option>
+						<option v-for="c in lista.data?.cargos || []" :key="c" :value="c">{{ c }}</option>
+					</select>
+				</label>
+				<label class="acao bg-primario-forte font-medium text-sobre-primario" :class="cargo ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'" :title="cargo ? '' : 'Escolha o cargo primeiro'">
+					Enviar modelo em Word (.docx)
+					<input type="file" accept=".docx" multiple class="sr-only" :disabled="ocupado || !cargo" @change="(e) => { enviar(e.target.files); e.target.value = ''; }" />
+				</label>
+			</template>
 		</header>
 
 		<p v-if="!podeVer" class="text-sm text-texto-suave">Só o RH e o administrador usam os modelos de documentos.</p>
 
 		<template v-else>
 			<p class="text-sm text-texto-suave">
-				Envie a minuta em Word: o sistema converte em texto editável e troca os espaços de preencher (XXXX, [endereço],
+				Escolha o cargo e envie as minutas em Word daquele cargo (contrato e anexos): o sistema converte em texto editável e troca os espaços de preencher (XXXX, [endereço],
 				__/__/____) pelos dados do cadastro. O modelo só fica ativo quando não sobra nenhum espaço sem preencher.
 			</p>
 			<p v-if="aviso" class="whitespace-pre-line rounded-md border border-conforme bg-conforme-suave p-3 text-sm" role="status">{{ aviso }}</p>
@@ -38,15 +47,18 @@
 						</thead>
 						<tbody>
 							<tr v-for="m in lista.data.modelos" :key="m.name" class="border-t border-borda">
-								<td class="p-2 font-medium">{{ m.titulo }}<span class="block text-xs font-normal text-texto-suave">{{ m.codigo }}</span></td>
+								<td class="p-2 font-medium">{{ m.titulo }}<span class="block text-xs font-normal text-texto-suave">{{ m.codigo }}{{ m.cargos?.length ? ` · ${m.cargos.join(", ")}` : " · sem cargo" }}</span></td>
 								<td class="p-2">{{ m.categoria }}</td>
-								<td class="p-2"><span class="rounded px-2 py-0.5 text-xs" :class="COR[m.status_validacao] || ''">{{ m.status_validacao }}</span></td>
+								<td class="p-2">
+									<span class="rounded px-2 py-0.5 text-xs" :class="COR[m.status_validacao] || ''">{{ m.status_validacao }}</span>
+									<span v-if="m.status_validacao !== 'Válido' && m.relatorio_lint" class="mt-1 block whitespace-pre-line text-xs" :class="m.status_validacao === 'Inválido' ? 'text-perigo-texto' : 'text-alerta-texto'">{{ m.relatorio_lint }}</span>
+								</td>
 								<td class="p-2">{{ m.versao }}</td>
 								<td class="p-2">{{ m.ativo ? "Sim" : "Não" }}</td>
 								<td class="p-2">
 									<div class="flex flex-wrap justify-end gap-1">
 										<button type="button" class="acao" @click="abrir(m.name)">Editar</button>
-										<button type="button" class="acao" :disabled="ocupado || (!m.ativo && m.status_validacao !== 'Válido')" @click="ligar(m, !m.ativo)">
+										<button type="button" class="acao" :disabled="ocupado || (!m.ativo && !['Válido', 'Com Avisos'].includes(m.status_validacao))" @click="ligar(m, !m.ativo)">
 											{{ m.ativo ? "Desativar" : "Ativar" }}
 										</button>
 										<label class="acao cursor-pointer" :title="`Trocar o texto de ${m.titulo} por outro .docx (nova versão)`">
@@ -65,9 +77,14 @@
 			<section aria-labelledby="titulo-kits">
 				<h2 id="titulo-kits" class="mb-2 text-base font-semibold">Kits de contratação</h2>
 				<p class="mb-2 text-xs text-texto-suave">
-					O kit junta o contrato e os anexos para emitir de uma vez. Os kits da recepção nascem sozinhos quando os seis
-					modelos existem. Para mudar a ordem ou os documentos, abra o kit no Desk.
+					O kit junta o contrato e os anexos do cargo para emitir de uma vez. Ele nasce sozinho quando o contrato do
+					cargo é enviado e ganha cada anexo enviado depois para o mesmo cargo. Para tirar um anexo ou mudar a
+					ordem, abra o kit no Desk.
 				</p>
+				<div class="mb-3 flex flex-wrap gap-2">
+					<button type="button" class="acao" :disabled="ocupado" @click="criarKits">Montar kits dos cargos</button>
+					<a href="/app/kit-de-documentos/new" class="acao">Novo kit (Desk)</a>
+				</div>
 				<p v-if="!(lista.data?.kits || []).length" class="text-sm text-texto-suave">Nenhum kit.</p>
 				<ul class="grid gap-2 md:grid-cols-2">
 					<li v-for="k in lista.data?.kits || []" :key="k.name" class="rounded-lg border border-borda p-3 text-sm">
@@ -150,6 +167,22 @@ const lista = createResource({ url: `${API}.modelos`, auto: podeVer.value });
 const catalogo = createResource({ url: `${API}.catalogo`, auto: podeVer.value });
 const ocupado = ref(false);
 const aviso = ref("");
+const cargo = ref("");
+
+async function criarKits() {
+	ocupado.value = true;
+	try {
+		const r = await call(`${API}.criar_kits`);
+		aviso.value = r.kits_criados.length
+			? `Kits criados: ${r.kits_criados.length}.`
+			: "Nenhum kit novo: os kits já estão completos, ou falta enviar o contrato do cargo.";
+		lista.fetch();
+	} catch (e) {
+		aviso.value = mensagem(e);
+	} finally {
+		ocupado.value = false;
+	}
+}
 const erro = ref("");
 const editor = ref(null);
 const copiado = ref("");
@@ -169,6 +202,7 @@ async function enviar(arquivos, substituir = null) {
 		const corpo = new FormData();
 		for (const a of arquivos) corpo.append("arquivo", a);
 		if (substituir) corpo.append("substituir", substituir);
+		else corpo.append("cargo", cargo.value);
 		const r = await fetch(`/api/method/${API}.importar_docx`, {
 			method: "POST",
 			body: corpo,
@@ -181,7 +215,7 @@ async function enviar(arquivos, substituir = null) {
 		}
 		const m = dados.message;
 		const linhas = m.modelos.map(
-			(x) => `• ${x.titulo}: ${x.status_validacao}${x.ativo ? " (ativo)" : " — abra em Editar para corrigir"} — versão ${x.versao}`,
+			(x) => `• ${x.titulo}: ${x.status_validacao}${x.ativo ? " (ativo)" : ""} — versão ${x.versao}${x.status_validacao !== "Válido" && x.relatorio ? `\n   ${x.relatorio.replace(/\n/g, "\n   ")}` : ""}`,
 		);
 		if (m.kits_criados.length) linhas.push(`Kits criados: ${m.kits_criados.length}.`);
 		aviso.value = `Modelo(s) importado(s):\n${linhas.join("\n")}`;

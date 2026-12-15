@@ -91,7 +91,7 @@ class TestDocumentosProntuario(FrappeTestCase):
 		self.anexo = self.importar("anexo.docx", ANEXO)
 
 	def importar(self, nome, conteudo):
-		return dp_._gravar_importado(nome, conteudo, docx_html.converter(conteudo), None)["name"]
+		return dp_._gravar_importado(nome, conteudo, docx_html.converter(conteudo), None, _cargo())["name"]
 
 	def test_importacao_converte_os_marcadores_e_ativa(self):
 		m = frappe.get_doc(dp_.MODELO, self.contrato)
@@ -99,6 +99,14 @@ class TestDocumentosProntuario(FrappeTestCase):
 		self.assertEqual((m.status_validacao, m.ativo), (dp.VALIDO, 1))
 		self.assertIn("{{ empresa.representante_cpf }}", m.conteudo_html)
 		self.assertTrue(frappe.db.get_value("File", {"file_url": m.arquivo_docx}, "is_private"))
+
+	def test_kit_do_cargo_nasce_com_o_contrato_e_os_anexos(self):
+		self.assertEqual(dp_._cargos_do_modelo(self.contrato), [_cargo()])
+		dp_.garantir_kits_do_cargo(_cargo())
+		kit = frappe.get_doc(dp_.KIT, "kit_admissao_recepcao_experiencia")
+		self.assertEqual(kit.cargo_padrao, _cargo())
+		self.assertEqual([i.modelo for i in kit.itens], [self.contrato, self.anexo])
+		self.assertEqual(dp_.garantir_kits_do_cargo(_cargo()), [])  # nada novo: não mexe
 
 	def test_validador_recusa_ativar_com_marcador_esquecido(self):
 		m = frappe.get_doc(dp_.MODELO, self.anexo)

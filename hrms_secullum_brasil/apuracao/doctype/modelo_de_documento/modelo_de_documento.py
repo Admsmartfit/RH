@@ -23,11 +23,9 @@ class ModelodeDocumento(Document):
 		self.relatorio_lint = resultado.relatorio
 		if not self.is_new() and self.has_value_changed("conteudo_html"):
 			self.versao = (self.versao or 1) + 1
-		if self.ativo and resultado.status != dp.VALIDO:
+		if self.ativo and resultado.status not in (dp.VALIDO, dp.COM_AVISOS):
 			frappe.throw(
-				_("O modelo só pode ser ativado com a validação Válido. Corrija: {0}").format(
-					resultado.relatorio
-				)
+				_("O modelo Inválido não pode ser ativado. Corrija: {0}").format(resultado.relatorio)
 			)
 
 	def on_trash(self):

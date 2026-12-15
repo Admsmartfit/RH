@@ -69,9 +69,21 @@ def modelos() -> dict:
 	exigir_permissao_documentos_rh()
 	lista = frappe.get_all(
 		MODELO,
-		fields=["name", "titulo", "codigo", "categoria", "ativo", "status_validacao", "versao", "modified"],
+		fields=[
+			"name",
+			"titulo",
+			"codigo",
+			"categoria",
+			"ativo",
+			"status_validacao",
+			"relatorio_lint",
+			"versao",
+			"modified",
+		],
 		order_by="categoria asc, titulo asc",
 	)
+	for m in lista:
+		m["cargos"] = _cargos_do_modelo(m.name)
 	kits = []
 	for k in frappe.get_all(KIT, fields=["name", "titulo", "cargo_padrao", "ativo"], order_by="titulo asc"):
 		itens = frappe.get_all(
@@ -81,7 +93,8 @@ def modelos() -> dict:
 			order_by="ordem asc",
 		)
 		kits.append({**k, "itens": itens})
-	return {"modelos": lista, "kits": kits}
+	cargos = frappe.get_all("Designation", pluck="name", order_by="name asc")
+	return {"modelos": lista, "kits": kits, "cargos": cargos}
 
 
 @frappe.whitelist()
@@ -160,14 +173,17 @@ def _garantir_manuais(doc) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
-def importar_docx(substituir: str | None = None) -> dict:
+def importar_docx(substituir: str | None = None, cargo: str | None = None) -> dict:
 	"""Recebe um ou mais .docx (campo `arquivo`). Cada um vira um modelo: o reconhecido pelo título (minutas da
-	recepção) entra com o código conhecido; `substituir` = nome do modelo cujo texto é trocado por este arquivo.
-	Modelo existente com o mesmo código ganha nova versão. Os kits da recepção nascem quando os modelos existem."""
+	minuta conhecida) entra com o código "<cargo>_<tipo>"; `cargo` é obrigatório (cada cargo tem os seus contratos);
+	`substituir` = nome do modelo cujo texto é trocado por este arquivo. Modelo existente com o mesmo código ganha
+	nova versão. O kit do cargo nasce (ou ganha o anexo novo) quando o contrato do cargo existe."""
 	exigir_permissao_documentos_rh()
 	arquivos = frappe.request.files.getlist("arquivo") if frappe.request and frappe.request.files else []
 	if not arquivos:
 		frappe.throw(_("Escolha o arquivo .docx."))
+	if not substituir and not (cargo and frappe.db.exists("Designation", cargo)):
+		frappe.throw(_("Escolha o cargo a que o modelo se aplica."))
 	if substituir and len(arquivos) != 1:
 		frappe.throw(_("Para substituir um modelo, envie um arquivo só."))
 	resultado = []
@@ -180,13 +196,14 @@ def importar_docx(substituir: str | None = None) -> dict:
 			html_convertido = docx_html.converter(conteudo)
 		except docx_html.DocxInvalidoError as exc:
 			frappe.throw(f"{nome_arquivo}: {exc}")
-		resultado.append(_gravar_importado(nome_arquivo, conteudo, html_convertido, substituir))
-	kits = garantir_kits_recepcao()
+		resultado.append(_gravar_importado(nome_arquivo, conteudo, html_convertido, substituir, cargo))
+	cargos = {cargo} if cargo else set(_cargos_do_modelo(substituir))
+	kits = [k for c in sorted(cargos) for k in garantir_kits_do_cargo(c)]
 	return {"modelos": resultado, "kits_criados": kits}
 
 
 def _gravar_importado(
-	nome_arquivo: str, conteudo: bytes, html_convertido: str, substituir: str | None
+	nome_arquivo: str, conteudo: bytes, html_convertido: str, substituir: str | None, cargo: str | None = None
 ) -> dict:
 	html_final, manuais = dp.parametrizar(html_convertido)
 	titulo = dp.titulo_do_html(html_convertido) or nome_arquivo.rsplit(".", 1)[0]
@@ -194,7 +211,7 @@ def _gravar_importado(
 	if substituir:
 		doc = frappe.get_doc(MODELO, substituir)
 	else:
-		codigo = reconhecido[1] if reconhecido else frappe.scrub(titulo)[:60]
+		codigo = dp.codigo_do_modelo(cargo, reconhecido[1] if reconhecido else titulo[:50])
 		doc = frappe.get_doc(MODELO, codigo) if frappe.db.exists(MODELO, codigo) else frappe.new_doc(MODELO)
 		if doc.is_new():
 			doc.codigo = codigo
@@ -204,6 +221,8 @@ def _gravar_importado(
 				doc.categoria in dp.CONTRATOS or "imagem" in titulo.lower()
 			)
 	doc.conteudo_html = html_final
+	if cargo and cargo not in {c.designation for c in doc.cargos_aplicaveis}:
+		doc.append("cargos_aplicaveis", {"designation": cargo})
 	_garantir_manuais(doc)
 	resultado_validacao = dp.validar(html_final, [v.chave for v in doc.variaveis_manuais])
 	doc.ativo = 1 if resultado_validacao.status == dp.VALIDO else 0
@@ -235,31 +254,55 @@ def _anexar_docx(doc, nome_arquivo: str, conteudo: bytes) -> None:
 	doc.db_set("arquivo_docx", arquivo.file_url, update_modified=False)
 
 
-def garantir_kits_recepcao() -> list[str]:
-	"""Cria os dois kits da recepção (experiência e indeterminado) quando todos os modelos deles existem."""
-	criados = []
-	for codigo, titulo, itens in dp.KITS_RECEPCAO:
-		if frappe.db.exists(KIT, codigo) or not all(frappe.db.exists(MODELO, m) for m in itens):
-			continue
-		cargo = next(
-			(c for c in frappe.get_all("Designation", pluck="name") if c.strip().lower() == "recepcionista"),
-			None,
-		)
-		frappe.get_doc(
-			{
-				"doctype": KIT,
-				"codigo": codigo,
-				"titulo": titulo,
-				"cargo_padrao": cargo,
-				"ativo": 1,
-				"itens": [
-					{"ordem": n, "modelo": m, "obrigatorio": 0 if m in dp.OPCIONAIS_DO_KIT else 1}
-					for n, m in enumerate(itens, start=1)
-				],
-			}
-		).insert(ignore_permissions=True)
-		criados.append(codigo)
-	return criados
+def _cargos_do_modelo(nome: str | None) -> list[str]:
+	if not nome:
+		return []
+	return frappe.get_all(
+		"Modelo de Documento Cargo", filters={"parent": nome, "parenttype": MODELO}, pluck="designation"
+	)
+
+
+def garantir_kits_do_cargo(cargo: str) -> list[str]:
+	"""Cria o kit de cada contrato do cargo (experiência, indeterminado) com os anexos do cargo; kit que já existe só
+	ganha o modelo do cargo que ainda não tem (o RH tira ou reordena no Desk). Devolve os kits criados/alterados."""
+	ligados = frappe.get_all(
+		"Modelo de Documento Cargo", filters={"designation": cargo, "parenttype": MODELO}, pluck="parent"
+	)
+	modelos = frappe.get_all(MODELO, filters={"name": ["in", ligados or [""]]}, fields=["name", "categoria"])
+	mexidos = []
+	for kit in dp.kits_do_cargo(cargo, [(m.name, m.categoria) for m in modelos]):
+		if frappe.db.exists(KIT, kit["codigo"]):
+			doc = frappe.get_doc(KIT, kit["codigo"])
+			ja = {i.modelo for i in doc.itens}
+			novos = [i for i in kit["itens"] if i["modelo"] not in ja]
+			if not novos:
+				continue
+			for i in novos:
+				doc.append("itens", {**i, "ordem": len(doc.itens) + 1})
+			doc.save(ignore_permissions=True)
+		else:
+			frappe.get_doc(
+				{
+					"doctype": KIT,
+					"codigo": kit["codigo"],
+					"titulo": kit["titulo"],
+					"cargo_padrao": cargo,
+					"ativo": 1,
+					"itens": [{**i, "ordem": n} for n, i in enumerate(kit["itens"], start=1)],
+				}
+			).insert(ignore_permissions=True)
+		mexidos.append(kit["codigo"])
+	return mexidos
+
+
+@frappe.whitelist(methods=["POST"])
+def criar_kits() -> dict:
+	"""Botão da tela: monta os kits de todos os cargos que têm modelos."""
+	exigir_permissao_documentos_rh()
+	cargos = sorted(
+		set(frappe.get_all("Modelo de Documento Cargo", filters={"parenttype": MODELO}, pluck="designation"))
+	)
+	return {"kits_criados": [k for c in cargos for k in garantir_kits_do_cargo(c)]}
 
 
 # ------------------------------------------------------------------ emissão

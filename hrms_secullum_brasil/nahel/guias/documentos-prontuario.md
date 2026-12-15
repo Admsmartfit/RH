@@ -19,10 +19,12 @@ empresa e do colaborador, em PDF, guardados no prontuário de forma que não pod
 
 ## Passo a passo
 ### Enviar os modelos em Word
-- O que fazer: clique em **Enviar .docx** e escolha um ou mais arquivos. O programa converte para HTML, troca os
+- O que fazer: escolha o **Cargo** e clique em **Enviar modelo em Word (.docx)** com o contrato e os anexos
+  daquele cargo (cada cargo tem os seus). O programa converte para HTML, troca os
   espaços em branco (XXXX, __/__/____, [endereço]) pelas variáveis e mostra o resultado da validação. Modelo
   **Válido** já fica ativo. Para trocar um modelo, use **Substituir .docx**; para apagar, **Excluir** (se já foi
-  usado, ele só fica inativo).
+  usado, ele só fica inativo). O kit do cargo (experiência e prazo indeterminado) nasce sozinho quando o contrato
+  chega e ganha os anexos enviados para o mesmo cargo; o botão **Montar kits dos cargos** refaz isso.
 - Onde acessar: [[painel:modelos-documento|Modelos de documentos]]
 
 ### Ajustar o texto (se quiser)
