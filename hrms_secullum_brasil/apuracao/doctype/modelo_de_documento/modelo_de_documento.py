@@ -13,6 +13,13 @@ from hrms_secullum_brasil.engine import documento_prontuario as dp
 class ModelodeDocumento(Document):
 	def validate(self):
 		self.codigo = (self.codigo or "").strip().lower().replace(" ", "_")
+		self.conteudo_html = dp.traduzir_atalhos(self.conteudo_html or "")  # {{nome_funcionario}} do Word
+		existentes = {v.chave for v in self.variaveis_manuais}
+		for g, chave in dp.VARIAVEL.findall(self.conteudo_html):
+			if g == "manual" and chave not in existentes:
+				rotulo, tipo = dp.rotulo_manual(chave)
+				self.append("variaveis_manuais", {"chave": chave, "rotulo": rotulo, "tipo_campo": tipo})
+				existentes.add(chave)
 		manuais = [v.chave for v in self.variaveis_manuais if v.chave]
 		if len(set(manuais)) != len(manuais):
 			frappe.throw(_("Variável manual repetida."))

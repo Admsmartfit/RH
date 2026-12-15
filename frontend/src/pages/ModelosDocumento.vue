@@ -24,7 +24,7 @@
 		<template v-else>
 			<p class="text-sm text-texto-suave">
 				Escolha o cargo e envie as minutas em Word daquele cargo (contrato e anexos): o sistema converte em texto editável e troca os espaços de preencher (XXXX, [endereço],
-				__/__/____) pelos dados do cadastro. O modelo só fica ativo quando não sobra nenhum espaço sem preencher.
+				__/__/____) pelos dados do cadastro. No Word, use os campos entre chaves, como <span v-pre class="font-mono">{{nome_funcionario}}</span> (lista no Editar). O modelo só fica ativo quando não sobra nenhum espaço sem preencher.
 			</p>
 			<p v-if="aviso" class="whitespace-pre-line rounded-md border border-conforme bg-conforme-suave p-3 text-sm" role="status">{{ aviso }}</p>
 			<p v-if="erro" class="whitespace-pre-line rounded-md border border-perigo bg-perigo-suave p-3 text-sm text-perigo-texto" role="alert">{{ erro }}</p>
@@ -124,8 +124,17 @@
 							<iframe title="Prévia do modelo" sandbox="" class="mt-1 min-h-[40vh] flex-1 rounded-md border border-borda bg-white" :srcdoc="previa"></iframe>
 						</div>
 						<aside class="min-h-0 overflow-y-auto text-xs" aria-label="Variáveis disponíveis">
-							<p class="mb-1 font-medium">Variáveis (clique para copiar)</p>
 							<p v-if="copiado" class="mb-1 text-conforme-texto" role="status">Copiado: {{ copiado }}</p>
+							<p class="mb-1 font-medium">Campos do Word (clique para copiar)</p>
+							<ul class="mb-3 space-y-1">
+								<li v-for="a in catalogo.data?.atalhos || []" :key="a.campo">
+									<button type="button" class="w-full rounded border border-borda px-2 py-1 text-left hover:bg-primario-suave" @click="copiar(`{{${a.campo}}}`)">
+										<span class="block font-mono">{{ a.campo }}</span>
+										<span class="text-texto-suave">{{ a.rotulo }}</span>
+									</button>
+								</li>
+							</ul>
+							<p class="mb-1 font-medium">Todas as variáveis</p>
 							<ul class="space-y-1">
 								<li v-for="v in catalogo.data?.variaveis || []" :key="v.variavel">
 									<button type="button" class="w-full rounded border border-borda px-2 py-1 text-left hover:bg-primario-suave" :title="v.rotulo" @click="copiar(`{{ ${v.variavel} }}`)">

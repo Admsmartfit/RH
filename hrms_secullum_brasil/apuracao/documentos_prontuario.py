@@ -53,6 +53,7 @@ def exigir_permissao_documentos_rh() -> None:
 def catalogo() -> dict:
 	exigir_permissao_documentos_rh()
 	return {
+		"atalhos": [{"campo": k, "rotulo": r} for k, (_v, r) in dp.ATALHOS.items()],
 		"variaveis": [{"variavel": k, "rotulo": r, "onde": o} for k, (r, o) in dp.CATALOGO.items()],
 		"filtros": [
 			{"filtro": "moeda_br", "exemplo": "{{ colaborador.salario_base | moeda_br }} → 1.650,00"},
@@ -141,6 +142,7 @@ def validar_texto(conteudo_html: str, manuais=None) -> dict:
 	"""Prévia da validação enquanto o RH edita (não grava)."""
 	exigir_permissao_documentos_rh()
 	chaves = json.loads(manuais) if isinstance(manuais, str) else (manuais or [])
+	conteudo_html = dp.traduzir_atalhos(conteudo_html)
 	chaves = sorted(set(chaves) | {k for g, k in dp.VARIAVEL.findall(conteudo_html or "") if g == "manual"})
 	r = dp.validar(conteudo_html, chaves)
 	return {

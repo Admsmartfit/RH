@@ -32,7 +32,13 @@ alteração, e avisar o RH antes do fim da experiência.
 - **Validador (lint):** modelo com marca esquecida ou variável fora do catálogo fica **Inválido** e não pode ser
   ativado; variável manual desconhecida = aviso.
 
-## 5. Catálogo de variáveis
+## 5. Campos do Word (modelo do RH, 15/12/2026)
+O RH escreve no .docx os campos entre chaves (`docs/modelos_recepcao`): empresa_nome, empresa_cnpj, empresa_endereco,
+empresa_socio, socio_cpf, nome_funcionario, cpf_funcionario, endereco_func, estado_civil, salario, salario_extenso,
+data_admissao, inicio_experiencia, fim_experiencia, experiencia_dias, data_hoje, auxilio_alimentacao (e outros da
+lista "Campos do Word" no editor). Com esses campos, o texto fixo do RH é mantido como está.
+
+## 5.1 Catálogo de variáveis
 `empresa.*`, `unidade.*`, `colaborador.*`, `jornada.*`, `contrato.*`, `documento.*` e `manual.*` (perguntadas na
 emissão, ex.: modalidade e valor do auxílio). Filtros: `moeda_br`, `data_br`, `extenso`, `data_extenso`. Renderização
 em Jinja com sandbox e escape automático (`apuracao/catalogo_variaveis_documento.py`).

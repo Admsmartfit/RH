@@ -244,3 +244,29 @@ def test_rotulo_das_variaveis_manuais():
 	assert dp.rotulo_manual("valor_auxilio_dia") == ("Valor do auxílio-alimentação por dia", "Moeda")
 	assert dp.rotulo_manual("data_entrega") == ("Data entrega", "Data")
 	assert dp.rotulo_manual("observacao") == ("Observacao", "Texto")
+
+
+def test_campos_curtos_do_word_seguem_o_texto_do_rh():
+	html = (
+		"<p>{{nome_funcionario}}, {{estado_civil}}, CPF {{ <strong>cpf_funcionario</strong> }}, função de"
+		" RECEPCIONISTA, 44 horas.</p><p>Salário R$ {{salario}} ({{salario_extenso}}), na modalidade [cartão/ticket],"
+		" R$ {{auxilio_alimentacao}} por dia. Vitória/ES, {{data_admissao}}.</p>"
+	)
+	saida, manuais = dp.parametrizar(html)
+	assert "{{ colaborador.nome_completo }}" in saida
+	assert "{{ colaborador.cpf }}" in saida
+	assert "{{ colaborador.salario_base | moeda_br }}" in saida
+	assert "{{ contrato.data_inicio | data_br }}" in saida
+	assert "RECEPCIONISTA, 44 horas" in saida  # o texto fixo do RH não é trocado
+	assert manuais == ["modalidade_auxilio", "valor_auxilio_dia"]
+	assert dp.validar(saida, manuais).status == dp.VALIDO
+
+
+def test_campo_curto_desconhecido_invalida():
+	v = dp.validar("<p>{{nome_funcionario}} e {{campo_inventado}}</p>")
+	assert v.status == dp.INVALIDO
+	assert "campo_inventado (campo curto)" in v.relatorio
+	assert dp.traduzir_atalhos("{{campo_inventado}}") == "{{campo_inventado}}"
+	assert set(dp.ATALHOS) and all(
+		v.split(" |")[0] in dp.CATALOGO or v.startswith("manual.") for v, _r in dp.ATALHOS.values()
+	)

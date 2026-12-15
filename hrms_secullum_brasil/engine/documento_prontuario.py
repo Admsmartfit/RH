@@ -346,6 +346,58 @@ def variaveis_usadas(html_texto: str) -> list[str]:
 	return vistos
 
 
+# Campos curtos que o RH escreve no Word (modelo de 15/12/2026: docs/modelos_recepcao): {{nome_funcionario}} etc.
+# Na importação e ao gravar viram a variável do catálogo com o formato certo; o resto do texto fica como o RH escreveu.
+ATALHOS: dict[str, tuple[str, str]] = {
+	"empresa_nome": ("empresa.razao_social", "Razão social da empresa"),
+	"empresa_cnpj": ("empresa.cnpj", "CNPJ da empresa"),
+	"empresa_endereco": ("empresa.endereco_sede", "Endereço da sede"),
+	"empresa_socio": ("empresa.representante_nome", "Nome do sócio administrador"),
+	"socio_cpf": ("empresa.representante_cpf", "CPF do sócio administrador"),
+	"unidade_endereco": ("unidade.endereco_completo", "Endereço da unidade"),
+	"cidade_uf": ("unidade.cidade_uf", "Cidade/UF da unidade"),
+	"nome_funcionario": ("colaborador.nome_completo", "Nome do funcionário"),
+	"cpf_funcionario": ("colaborador.cpf", "CPF do funcionário"),
+	"rg_funcionario": ("colaborador.rg", "RG do funcionário"),
+	"pis_funcionario": ("colaborador.pis", "PIS do funcionário"),
+	"endereco_func": ("colaborador.endereco_completo", "Endereço do funcionário"),
+	"estado_civil": ("colaborador.estado_civil", "Estado civil"),
+	"nacionalidade": ("colaborador.nacionalidade", "Nacionalidade"),
+	"cargo": ("colaborador.cargo", "Cargo"),
+	"salario": ("colaborador.salario_base | moeda_br", "Salário (1.650,00)"),
+	"salario_extenso": ("colaborador.salario_extenso", "Salário por extenso"),
+	"data_admissao": ("contrato.data_inicio | data_br", "Data de admissão (início do contrato)"),
+	"inicio_experiencia": ("contrato.data_inicio | data_br", "Início da experiência"),
+	"fim_experiencia": ("contrato.data_fim_experiencia | data_br", "Fim da experiência"),
+	"experiencia_dias": ("contrato.prazo_experiencia_dias", "Prazo da experiência em dias"),
+	"data_hoje": ("documento.data_assinatura_curta", "Data da emissão/assinatura"),
+	"data_hoje_extenso": ("documento.data_assinatura_extenso", "Data da emissão por extenso"),
+	"carga_horaria": ("jornada.carga_horaria_semanal", "Horas por semana"),
+	"escala": ("jornada.escala_resumo", "Escala (ex.: 5x2)"),
+	"valor_premio": ("documento.valor_referencia_premio | moeda_br", "Valor de referência do prêmio"),
+	"auxilio_alimentacao": ("manual.valor_auxilio_dia | moeda_br", "Valor do auxílio-alimentação por dia"),
+}
+ATALHO = re.compile(r"\{\{\s*(?:</?(?:strong|em|u)>)*\s*([a-z][a-z0-9_]*)\s*(?:</?(?:strong|em|u)>)*\s*\}\}")
+
+
+def tem_atalhos(html_texto: str) -> bool:
+	return bool(ATALHO.search(html_texto or ""))
+
+
+def traduzir_atalhos(html_texto: str) -> str:
+	"""{{nome_funcionario}} → {{ colaborador.nome_completo }}; campo curto desconhecido fica (o validador aponta)."""
+
+	def troca(m):
+		atalho = ATALHOS.get(m.group(1))
+		return f"{{{{ {atalho[0]} }}}}" if atalho else m.group(0)
+
+	return ATALHO.sub(troca, html_texto or "")
+
+
+def atalhos_desconhecidos(html_texto: str) -> list[str]:
+	return [n for n in dict.fromkeys(ATALHO.findall(html_texto or "")) if n not in ATALHOS]
+
+
 def validar(html_texto: str, manuais: list[str] | tuple = ()) -> Validacao:
 	"""Inválido = sobrou marcador de rascunho ou há variável desconhecida (o modelo não pode ser ativado)."""
 	if not (html_texto or "").strip():
@@ -353,6 +405,7 @@ def validar(html_texto: str, manuais: list[str] | tuple = ()) -> Validacao:
 	usadas = variaveis_usadas(html_texto)
 	permitidas = set(CATALOGO) | {f"manual.{m}" for m in manuais}
 	desconhecidas = [v for v in usadas if v not in permitidas]
+	desconhecidas += [f"{n} (campo curto)" for n in atalhos_desconhecidos(html_texto)]
 	marcadores = marcadores_esquecidos(html_texto)
 	avisos = []
 	if not usadas:
@@ -465,8 +518,20 @@ def rotulo_manual(chave: str) -> tuple[str, str]:
 	return chave.replace("_", " ").capitalize(), tipo
 
 
+_EM_BRANCO = re.compile(r"X{3,}|_{3,}|\[[^\]<]{2,40}\]")
+
+
 def parametrizar(html_texto: str) -> tuple[str, list[str]]:
 	"""Troca os marcadores conhecidos pelas variáveis. Devolve o HTML e as variáveis manuais que passou a usar."""
+	if tem_atalhos(html_texto):
+		# modelo já com os campos {{ }} do RH: segue o texto dele; só o espaço em branco que sobrou é trocado
+		saida = traduzir_atalhos(html_texto)
+		for padrao, troca in SUBSTITUICOES:
+			saida = re.sub(
+				padrao, lambda m, t=troca: m.expand(t) if _EM_BRANCO.search(m.group(0)) else m.group(0), saida
+			)
+		manuais = sorted({k for g, k in VARIAVEL.findall(saida) if g == "manual"})
+		return saida, manuais
 	saida = html_texto
 	for padrao, troca in SUBSTITUICOES:
 		saida = re.sub(padrao, troca, saida)

@@ -299,6 +299,9 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
 - **Modelos por cargo** (RH, 15/12/2026): o envio exige o cargo; código `<cargo>_<tipo>`
   (`documento_prontuario.codigo_do_modelo`) e um kit por contrato do cargo (`kits_do_cargo`, `garantir_kits_do_cargo`:
   kit existente só ganha o que falta).
+- **Campos do Word** (RH, 15/12/2026): o RH escreve `{{nome_funcionario}}`, `{{salario}}`... no .docx
+  (`documento_prontuario.ATALHOS`, traduzidos por `traduzir_atalhos` na importação e no `validate`). Modelo com campos
+  `{{ }}` segue o texto do RH: só o espaço em branco que sobrou (XXXX, [..], ___) é trocado; campo curto desconhecido = Inválido.
 - Variável nova entra em `documento_prontuario.CATALOGO` e no `contexto`. Modelo Inválido nunca fica ativo.
 - `Documento do Prontuario` nasce só pelo `emitir` (`frappe.flags.emissao_prontuario`), é imutável e nunca apagado
   (só Cancelado com motivo); PDF privado com hash e snapshot. Faltou dado = a emissão inteira é recusada.
