@@ -131,11 +131,24 @@ class TestDocumentosProntuario(FrappeTestCase):
 		self.assertEqual(ctx["manual"]["valor_auxilio_dia"], 30)  # o que o RH digita na emissão vence
 
 	def test_salario_sem_atribuicao_vem_do_cargo_mensalista(self):
-		frappe.db.set_value("Designation", _cargo(), {"tipo_remuneracao": "Mensalista", "valor_cargo": 1776.5})
+		frappe.db.set_value(
+			"Designation", _cargo(), {"tipo_remuneracao": "Mensalista", "valor_cargo": 1776.5}
+		)
 		ctx = cat.contexto(self.employee, {})
 		self.assertEqual(ctx["colaborador"]["salario_base"], Decimal("1776.5"))
 		frappe.db.set_value("Designation", _cargo(), "tipo_remuneracao", "Horista")
 		self.assertFalse(cat.contexto(self.employee, {})["colaborador"]["salario_base"])
+
+	def test_modelo_antigo_com_campo_do_word_e_preenchido(self):
+		# gravado antes da tradução: o texto ainda tem {{nome_funcionario}}
+		frappe.db.set_value(
+			dp_.MODELO, self.anexo, "conteudo_html", "<p>{{nome_funcionario}} - {{cpf_funcionario}}</p>"
+		)
+		m = frappe.get_doc(dp_.MODELO, self.anexo)
+		html = dp_.ver_documento(self.employee, self.anexo)["html"]
+		nome = frappe.db.get_value("Employee", self.employee, "employee_name")
+		self.assertIn(nome, html)
+		self.assertIn("colaborador.cpf", dp_._usadas(m))
 
 	def test_validador_recusa_ativar_com_marcador_esquecido(self):
 		m = frappe.get_doc(dp_.MODELO, self.anexo)

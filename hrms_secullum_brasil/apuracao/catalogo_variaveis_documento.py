@@ -30,7 +30,8 @@ def ambiente() -> SandboxedEnvironment:
 
 
 def renderizar(conteudo_html: str, contexto: dict) -> str:
-	return ambiente().from_string(conteudo_html or "").render(**contexto)
+	# modelo gravado antes da tradução dos campos do Word ({{nome_funcionario}}) é traduzido na hora
+	return ambiente().from_string(dp.traduzir_atalhos(conteudo_html or "")).render(**contexto)
 
 
 def _endereco_da_empresa(company: str) -> str:

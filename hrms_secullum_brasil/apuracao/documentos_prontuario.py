@@ -310,6 +310,11 @@ def criar_kits() -> dict:
 # ------------------------------------------------------------------ emissão
 
 
+def _usadas(m) -> list[str]:
+	"""Variáveis do modelo, lidas do texto (traduzindo os campos do Word que ainda não foram regravados)."""
+	return dp.variaveis_usadas(dp.traduzir_atalhos(m.conteudo_html or ""))
+
+
 def _parametros(parametros) -> dict:
 	if isinstance(parametros, str):
 		return json.loads(parametros or "{}")
@@ -365,7 +370,7 @@ def previa(employee: str, kit: str | None = None, modelos=None, parametros=None)
 	ctx = cat.contexto(employee, p)
 	documentos, faltam, manuais = [], {}, {}
 	for m in escolhidos:
-		usadas = json.loads(m.variaveis_detectadas or "[]")
+		usadas = _usadas(m)
 		ctx_m = cat.contexto(employee, p, m)
 		f = dp.faltantes(ctx_m, usadas)
 		for x in f:
@@ -482,7 +487,7 @@ def emitir(employee: str, kit: str | None = None, modelos=None, parametros=None)
 	preparados, faltam = [], []
 	for m in escolhidos:
 		ctx = cat.contexto(employee, p, m)
-		f = dp.faltantes(ctx, json.loads(m.variaveis_detectadas or "[]"))
+		f = dp.faltantes(ctx, _usadas(m))
 		faltam += [f"{m.titulo}: {x['rotulo']} ({x['onde']})" for x in f]
 		preparados.append((m, ctx))
 	if faltam:
