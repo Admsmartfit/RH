@@ -55,6 +55,9 @@ CATALOGO: dict[str, tuple[str, str]] = {
 	"documento.local_assinatura": ("Local da assinatura", "Empresa (Cidade/UF da unidade)"),
 	"documento.data_assinatura_curta": ("Data da assinatura", "Emissão"),
 	"documento.data_assinatura_extenso": ("Data da assinatura por extenso", "Emissão"),
+	"documento.dia_assinatura": ("Dia da assinatura (16)", "Emissão"),
+	"documento.mes_assinatura": ("Mês da assinatura por extenso (dezembro)", "Emissão"),
+	"documento.ano_assinatura": ("Ano da assinatura (2026)", "Emissão"),
 	"documento.data_vigencia_regulamento": ("Início de vigência do regulamento", "Emissão"),
 	"documento.valor_referencia_premio": ("Valor de referência do prêmio", "Emissão"),
 	"documento.valor_referencia_premio_extenso": ("Valor do prêmio por extenso", "Emissão"),
@@ -117,6 +120,14 @@ def data_extenso(valor) -> str:
 		return ""
 	dia = "1º" if d.day == 1 else str(d.day)
 	return f"{dia} de {MESES[d.month - 1]} de {d.year}"
+
+
+def partes_da_data(valor) -> dict:
+	"""Dia, mês por extenso e ano (campos do Word dia_hoje, mes_hoje, ano_hoje)."""
+	d = _data(valor)
+	if not d:
+		return {"dia_assinatura": "", "mes_assinatura": "", "ano_assinatura": ""}
+	return {"dia_assinatura": str(d.day), "mes_assinatura": MESES[d.month - 1], "ano_assinatura": str(d.year)}
 
 
 def _data(valor) -> date | None:
@@ -372,6 +383,9 @@ ATALHOS: dict[str, tuple[str, str]] = {
 	"experiencia_dias": ("contrato.prazo_experiencia_dias", "Prazo da experiência em dias"),
 	"data_hoje": ("documento.data_assinatura_curta", "Data da emissão/assinatura"),
 	"data_hoje_extenso": ("documento.data_assinatura_extenso", "Data da emissão por extenso"),
+	"dia_hoje": ("documento.dia_assinatura", "Dia da emissão (16)"),
+	"mes_hoje": ("documento.mes_assinatura", "Mês da emissão por extenso (dezembro)"),
+	"ano_hoje": ("documento.ano_assinatura", "Ano da emissão (2026)"),
 	"carga_horaria": ("jornada.carga_horaria_semanal", "Horas por semana"),
 	"escala": ("jornada.escala_resumo", "Escala (ex.: 5x2)"),
 	"valor_premio": ("documento.valor_referencia_premio | moeda_br", "Valor de referência do prêmio"),
@@ -688,6 +702,7 @@ def contexto_exemplo(manuais: list[str] | tuple = (), hoje: date | None = None) 
 			"local_assinatura": "Vitória/ES",
 			"data_assinatura_curta": data_br(hoje),
 			"data_assinatura_extenso": data_extenso(hoje),
+			**partes_da_data(hoje),
 			"data_vigencia_regulamento": hoje,
 			"valor_referencia_premio": premio,
 			"valor_referencia_premio_extenso": valor_extenso(premio),

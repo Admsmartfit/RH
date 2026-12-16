@@ -11,7 +11,18 @@ def execute():
 		doc = frappe.get_doc("Modelo de Documento", nome)
 		antes = doc.conteudo_html
 		doc.flags.ignore_permissions = True
-		doc.ativo = doc.ativo if doc.status_validacao != "Inválido" else 0
-		doc.save()
+		try:
+			doc.save()
+		except frappe.ValidationError as erro:
+			# modelo com campo que o programa não conhece: fica Inválido e inativo, sem travar a migração
+			frappe.clear_messages()
+			frappe.db.set_value(
+				"Modelo de Documento",
+				nome,
+				{"ativo": 0, "status_validacao": "Inválido", "relatorio_lint": str(erro)[:2000]},
+				update_modified=False,
+			)
+			print(f"Modelo {nome}: desativado ({erro})")
+			continue
 		if antes != doc.conteudo_html:
 			print(f"Modelo {nome}: campos do Word traduzidos")

@@ -289,3 +289,14 @@ def test_marcar_faltas_aponta_o_vazio_sem_mexer_no_original():
 	assert isinstance(marcado["colaborador"]["estado_civil"], dp.Falta)
 	assert ctx["colaborador"]["estado_civil"] == ""
 	assert marcado["colaborador"]["cpf"] == ctx["colaborador"]["cpf"]
+
+
+def test_dia_mes_e_ano_da_emissao_do_word():
+	html = dp.traduzir_atalhos("<p>Vitória, {{dia_hoje}} de {{mes_hoje}} de {{ano_hoje}}.</p>")
+	assert "documento.dia_assinatura" in html and "documento.mes_assinatura" in html
+	assert not dp.atalhos_desconhecidos("{{dia_hoje}} {{mes_hoje}} {{ano_hoje}}")
+	assert dp.partes_da_data(date(2026, 12, 1)) == {
+		"dia_assinatura": "1",
+		"mes_assinatura": "dezembro",
+		"ano_assinatura": "2026",
+	}

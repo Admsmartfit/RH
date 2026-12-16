@@ -192,6 +192,7 @@ def contexto(employee: str, parametros: dict | None = None, modelo=None) -> dict
 			"local_assinatura": unidade["cidade_uf"],
 			"data_assinatura_curta": dp.data_br(assinatura),
 			"data_assinatura_extenso": dp.data_extenso(assinatura),
+			**dp.partes_da_data(assinatura),
 			"data_vigencia_regulamento": getdate(p.get("data_vigencia_regulamento") or assinatura),
 			"valor_referencia_premio": premio,
 			"valor_referencia_premio_extenso": dp.valor_extenso(premio) if premio else "",
