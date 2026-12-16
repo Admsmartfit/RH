@@ -216,4 +216,5 @@ para fora do servidor.
 | "Sistema fora do ar" depois de uma falha | `cd /opt/ponto && sudo docker compose up -d`; veja `controle/atualizacao.log`; restaure o último backup se preciso |
 | "Disco cheio" ou "O backup falhou" | `df -h /`. O atualizador guarda só 2 imagens e 2 backups e limpa sozinho; se ainda faltar: `sudo docker image prune -a -f` e `sudo docker builder prune -a -f` (nunca `docker volume prune`: apaga o banco) |
 | Atualizador antigo (antes de 16/12/2026) | o script não se atualiza sozinho: `sudo curl -fsSL https://raw.githubusercontent.com/Admsmartfit/RH/main/deploy/atualizador/atualizar.sh -o /opt/ponto/atualizador/atualizar.sh && sudo chmod 750 /opt/ponto/atualizador/atualizar.sh` |
+| "o sistema não respondeu" e `websocket` em Restarting ("Socket.IO requires ... webserver_host") | uma vez: `cd /opt/ponto && sudo docker compose exec backend bench set-config -g webserver_host backend && sudo docker compose exec backend bench set-config -gp webserver_port 8000` (Frappe v16.53+, 16/12/2026) |
 | Lento / travando | `free -h`: memória no limite. Pare o que não usa ou aumente a memória (seção 8) |
