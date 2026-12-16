@@ -214,4 +214,6 @@ para fora do servidor.
 | "Este computador não tem o atualizador" | é o computador de desenvolvimento: o botão só funciona no servidor |
 | Botão não reage / fica "na fila" | `systemctl status ponto-atualizador.path` deve estar ativo; `sudo systemctl enable --now ponto-atualizador.path` |
 | "Sistema fora do ar" depois de uma falha | `cd /opt/ponto && sudo docker compose up -d`; veja `controle/atualizacao.log`; restaure o último backup se preciso |
+| "Disco cheio" ou "O backup falhou" | `df -h /`. O atualizador guarda só 2 imagens e 2 backups e limpa sozinho; se ainda faltar: `sudo docker image prune -a -f` e `sudo docker builder prune -a -f` (nunca `docker volume prune`: apaga o banco) |
+| Atualizador antigo (antes de 16/12/2026) | o script não se atualiza sozinho: `sudo curl -fsSL https://raw.githubusercontent.com/admsmartfit/rh/main/deploy/atualizador/atualizar.sh -o /opt/ponto/atualizador/atualizar.sh && sudo chmod 750 /opt/ponto/atualizador/atualizar.sh` |
 | Lento / travando | `free -h`: memória no limite. Pare o que não usa ou aumente a memória (seção 8) |

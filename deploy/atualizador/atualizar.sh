@@ -54,6 +54,31 @@ PY
 	chown 1000:1000 "$CTRL/estado.json" 2>/dev/null || true
 }
 
+# Guardar o mínimo (RH, 16/12/2026): 2 imagens do programa (a atual e a anterior, para a volta) e 2 backups do site.
+MANTER_BACKUPS=2
+ESPACO_MINIMO_GB=10
+BACKUPS="/home/frappe/frappe-bench/sites/$SITE/private/backups"
+
+livre_gb() { df -P --block-size=1G /var/lib/docker 2>/dev/null | awk 'NR==2 {print $4}'; }
+
+limpar_imagens() { # limpar_imagens <versões a manter...>: apaga as outras imagens do programa e o que não é usado
+	local tag manter
+	for tag in $(docker images "$IMAGEM" --format '{{.Tag}}'); do
+		manter=0
+		for v in "$@"; do [ "$tag" = "$v" ] && manter=1; done
+		[ "$manter" = 0 ] && docker rmi "$IMAGEM:$tag" >> "$LOG" 2>&1
+	done
+	docker image prune -f >> "$LOG" 2>&1
+	docker builder prune -af >> "$LOG" 2>&1
+}
+
+limpar_backups() { # limpar_backups <quantos manter>: cada backup = arquivos com o mesmo prefixo de data
+	dc exec -T backend bash -c "cd '$BACKUPS' 2>/dev/null || exit 0
+		ls -t *-database.sql.gz 2>/dev/null | tail -n +$(($1 + 1)) | sed 's/-database.sql.gz\$//' | while read -r p; do
+			rm -f -- \"\$p\"-*; echo \"Backup antigo apagado: \$p\"
+		done" >> "$LOG" 2>&1
+}
+
 ping_ok() { # o sistema responde em até 2 minutos?
 	for _ in $(seq 1 24); do
 		if curl -fsS --max-time 5 -H "Host: $SITE" "http://127.0.0.1:$PORTA/api/method/ping" | grep -q pong; then
@@ -88,6 +113,19 @@ fi
 
 log "===== Atualização de $ATUAL para $NOVA (pedida por $USUARIO) ====="
 
+# ------------------------------------------------------------------ 0. espaço em disco
+estado "Em andamento" "Conferindo o espaço em disco"
+if [ "$(livre_gb)" -lt "$ESPACO_MINIMO_GB" ]; then
+	log "Pouco espaço ($(livre_gb) GB livres): apagando imagens e backups antigos."
+	limpar_imagens "$ATUAL"
+	limpar_backups 1
+fi
+if [ "$(livre_gb)" -lt "$ESPACO_MINIMO_GB" ]; then
+	log "Disco cheio: $(livre_gb) GB livres (mínimo $ESPACO_MINIMO_GB GB)."
+	estado "Erro" "Disco cheio" "Só $(livre_gb) GB livres no servidor (mínimo $ESPACO_MINIMO_GB GB). Libere espaço (manual, seção Problemas). Nada foi mudado."
+	exit 1
+fi
+
 # ------------------------------------------------------------------ 1. baixar (sem mexer no que está rodando)
 estado "Em andamento" "Baixando a versão $NOVA"
 if ! docker pull "$IMAGEM:$NOVA" >> "$LOG" 2>&1; then
@@ -98,6 +136,7 @@ fi
 
 # ------------------------------------------------------------------ 2. backup
 estado "Em andamento" "Backup do banco e dos arquivos"
+limpar_backups $((MANTER_BACKUPS - 1)) # o novo completa os 2
 if ! dc exec -T backend bench --site "$SITE" backup --with-files >> "$LOG" 2>&1; then
 	log "O backup falhou."
 	estado "Erro" "Backup" "O backup falhou: a versão não foi trocada. Veja o log."
@@ -152,5 +191,6 @@ ATUAL_ANTES="$ATUAL"
 ATUAL="$NOVA"
 log "Atualizado: $ATUAL_ANTES → $NOVA."
 estado "Concluída" "Versão $NOVA instalada" "Atualizado de $ATUAL_ANTES para $NOVA. Atualize a página do navegador."
-docker image prune -f >> "$LOG" 2>&1 # libera as imagens antigas (a anterior fica até a próxima atualização)
+limpar_imagens "$NOVA" "$ATUAL_ANTES" # fica a anterior, para voltar se precisar
+log "Espaço livre: $(livre_gb) GB."
 exit 0
