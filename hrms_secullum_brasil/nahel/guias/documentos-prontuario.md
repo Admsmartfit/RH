@@ -29,7 +29,9 @@ empresa e do colaborador, em PDF, guardados no prontuário de forma que não pod
 
 ### Ajustar o texto (se quiser)
 - O que fazer: clique em **Editar**. À direita fica a lista de variáveis (clique para copiar). O validador avisa
-  qualquer espaço em branco que sobrou; modelo inválido não pode ser ativado.
+  qualquer espaço em branco que sobrou; modelo inválido não pode ser ativado. **PDF de teste** gera o PDF do texto como
+  está (mesmo sem salvar), com dados de exemplo ou de um colaborador escolhido em "Teste com"; o que faltar no cadastro
+  sai como [FALTA: ...]. Nada é gravado no prontuário.
 - Onde acessar: [[painel:modelos-documento|Modelos de documentos]]
 
 ### Emitir para o colaborador

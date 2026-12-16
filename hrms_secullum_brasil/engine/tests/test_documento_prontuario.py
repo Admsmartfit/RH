@@ -3,6 +3,7 @@
 import io
 import zipfile
 from datetime import date
+from decimal import Decimal
 
 import pytest
 
@@ -270,3 +271,21 @@ def test_campo_curto_desconhecido_invalida():
 	assert set(dp.ATALHOS) and all(
 		v.split(" |")[0] in dp.CATALOGO or v.startswith("manual.") for v, _r in dp.ATALHOS.values()
 	)
+
+
+def test_contexto_de_exemplo_preenche_todo_o_catalogo():
+	ctx = dp.contexto_exemplo(["valor_auxilio_dia", "modalidade_auxilio"], date(2026, 12, 16))
+	assert dp.faltantes(ctx, list(dp.CATALOGO)) == []
+	assert ctx["contrato"]["data_fim_experiencia"] == date(2027, 1, 29)
+	assert ctx["manual"]["valor_auxilio_dia"] == Decimal("22.00")
+	assert ctx["manual"]["modalidade_auxilio"].startswith("[")
+
+
+def test_marcar_faltas_aponta_o_vazio_sem_mexer_no_original():
+	ctx = dp.contexto_exemplo()
+	ctx["colaborador"]["estado_civil"] = ""
+	marcado = dp.marcar_faltas(ctx, ["colaborador.estado_civil", "colaborador.cpf"])
+	assert marcado["colaborador"]["estado_civil"] == "[FALTA: Estado civil]"
+	assert isinstance(marcado["colaborador"]["estado_civil"], dp.Falta)
+	assert ctx["colaborador"]["estado_civil"] == ""
+	assert marcado["colaborador"]["cpf"] == ctx["colaborador"]["cpf"]

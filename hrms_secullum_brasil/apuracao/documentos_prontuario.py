@@ -590,6 +590,31 @@ def _conteudo_pdf(nome: str) -> bytes:
 	return frappe.get_doc("File", {"file_url": url}).get_content()
 
 
+@frappe.whitelist(methods=["POST"])
+def pdf_teste(conteudo_html: str, titulo: str | None = None, employee: str | None = None, parametros=None):
+	"""PDF do texto do editor (mesmo sem salvar), para o RH conferir o modelo. Sem colaborador: dados fictícios;
+	com colaborador: os dados dele, e o que falta sai como "[FALTA: ...]". Não grava nada."""
+	exigir_permissao_documentos_rh()
+	html = dp.traduzir_atalhos(conteudo_html or "")
+	manuais = sorted({k for g, k in dp.VARIAVEL.findall(html) if g == "manual"})
+	if employee:
+		ctx = cat.contexto(employee, _parametros(parametros))
+		for m in manuais:
+			ctx["manual"].setdefault(m, "")
+		ctx = dp.marcar_faltas(ctx, dp.variaveis_usadas(html))
+	else:
+		ctx = dp.contexto_exemplo(manuais, getdate(frappe.utils.today()))
+	try:
+		corpo = cat.renderizar(html, ctx)
+	except Exception as exc:  # erro de sintaxe no {{ }} digitado no editor
+		frappe.throw(_("O texto tem um campo mal escrito: {0}").format(exc))
+	titulo = titulo or "Modelo"
+	marca = '<p style="text-align:center;color:#b00;font-weight:bold">PDF DE TESTE - SEM VALOR</p>'
+	frappe.local.response.filename = f"TESTE - {titulo}.pdf"
+	frappe.local.response.filecontent = _pdf(titulo, marca + corpo)
+	frappe.local.response.type = "download"
+
+
 @frappe.whitelist()
 def baixar(nome: str) -> None:
 	exigir_permissao_documentos_rh()

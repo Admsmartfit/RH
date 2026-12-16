@@ -18,13 +18,15 @@ ESCALA_PADRAO = "5x2"
 
 def ambiente() -> SandboxedEnvironment:
 	env = SandboxedEnvironment(autoescape=True, undefined=ChainableUndefined)
+	filtros = {
+		"moeda_br": dp.moeda_br,
+		"data_br": dp.data_br,
+		"extenso": dp.extenso,
+		"data_extenso": dp.data_extenso,
+	}
+	# no PDF de teste o "[FALTA: ...]" passa pelos filtros sem quebrar
 	env.filters.update(
-		{
-			"moeda_br": dp.moeda_br,
-			"data_br": dp.data_br,
-			"extenso": dp.extenso,
-			"data_extenso": dp.data_extenso,
-		}
+		{n: (lambda v, f=f: v if isinstance(v, dp.Falta) else f(v)) for n, f in filtros.items()}
 	)
 	return env
 

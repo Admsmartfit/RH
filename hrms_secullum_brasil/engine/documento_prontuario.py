@@ -622,3 +622,77 @@ def kits_do_cargo(cargo: str, modelos: list[tuple[str, str]]) -> list[dict]:
 				}
 			)
 	return kits
+
+
+# ------------------------------------------------------------------ PDF de teste do modelo
+
+
+class Falta(str):
+	"""Valor que faltou no PDF de teste: aparece como "[FALTA: rótulo]" e passa intacto pelos filtros."""
+
+
+def marcar_faltas(contexto: dict, usadas: list[str]) -> dict:
+	"""Cópia do contexto com cada variável vazia trocada por "[FALTA: rótulo]" (só para o PDF de teste)."""
+	saida = {g: dict(v) if isinstance(v, dict) else v for g, v in contexto.items()}
+	for f in faltantes(contexto, usadas):
+		grupo, _, chave = f["variavel"].partition(".")
+		saida.setdefault(grupo, {})[chave] = Falta(f"[FALTA: {f['rotulo']}]")
+	return saida
+
+
+def contexto_exemplo(manuais: list[str] | tuple = (), hoje: date | None = None) -> dict:
+	"""Dados fictícios com todas as variáveis do catálogo preenchidas, para ver o modelo pronto."""
+	hoje = hoje or date.today()
+	salario, premio, prazo = Decimal("1650.00"), Decimal("250.00"), 45
+	return {
+		"empresa": {
+			"razao_social": "EMPRESA EXEMPLO LTDA",
+			"cnpj": formatar_cnpj("12345678000195"),
+			"endereco_sede": "Rua Exemplo, 100, Centro, Vitória/ES, CEP 29000-000",
+			"representante_nome": "Fulano de Tal Exemplo",
+			"representante_cargo": "sócio administrador",
+			"representante_cpf": formatar_cpf("11144477735"),
+		},
+		"unidade": {
+			"nome": "UNIDADE EXEMPLO",
+			"endereco_completo": "Avenida Exemplo, 200, Praia, Vitória/ES, CEP 29000-001",
+			"cidade_uf": "Vitória/ES",
+			"regiao_mobilidade": "região metropolitana/Grande Vitória",
+		},
+		"colaborador": {
+			"nome_completo": "Maria Exemplo da Silva",
+			"nacionalidade": "brasileira",
+			"estado_civil": "solteira",
+			"profissao": "recepcionista",
+			"cpf": formatar_cpf("52998224725"),
+			"rg": "1.234.567 SSP/ES",
+			"pis": "120.12345.67-8",
+			"endereco_completo": "Rua da Colaboradora, 10, Bairro Exemplo, Vila Velha/ES, CEP 29100-000",
+			"cargo": "RECEPCIONISTA",
+			"salario_base": salario,
+			"salario_extenso": valor_extenso(salario),
+			"data_admissao": hoje,
+		},
+		"jornada": {
+			"carga_horaria_semanal": 44,
+			"carga_horaria_semanal_extenso": numero_extenso(44),
+			"escala_resumo": "5x2",
+		},
+		"contrato": {
+			"data_inicio": hoje,
+			"prazo_experiencia_dias": prazo,
+			"prazo_experiencia_extenso": numero_extenso(prazo),
+			"data_fim_experiencia": fim_experiencia(hoje, prazo),
+		},
+		"documento": {
+			"local_assinatura": "Vitória/ES",
+			"data_assinatura_curta": data_br(hoje),
+			"data_assinatura_extenso": data_extenso(hoje),
+			"data_vigencia_regulamento": hoje,
+			"valor_referencia_premio": premio,
+			"valor_referencia_premio_extenso": valor_extenso(premio),
+		},
+		"manual": {
+			m: (Decimal("22.00") if m.startswith("valor") else f"[{rotulo_manual(m)[0]}]") for m in manuais
+		},
+	}

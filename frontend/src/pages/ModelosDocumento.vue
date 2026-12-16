@@ -109,6 +109,14 @@
 					<header class="mb-2 flex flex-wrap items-center gap-2">
 						<h2 id="titulo-editor" class="flex-1 text-lg font-semibold">{{ editor.titulo }} <span class="text-xs font-normal text-texto-suave">versão {{ editor.versao }}</span></h2>
 						<span class="rounded px-2 py-0.5 text-xs" :class="COR[editor.validacao.status] || ''">{{ editor.validacao.status }}</span>
+						<label class="flex items-center gap-1 text-xs">
+							Teste com
+							<select v-model="testeCom" class="campo max-w-56" aria-label="Dados do PDF de teste">
+								<option value="">dados de exemplo</option>
+								<option v-for="c in colaboradores.data || []" :key="c.name" :value="c.name">{{ c.employee_name }}</option>
+							</select>
+						</label>
+						<button type="button" class="acao" :disabled="gerandoTeste" @click="pdfTeste">{{ gerandoTeste ? "Gerando…" : "PDF de teste" }}</button>
 						<button type="button" class="acao" :disabled="ocupado" @click="salvar">Salvar (nova versão)</button>
 						<button type="button" class="acao" @click="editor = null">Fechar</button>
 					</header>
@@ -176,6 +184,39 @@ const lista = createResource({ url: `${API}.modelos`, auto: podeVer.value });
 const catalogo = createResource({ url: `${API}.catalogo`, auto: podeVer.value });
 const ocupado = ref(false);
 const aviso = ref("");
+const testeCom = ref("");
+const gerandoTeste = ref(false);
+const colaboradores = createResource({
+	url: "frappe.client.get_list",
+	params: { doctype: "Employee", fields: ["name", "employee_name"], filters: { status: "Active" }, order_by: "employee_name asc", limit_page_length: 0 },
+	auto: podeVer.value,
+});
+
+// PDF do texto do editor (mesmo sem salvar): nada é gravado no prontuário
+async function pdfTeste() {
+	gerandoTeste.value = true;
+	erro.value = "";
+	try {
+		const corpo = new FormData();
+		corpo.append("conteudo_html", editor.value.html || "");
+		corpo.append("titulo", editor.value.titulo || "Modelo");
+		if (testeCom.value) corpo.append("employee", testeCom.value);
+		const r = await fetch(`/api/method/${API}.pdf_teste`, {
+			method: "POST",
+			body: corpo,
+			headers: { "X-Frappe-CSRF-Token": window.csrf_token },
+		});
+		if (!r.ok) {
+			const dados = await r.json().catch(() => ({}));
+			throw new Error(mensagem({ messages: dados._server_messages ? JSON.parse(dados._server_messages).map((m) => JSON.parse(m).message) : [], message: dados.exception || "Não foi possível gerar o PDF." }));
+		}
+		window.open(URL.createObjectURL(await r.blob()), "_blank");
+	} catch (e) {
+		editor.value.validacao = { ...editor.value.validacao, relatorio: e.message || String(e) };
+	} finally {
+		gerandoTeste.value = false;
+	}
+}
 const cargo = ref("");
 
 async function criarKits() {

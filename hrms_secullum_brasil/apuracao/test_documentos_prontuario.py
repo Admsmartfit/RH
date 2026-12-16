@@ -150,6 +150,22 @@ class TestDocumentosProntuario(FrappeTestCase):
 		self.assertIn(nome, html)
 		self.assertIn("colaborador.cpf", dp_._usadas(m))
 
+	def test_pdf_de_teste_nao_grava_e_aponta_o_que_falta(self):
+		antes = frappe.db.count(dp_.DOCUMENTO)
+		texto = "<p>{{nome_funcionario}}, {{estado_civil}}, R$ {{salario}}, {{ manual.valor_auxilio_dia | moeda_br }}</p>"
+		with patch.object(dp_, "_pdf", side_effect=lambda titulo, corpo: corpo.encode()) as pdf:
+			dp_.pdf_teste(texto, "Contrato")
+			self.assertIn("Maria Exemplo da Silva", pdf.call_args.args[1])
+			self.assertIn("PDF DE TESTE", pdf.call_args.args[1])
+			frappe.db.set_value("Employee", self.employee, "marital_status", "")
+			dp_.pdf_teste(texto, "Contrato", employee=self.employee)
+			corpo = pdf.call_args.args[1]
+		self.assertIn("[FALTA: Estado civil]", corpo)
+		self.assertIn(frappe.db.get_value("Employee", self.employee, "employee_name"), corpo)
+		self.assertEqual(frappe.db.count(dp_.DOCUMENTO), antes)
+		with self.assertRaises(frappe.ValidationError):
+			dp_.pdf_teste("<p>{{ colaborador.cpf </p>{% if %}", "Ruim")
+
 	def test_validador_recusa_ativar_com_marcador_esquecido(self):
 		m = frappe.get_doc(dp_.MODELO, self.anexo)
 		m.conteudo_html += "<p>CPF sob o n. XXXXXXXXX e [endereço]</p>"
