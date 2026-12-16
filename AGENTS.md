@@ -481,6 +481,16 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   `engine/planejador/`, `otimizacao/` (OR-Tools) e os DocTypes de simulação (patch `remover_planejador`). Não
   recriar simulação de escala; o horário de funcionamento das "Horas sem ninguém" é `escala_cobertura.FUNCIONAMENTO`.
 
+## Folga casada 5x2 e cobertura rápida — docs/PRD-folga-casada-5x2.md
+
+- Regra pura em `engine/folga_casada.py` (precisa de folga pelo regime vigente, dias candidatos, pausa automática:
+  até 4h sem pausa, até 6h 15 min, acima o intervalo da CCT; opções por colega sem quebra, teto semanal e folgas do
+  regime; ordem: fecha buraco → já trabalha no dia → menor carga). Frappe em `apuracao/folga_casada.py`
+  (`verificar_folga_casada`, `aplicar_folga_casada`, `painel_cobertura_dia`, `aplicar_ajuste_cobertura`,
+  `desfazer_ajuste`); tela `BalaoFolgaCasada.vue` e `PainelCoberturaDia.vue` em `Escalas.vue`.
+- Tudo grava **só** por `cockpit_escala.salvar_rascunho` com a justificativa `folga_casada.JUSTIFICATIVA`; vale após o
+  Publicar do cockpit. O regime vem de `regimes_ativos()` (CLT 6x1 não pergunta).
+
 ## Conferência da folha com o eSocial — docs/PRD-conferencia-folha-esocial.md
 
 - **Só leitura:** o programa consulta e baixa eventos do eSocial com o A1 da empresa; nunca transmite nada nem emite

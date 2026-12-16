@@ -26,6 +26,13 @@ cada pessoa.
   sugerida ou mantenha com justificativa (fica registrada; o pagamento é sempre o do ponto real).
 - Onde acessar: [[painel:escalas|Escalas]]
 
+### Fim de semana no 5x2 (folga casada)
+- O que fazer: ao escalar alguém no sábado ou domingo e a semana ficar sem as folgas do regime, a tela pergunta
+  "Qual dia útil desta semana ele folga?". Clique no dia (verde = sem quebra): o turno e a folga vão juntos para o
+  rascunho com a justificativa "Cobertura de folga 5x2" e abre a cobertura do dia da folga. "Só escalar no fim de
+  semana" segue sem dar folga.
+- Onde acessar: [[painel:escalas|Escalas]]
+
 ### Publicar
 - O que fazer: clique em **Publicar**. Mudança a menos de 48 h é publicada na hora.
 - Onde acessar: [[painel:escalas|Escalas]]

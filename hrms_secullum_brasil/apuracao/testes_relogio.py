@@ -16,6 +16,7 @@ MODULOS = (
 	"hrms_secullum_brasil.apuracao.whatsapp_escala",
 	"hrms_secullum_brasil.apuracao.cobertura",
 	"hrms_secullum_brasil.apuracao.banco_talentos",
+	"hrms_secullum_brasil.apuracao.folga_casada",
 )
 
 

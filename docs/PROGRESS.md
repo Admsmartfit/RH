@@ -19,6 +19,18 @@ Registro de andamento por etapa (PRD, Seção 11). Atualizar ao final de cada et
 
 ---
 
+
+## Folga casada 5x2 e cobertura rápida (16/12/2026) — docs/PRD-folga-casada-5x2.md
+
+- Engine `engine/folga_casada.py` (19 testes pytest, 99% de cobertura): FC-01 a FC-05, caso Vila Velha.
+- Endpoints em `apuracao/folga_casada.py` (desvio do PRD 6.2, que os punha em `cockpit_escala.py`: módulo próprio
+  para não crescer o cockpit; usa as funções dele). 5 testes Frappe (CLT x 5x2, dois rascunhos com a justificativa,
+  dia passado/fechado/fora da semana recusados, ajuste e Desfazer, colaborador fora da equipe).
+- Tela: ao escalar sábado/domingo que tira a folga, o balão pergunta o dia útil; depois abre a cobertura do dia (também
+  pelo "Ver quem pode cobrir" no balão das horas sem ninguém). O painel usa o `Balao.vue` (folha inferior no celular)
+  em vez de um drawer novo.
+- Pendências: conferência visual com o RH; `yarn test:e2e` não roda nesta máquina.
+
 ## Etapa 0 — Fundação do projeto (14/10/2026)
 
 ### Feito

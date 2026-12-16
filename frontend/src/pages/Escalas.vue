@@ -413,11 +413,31 @@
 						</li>
 					</ul>
 				</div>
+				<button
+					v-if="cobertura.c.sem_ninguem.length && podeEditar"
+					type="button"
+					class="text-xs underline"
+					data-testid="abrir-cobertura-dia"
+					@click="abrirCoberturaDoDia(cobertura.d, $event.currentTarget)"
+				>
+					Ver quem pode cobrir
+				</button>
 				<p v-if="cobertura.c.sem_ninguem.length && podeEditar" class="text-xs text-texto-suave">
 					Para cobrir, clique no dia de alguém na grade, arraste um turno da paleta ou procure um substituto pelo WhatsApp.
 				</p>
 			</div>
 		</Balao>
+
+		<BalaoFolgaCasada :pedido="folgaCasada" :ocupado="ocupado" @escolher="escolherFolga" @sem-folga="semFolgaCasada" @fechar="folgaCasada = null" />
+		<PainelCoberturaDia
+			:painel="coberturaDia?.painel"
+			:ancora="coberturaDia?.ancora"
+			:ocupado="ocupado"
+			@ajustar="ajustarCobertura"
+			@desfazer="desfazerCobertura"
+			@outro="outroHorarioCobertura"
+			@fechar="coberturaDia = null"
+		/>
 
 		<PopoverInconsistencia
 			:aberto="Boolean(balao)"
@@ -513,6 +533,8 @@ import DialogoTurno from "@/components/DialogoTurno.vue";
 import Balao from "@/components/Balao.vue";
 import BalaoTurno from "@/components/BalaoTurno.vue";
 import BalaoVaga from "@/components/BalaoVaga.vue";
+import BalaoFolgaCasada from "@/components/BalaoFolgaCasada.vue";
+import PainelCoberturaDia from "@/components/PainelCoberturaDia.vue";
 import GanttSemana from "@/components/GanttSemana.vue";
 import PopoverInconsistencia from "@/components/PopoverInconsistencia.vue";
 import { useFiltros } from "@/composables/useFiltros";
@@ -521,6 +543,7 @@ import { alteracoesDoMovimento, cartao, diasVisiveis, montarGrade, moeda, nomeDa
 import { dataBR, hhmm, nomeDaCompetencia } from "@/utils/tempo";
 
 const API = "hrms_secullum_brasil.apuracao.cockpit_escala";
+const API_FC = "hrms_secullum_brasil.apuracao.folga_casada";
 // CE-12: comprovante do último aviso de escala (com texto, não só o ícone)
 const CIENCIA = {
 	Enviada: "✓ aviso enviado",
@@ -781,9 +804,10 @@ function soltou(employee, data, evento) {
 	processar(alteracoesDoMovimento({ destino: { employee, data }, cartao: novo }), { employee, data });
 }
 
-async function processar(mudancas, alvo, justificativa = "") {
+async function processar(mudancas, alvo, justificativa = "", semFolga = false) {
 	ocupado.value = true;
 	try {
+		if (!justificativa && !semFolga && (await pedirFolgaCasada(mudancas, alvo))) return;
 		const resultados = await Promise.all(
 			mudancas.map((m) => call(`${API}.validar`, { employee: m.employee, alteracoes: JSON.stringify(m.alteracoes) }))
 		);
@@ -818,6 +842,99 @@ async function salvar(mudancas, justificativa) {
 		.join(" ");
 	balao.value = null;
 	await mes.reload();
+}
+
+// folga casada 5x2 (docs/PRD-folga-casada-5x2.md): turno no sábado/domingo que tira a folga da semana
+const folgaCasada = ref(null);
+const coberturaDia = ref(null); // { painel, ancora, contexto }
+
+function fimDeSemana(data) {
+	const dia = new Date(`${data}T12:00:00`).getDay();
+	return dia === 0 || dia === 6;
+}
+
+async function pedirFolgaCasada(mudancas, alvo) {
+	if (mudancas.length !== 1 || mudancas[0].alteracoes.length !== 1) return false;
+	const { employee } = mudancas[0];
+	const a = mudancas[0].alteracoes[0];
+	if ((a.situacao || "Trabalho") !== "Trabalho" || !fimDeSemana(a.data)) return false;
+	const r = await call(`${API_FC}.verificar_folga_casada`, { employee, data: a.data, situacao: "Trabalho", periodos: JSON.stringify(a.periodos) });
+	if (!r.precisa) return false;
+	const nome = pessoas.value.find((x) => x.employee === employee)?.nome;
+	folgaCasada.value = { ancora: document.activeElement, nome, data: a.data, dias: r.dias, mudancas, alvo, alteracao: a, employee };
+	return true;
+}
+
+async function escolherFolga(d) {
+	const f = folgaCasada.value;
+	ocupado.value = true;
+	try {
+		const r = await call(`${API_FC}.aplicar_folga_casada`, {
+			employee: f.employee,
+			data_fds: f.alteracao.data,
+			periodos_fds: JSON.stringify(f.alteracao.periodos),
+			data_folga: d.data,
+			turno_padrao: f.alteracao.turno_padrao || null,
+		});
+		folgaCasada.value = null;
+		aviso.value = r.resultado?.publicacao ? "Mudança em cima da hora: publicada e enviada na hora." : "Guardado em rascunho: publique para valer.";
+		const p = r.painel;
+		coberturaDia.value = {
+			painel: p,
+			ancora: f.ancora,
+			contexto: { company: p.company, designation: p.designation, turno_removido: JSON.stringify(p.turno_removido), titular: f.employee },
+		};
+		await mes.reload();
+	} catch (e) {
+		aviso.value = mensagem(e);
+	} finally {
+		ocupado.value = false;
+	}
+}
+
+function semFolgaCasada() {
+	const { mudancas, alvo } = folgaCasada.value;
+	folgaCasada.value = null;
+	processar(mudancas, alvo, "", true);
+}
+
+function abrirCoberturaDoDia(d, ancora) {
+	cobertura.value = null;
+	ocupado.value = true;
+	const contexto = { company: filtros.value.company, designation: cargo.value || null, turno_removido: "[]", titular: null };
+	call(`${API_FC}.painel_cobertura_dia`, { data: d.data, ...contexto })
+		.then((painel) => (coberturaDia.value = { painel, ancora, contexto }))
+		.catch((e) => (aviso.value = mensagem(e)))
+		.finally(() => (ocupado.value = false));
+}
+
+async function mudarCobertura(metodo, argumentos) {
+	const c = coberturaDia.value;
+	ocupado.value = true;
+	try {
+		const r = await call(`${API_FC}.${metodo}`, { data: c.painel.data, ...c.contexto, ...argumentos });
+		c.painel = r.painel || r;
+		await mes.reload();
+	} catch (e) {
+		aviso.value = mensagem(e);
+	} finally {
+		ocupado.value = false;
+	}
+}
+
+function ajustarCobertura({ employee, periodos }) {
+	mudarCobertura("aplicar_ajuste_cobertura", { employee, periodos: JSON.stringify(periodos) });
+}
+
+function desfazerCobertura(employee) {
+	mudarCobertura("desfazer_ajuste", { employee });
+}
+
+function outroHorarioCobertura(c) {
+	const d = dados.value?.dias?.find((x) => x.data === coberturaDia.value.painel.data);
+	const p = pessoas.value.find((x) => x.employee === c.employee);
+	coberturaDia.value = null;
+	if (p && d) abrirEditor(p, d);
 }
 
 function abrirAssistente(mudancas, resultados, alvo) {
