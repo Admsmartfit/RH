@@ -92,6 +92,12 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   sem ninguém na unidade vale o Reporta a. Não leia `reports_to` direto para achar o gestor. **Gerente geral**
   (RH, 16/12/2026): linha com `todas_unidades` vale para todas as empresas e soma ao gestor local ou ao Reporta a
   (`gestores.e_geral`, `linhas(..., gerais=False)` para "a unidade tem gestor").
+- **Perfis de acesso** (RH, 16/12/2026): tela `/ponto/acessos` (`utils/perfis_acesso.py`, regra pura em
+  `engine/perfis_acesso.py`): RH (RH Ponto + RH Saúde), Gerente de unidade e Gerente geral (Gestor Ponto + linha na
+  tabela de gestores) e **Sócio** (RH Ponto para ler + papel `Sócio`). O sócio é **somente leitura**:
+  `utils/acesso.travar_socio` (before_request) e `travar_socio_na_fila` (before_job) põem o banco em READ ONLY, e o
+  `has_permission` "*" nega escrita. Endpoint novo que grava não precisa de nada a mais (o banco recusa), mas não
+  mande nada para fora (WhatsApp, Secullum) antes de gravar no banco.
 - **Banco de horas:** saldo e status vêm sempre de `apuracao/banco_horas.py:recalcular_colaborador` (engine FIFO); não edite `saldo`/`status` de Banco de Horas Movimento à mão. Lançamentos nascem só da apuração; liquidação só pelo Fechamento Banco de Horas.
 - **Dados de saúde (LGPD):** CID e anexos de atestado ficam em permlevel 1 (RH Saúde). Nunca copie o CID para outro DocType sem permlevel 1 (ex.: Leave Application, Inconsistência, notificações).
 - **Folha:** valores só pelo `engine/valoracao.py` e Additional Salary só pelo Fechamento de Ponto (`payroll_handoff/fechamento.py`). Período fechado = `Company.ponto_fechado_ate`, mantido por `atualizar_trava`; regras com vigência chamam `validar_edicao_em_periodo_fechado` no `validate`.

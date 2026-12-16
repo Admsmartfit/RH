@@ -46,6 +46,13 @@ const routes = [
 				meta: { titulo: "Banco de Talentos" },
 			},
 			{
+				// RH, 16/12/2026: perfis RH, Gerente de unidade, Gerente geral e Sócio (só RH e administrador)
+				path: "acessos",
+				name: "Acessos",
+				component: () => import("@/pages/Acessos.vue"),
+				meta: { titulo: "Acessos", semFiltros: true },
+			},
+			{
 				// docs/PRD-documentos-prontuario.md: só RH Ponto e System Manager
 				path: "modelos-documento",
 				name: "ModelosDocumento",

@@ -20,6 +20,19 @@ Registro de andamento por etapa (PRD, Seção 11). Atualizar ao final de cada et
 ---
 
 
+
+## Perfis de acesso: RH, gerentes e sócio (16/12/2026)
+
+- Tela **Acessos** (Pessoas, só RH e administrador): um perfil por pessoa e o programa dá os papéis e marca a tabela
+  de gestores. Decisões do RH: sócio vê tudo e não altera (sem CID); gerente geral só gestão (sem folha/cadastros);
+  RH com RH Saúde (vê o CID quando houver). Quem deixa de ser gerente sai da tabela de gestores; ninguém muda o
+  próprio perfil (só o administrador).
+- Sócio somente leitura pelo modo READ ONLY do próprio Frappe (banco recusa toda gravação, inclusive com
+  ignore_permissions); conferido como sócio: painel, inconsistências, cartão, escalas e tarefas abrem; insert,
+  insert com ignore_permissions e set_value são barrados.
+- Testes: 6 pytest (engine), 4 Frappe (`utils/test_perfis_acesso.py`).
+- Pendência: o sócio vê os botões de ação (o clique dá "Acesso somente leitura"); esconder por tela fica para depois.
+
 ## Folga casada 5x2 e cobertura rápida (16/12/2026) — docs/PRD-folga-casada-5x2.md
 
 - Engine `engine/folga_casada.py` (19 testes pytest, 99% de cobertura): FC-01 a FC-05, caso Vila Velha.

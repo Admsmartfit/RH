@@ -59,7 +59,15 @@ fixtures = [
 			[
 				"name",
 				"in",
-				["RH Ponto", "RH Saúde", "Gestor Ponto", "Colaborador", "Gestor DP", "Financeiro RPA"],
+				[
+					"RH Ponto",
+					"RH Saúde",
+					"Gestor Ponto",
+					"Colaborador",
+					"Gestor DP",
+					"Financeiro RPA",
+					"Sócio",
+				],
 			]
 		],
 	},
@@ -140,6 +148,8 @@ get_website_user_home_page = "hrms_secullum_brasil.utils.acesso.pagina_inicial"
 website_redirects = [{"source": "/", "target": "/ponto", "redirect_http_status": 302}]
 before_request = [
 	"hrms_secullum_brasil.utils.acesso.barrar_desk",
+	# perfil Sócio (RH, 16/12/2026; engine/perfis_acesso.py): vê tudo, o banco não grava nada dele
+	"hrms_secullum_brasil.utils.acesso.travar_socio",
 	# docs/PRD-whatsapp-aceite-auditoria.md (CW-10): página aberta pelo link do modo de teste não grava nada
 	"hrms_secullum_brasil.utils.sem_login.recusar_post_de_teste",
 ]
@@ -353,6 +363,7 @@ permission_query_conditions = {
 	"Cartao de Tarefa": "hrms_secullum_brasil.apuracao.tarefas.condicao",
 }
 has_permission = {
+	"*": "hrms_secullum_brasil.utils.acesso.negar_escrita_do_socio",
 	"File": f"{_PERM}.permissao_arquivo",
 	"Cartao de Tarefa": "hrms_secullum_brasil.apuracao.tarefas.tem_permissao",
 	**{
@@ -392,3 +403,6 @@ default_log_clearing_doctypes = {"Secullum Sync Log": 90, "Log de Importacao Sec
 before_tests = "hrms.tests.test_utils.before_tests"
 
 # Proibido: Server Scripts para regra de negócio. Toda regra fica versionada neste app.
+
+# perfil Sócio: o que ele pôs na fila também não grava
+before_job = ["hrms_secullum_brasil.utils.acesso.travar_socio_na_fila"]

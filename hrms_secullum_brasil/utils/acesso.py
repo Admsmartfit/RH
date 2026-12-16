@@ -72,3 +72,47 @@ def tirar_workspace_padrao() -> int:
 		frappe.db.set_value("User", u, "default_workspace", None, update_modified=False)
 	frappe.cache.delete_key("home_page")
 	return len(usuarios)
+
+
+# ------------------------------------------------------------------ Sócio: vê tudo, sem alterar (RH, 16/12/2026)
+SOCIO = "Sócio"
+LEITURAS = frozenset({"read", "select", "report", "print", "export", "email"})
+# sair do sistema apaga a sessão no banco: é a única gravação que o sócio faz
+SEMPRE_LIBERADOS = ("/api/method/logout", "/logout", "/api/method/frappe.realtime.get_user_info")
+
+
+def somente_leitura(user: str | None = None) -> bool:
+	"""Sócio sem ser administrador: o banco recusa qualquer gravação dele (engine/perfis_acesso.py)."""
+	user = user or frappe.session.user
+	if user in ("Administrator", "Guest"):
+		return False
+	papeis = _papeis(user)
+	return SOCIO in papeis and "System Manager" not in papeis
+
+
+def _ligar_somente_leitura() -> None:
+	frappe.flags.read_only = True
+	frappe.db.rollback()  # fecha a transação aberta e abre outra só de leitura (begin lê a flag)
+	frappe.db.sql("SET SESSION TRANSACTION READ ONLY")  # também as transações abertas depois de um commit
+
+
+def travar_socio() -> None:
+	"""Hook before_request: o sócio navega por tudo, mas nada que ele faça grava (nem pelas rotinas que gravam com
+	ignore_permissions). O Frappe devolve "modo somente leitura" (frappe.InReadOnlyMode)."""
+	request = getattr(frappe, "request", None)
+	if not request or (request.path or "") in SEMPRE_LIBERADOS or not somente_leitura():
+		return
+	_ligar_somente_leitura()
+
+
+def travar_socio_na_fila(method=None, kwargs=None, transaction_type=None) -> None:
+	"""Hook before_job: o que o sócio pôs na fila também não grava."""
+	if somente_leitura():
+		_ligar_somente_leitura()
+
+
+def negar_escrita_do_socio(doc=None, ptype=None, user=None, debug=False) -> bool:
+	"""has_permission de todos os DocTypes: o sócio só lê (a mensagem fica clara antes de chegar ao banco)."""
+	if ptype in LEITURAS or not somente_leitura(user):
+		return True
+	return False

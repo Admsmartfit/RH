@@ -94,6 +94,9 @@
 			</div>
 		</header>
 		<main id="conteudo" tabindex="-1" class="mx-auto max-w-7xl px-3 py-4 focus:outline-none md:px-4 md:py-6">
+			<p v-if="sessao.data?.somente_leitura" class="mb-3 rounded-md border border-alerta bg-alerta-suave px-3 py-2 text-sm text-alerta-texto" role="status">
+				Acesso de sócio: você vê tudo, mas nada pode ser alterado.
+			</p>
 			<router-view />
 		</main>
 	</div>
@@ -142,6 +145,7 @@ const GRUPOS = [
 			{ nome: "Colaborador", rotulo: "Colaborador" },
 			{ nome: "BancoTalentos", rotulo: "Banco de Talentos" },
 			{ nome: "ModelosDocumento", rotulo: "Modelos de documentos", soRH: true },
+			{ nome: "Acessos", rotulo: "Acessos", soRH: true },
 		],
 	},
 ];

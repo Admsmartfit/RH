@@ -67,7 +67,7 @@ def eh_rh() -> bool:
 def sessao() -> dict:
 	"""Quem está usando o painel: nome, papéis do painel e se é RH (a tela esconde o que o papel não usa)."""
 	from hrms_secullum_brasil.engine.nahel import publicos_dos_papeis
-	from hrms_secullum_brasil.utils.acesso import e_administrador, pode_abrir_desk
+	from hrms_secullum_brasil.utils.acesso import e_administrador, pode_abrir_desk, somente_leitura
 
 	exigir_acesso()
 	user = frappe.session.user
@@ -83,6 +83,8 @@ def sessao() -> dict:
 		# docs/PRD-ajuda-nahel.md: o Nahel aparece para quem tem algum público (RH, gestor, TI)
 		"nahel": bool(publicos_dos_papeis(frappe.get_roles())),
 		"idioma": frappe.local.lang,
+		# perfil Sócio (RH, 16/12/2026): vê tudo, nada grava
+		"somente_leitura": somente_leitura(),
 	}
 
 

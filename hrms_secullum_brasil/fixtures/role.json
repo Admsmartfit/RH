@@ -52,5 +52,14 @@
   "name": "Financeiro RPA",
   "role_name": "Financeiro RPA",
   "two_factor_auth": 0
+ },
+ {
+  "desk_access": 1,
+  "disabled": 0,
+  "doctype": "Role",
+  "modified": "2026-12-16 18:00:00.000000",
+  "name": "Sócio",
+  "role_name": "Sócio",
+  "two_factor_auth": 0
  }
 ]
