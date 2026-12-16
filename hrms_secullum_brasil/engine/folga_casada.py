@@ -373,3 +373,25 @@ def sugerir_coberturas(
 def faixas_de(cobertura_sem_ninguem: Iterable) -> tuple[Faixa, ...]:
 	"""Converte as faixas de `escala_cobertura` (inicio, fim) para o engine."""
 	return tuple(Faixa(f.inicio, f.fim) for f in cobertura_sem_ninguem)
+
+
+def descoberto(
+	turno_removido: Iterable[Periodo], outros: Iterable[Iterable[tuple[int, int]]]
+) -> tuple[Faixa, ...]:
+	"""Folga casada pendente: as faixas do turno que saiu (o titular folgou) que ninguém mais cobre no dia. Vazio =
+	alguém assumiu o horário dele."""
+	minutos = {m for p in turno_removido for m in range(p.inicio, p.fim)}
+	for periodos in outros:
+		for inicio, fim in periodos:
+			minutos.difference_update(range(inicio, fim))
+	faixas, inicio, anterior = [], None, None
+	for m in sorted(minutos):
+		if inicio is None:
+			inicio = m
+		elif m != anterior + 1:
+			faixas.append(Faixa(inicio, anterior + 1))
+			inicio = m
+		anterior = m
+	if inicio is not None:
+		faixas.append(Faixa(inicio, anterior + 1))
+	return tuple(faixas)

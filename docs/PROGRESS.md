@@ -21,6 +21,18 @@ Registro de andamento por etapa (PRD, Seção 11). Atualizar ao final de cada et
 
 
 
+
+## Folga casada pendente e gerente terceirizado (16/12/2026)
+
+- A folga casada fica **pendente até alguém assumir o horário de quem folgou**: selo "Cobrir folga: Nome" na linha
+  "Horas sem ninguém" (abre a cobertura do dia), aviso no Publicar e aviso ao fechar o seletor sem escolher ("nada foi
+  gravado"). Regra pura `folga_casada.descoberto`; `cockpit_escala.mes` devolve `folgas_sem_cobertura`. A pendência
+  some ao publicar (o rascunho vira escala).
+- Gerente terceirizado (usuário que não é funcionário, RH 16/12/2026): a grade lia o Employee com permissão
+  (`get_list`) e dava "Permissão insuficiente para Employee"; agora lê pela visibilidade do ponto. Conferido como
+  gerente geral sem cadastro de funcionário: painel, cartão, inconsistências, escalas (mês/semana), cobertura e
+  tarefas abrem.
+
 ## Perfis de acesso: RH, gerentes e sócio (16/12/2026)
 
 - Tela **Acessos** (Pessoas, só RH e administrador): um perfil por pessoa e o programa dá os papéis e marca a tabela

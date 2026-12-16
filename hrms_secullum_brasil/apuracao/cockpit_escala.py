@@ -41,6 +41,7 @@ from hrms_secullum_brasil.engine import defaults_legais as d
 from hrms_secullum_brasil.engine import escala_cobertura as cob
 from hrms_secullum_brasil.engine import escala_custo as ec
 from hrms_secullum_brasil.engine import escala_validacao as ev
+from hrms_secullum_brasil.engine import folga_casada as fc
 from hrms_secullum_brasil.engine.escala import (
 	DIAS_SEMANA,
 	NEUTRO,
@@ -54,6 +55,7 @@ from hrms_secullum_brasil.engine.jornada_prevista import Periodo
 from hrms_secullum_brasil.engine.turno_padrao import tipo_do_dia
 
 RASCUNHO = "Rascunho de Escala"
+JUSTIFICATIVA_FOLGA = fc.JUSTIFICATIVA
 PUBLICACAO = "Publicacao de Escala"
 JANELA_ANTES = 21  # dias lidos antes do período para as sequências (7º dia, domingos, interjornada)
 JANELA_DEPOIS = 7
@@ -306,7 +308,8 @@ def _colaboradores(company: str, designation=None, branch=None, department=None)
 	visiveis = employees_visiveis()
 	if visiveis is not None:
 		filtros["name"] = ["in", visiveis or [""]]
-	return frappe.get_list(
+	# a visibilidade é a do ponto (employees_visiveis): o gerente que não é funcionário não tem leitura no Employee
+	return frappe.get_all(
 		"Employee",
 		filters=filtros,
 		fields=["name", "employee_name", "designation", "gender", "company"],
@@ -398,6 +401,7 @@ def mes(competencia: str, company: str, designation=None, branch=None, departmen
 	anteriores = _fds_anteriores([p.name for p in pessoas], inicio) if pessoas else {}
 	linhas, contagens = [], {}
 	trabalhando: dict[date, list] = {}  # cobertura do dia (de hoje em diante): quem trabalha e em que horas
+	folgas_casadas = []  # (data, employee, nome, turno que saiu): a folga só fica resolvida quando alguém assume
 	with modo_lote():
 		for pessoa in pessoas:
 			dias, reais, p = _contexto(pessoa.name, inicio, fim, hoje)
@@ -440,6 +444,17 @@ def mes(competencia: str, company: str, designation=None, branch=None, departmen
 					}
 				)
 				celulas[chave] = celula
+				rascunho = do_rascunho.get(dia.data)
+				if (
+					dia.data >= hoje
+					and not dia.trabalho
+					and rascunho
+					and rascunho.get("justificativa") == JUSTIFICATIVA_FOLGA
+				):
+					publicado = {x.data: x for x in dias_do_colaborador(pessoa.name, dia.data, dia.data)}
+					antes = publicado.get(dia.data)
+					if antes is not None and antes.trabalho:
+						folgas_casadas.append((dia.data, pessoa.name, pessoa.employee_name, antes.periodos))
 				if dia.data >= hoje and dia.situacao == TRABALHO:
 					trabalhando.setdefault(dia.data, []).append(
 						(pessoa.employee_name, [(p_.inicio, p_.fim) for p_ in dia.periodos])
@@ -511,12 +526,27 @@ def mes(competencia: str, company: str, designation=None, branch=None, departmen
 			continue
 		abre, fecha = cob.funcionamento(item["tipo_dia"], data.weekday(), horario)
 		cobertura[item["data"]] = cob.como_dict(cob.cobertura_do_dia(trabalhando.get(data, []), abre, fecha))
+	folgas_sem_cobertura: dict[str, list] = {}
+	for data, employee, nome, removido in folgas_casadas:
+		outros = [periodos for quem, periodos in trabalhando.get(data, []) if quem != nome]
+		faixas = fc.descoberto(removido, outros)
+		if faixas:
+			folgas_sem_cobertura.setdefault(str(data), []).append(
+				{
+					"employee": employee,
+					"nome": nome,
+					"turno_removido": [[hhmm(x.inicio), hhmm(x.fim)] for x in removido],
+					"faixas": [f"{hhmm(f.inicio)}-{hhmm(f.fim)}" for f in faixas],
+				}
+			)
 	return {
 		"competencia": competencia,
 		"dias": dias_mes,
 		"colaboradores": linhas,
 		# horas da academia sem ninguém da grade (de hoje em diante; engine/escala_cobertura.py)
 		"cobertura": cobertura,
+		# folga casada 5x2 (docs/PRD-folga-casada-5x2.md): o horário de quem folgou ainda sem ninguém
+		"folgas_sem_cobertura": folgas_sem_cobertura,
 		# vagas de cobertura de falta do período (selo do dia e balão da vaga)
 		"vagas": vagas_cobertura.vagas_do_periodo(empresas, inicio, fim),
 		"cobertura_tempos": {"t1": vagas_cobertura.parametros().t1, "t2": vagas_cobertura.parametros().t2},

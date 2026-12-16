@@ -301,6 +301,18 @@
 									{{ dados.cobertura[d.data].situacao === "ok" ? "✓" : dados.cobertura[d.data].resumo }}
 								</button>
 								<button
+									v-for="f in dados.folgas_sem_cobertura?.[d.data] || []"
+									:key="f.employee"
+									type="button"
+									class="cobertura cobertura-sem_ninguem mt-0.5 block w-full"
+									:title="`${f.nome} folga e ninguém assumiu ${f.faixas.join(', ')}`"
+									:aria-label="`${dataBR(d.data)}: folga de ${f.nome} sem cobertura (${f.faixas.join(', ')}). Abrir quem pode cobrir`"
+									data-testid="folga-sem-cobertura"
+									@click="abrirFolgaPendente(d, f, $event.currentTarget)"
+								>
+									Cobrir folga: {{ f.nome.split(" ")[0] }}
+								</button>
+								<button
 									v-for="v in vagasAbertas(d)"
 									:key="v.name"
 									type="button"
@@ -428,7 +440,7 @@
 			</div>
 		</Balao>
 
-		<BalaoFolgaCasada :pedido="folgaCasada" :ocupado="ocupado" @escolher="escolherFolga" @sem-folga="semFolgaCasada" @fechar="folgaCasada = null" />
+		<BalaoFolgaCasada :pedido="folgaCasada" :ocupado="ocupado" @escolher="escolherFolga" @sem-folga="semFolgaCasada" @fechar="fecharFolgaCasada" />
 		<PainelCoberturaDia
 			:painel="coberturaDia?.painel"
 			:ancora="coberturaDia?.ancora"
@@ -892,10 +904,24 @@ async function escolherFolga(d) {
 	}
 }
 
+function fecharFolgaCasada() {
+	folgaCasada.value = null;
+	aviso.value = "Nada foi gravado: o turno do fim de semana não foi lançado. Lance de novo e escolha o dia da folga.";
+}
+
 function semFolgaCasada() {
 	const { mudancas, alvo } = folgaCasada.value;
 	folgaCasada.value = null;
 	processar(mudancas, alvo, "", true);
+}
+
+function abrirFolgaPendente(d, f, ancora) {
+	ocupado.value = true;
+	const contexto = { company: filtros.value.company, designation: cargo.value || null, turno_removido: JSON.stringify(f.turno_removido), titular: f.employee };
+	call(`${API_FC}.painel_cobertura_dia`, { data: d.data, ...contexto })
+		.then((painel) => (coberturaDia.value = { painel, ancora, contexto }))
+		.catch((e) => (aviso.value = mensagem(e)))
+		.finally(() => (ocupado.value = false));
 }
 
 function abrirCoberturaDoDia(d, ancora) {
@@ -1286,7 +1312,10 @@ async function decidir(item, aprovar) {
 
 // ------------------------------------------------------------------ publicar
 
+const folgasPendentes = computed(() => Object.entries(dados.value?.folgas_sem_cobertura || {}).flatMap(([data, lista]) => lista.map((f) => `${dataBR(data)}: ${f.nome} (${f.faixas.join(", ")})`)));
+
 async function publicarTudo() {
+	if (folgasPendentes.value.length && !window.confirm(`Folga sem ninguém no horário de quem folgou:\n${folgasPendentes.value.join("\n")}\n\nPublicar assim mesmo? (Clique em "Cobrir folga" no dia para pôr alguém.)`)) return;
 	if (!window.confirm(`Publicar ${dados.value.rascunhos} dia(s) em rascunho? Cada pessoa recebe o resumo do que mudou para ela.`)) return;
 	ocupado.value = true;
 	try {

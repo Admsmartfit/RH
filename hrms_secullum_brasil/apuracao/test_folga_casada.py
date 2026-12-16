@@ -114,3 +114,28 @@ class TestFolgaCasada(FrappeTestCase):
 		with patch.object(ce, "employees_visiveis", return_value=[self.bia]):
 			with self.assertRaises(frappe.PermissionError):
 				fcf.verificar_folga_casada(self.ana, str(SABADO), "Trabalho", TURNO_SABADO)
+
+	def test_folga_fica_pendente_ate_alguem_assumir_o_horario(self):
+		# cargo só dos dois (os colegas dos outros testes cobririam a quarta)
+		cargo = (
+			frappe.get_doc({"doctype": "Designation", "designation_name": f"FC2 {hash_curto()}"})
+			.insert()
+			.name
+		)
+		for emp in (self.ana, self.bia):
+			frappe.db.set_value("Employee", emp, "designation", cargo)
+		# a Bia não trabalha na quarta: o horário da Ana fica sem ninguém
+		ce.salvar_rascunho(self.bia, [{"data": str(QUARTA), "situacao": "Folga compensada"}], "teste")
+		fcf.aplicar_folga_casada(self.ana, str(SABADO), json.dumps(TURNO_SABADO), str(QUARTA))
+		pendentes = ce.mes("2026-11", EMPRESA, designation=cargo)["folgas_sem_cobertura"]
+		(folga,) = [f for f in pendentes.get(str(QUARTA), []) if f["employee"] == self.ana]
+		self.assertEqual(folga["faixas"], ["08:00-12:00", "13:00-17:00"])
+		fcf.aplicar_ajuste_cobertura(
+			self.bia,
+			str(QUARTA),
+			json.dumps([["08:00", "12:00"], ["13:00", "17:00"]]),
+			EMPRESA,
+			self.cargo.name,
+		)
+		pendentes = ce.mes("2026-11", EMPRESA, designation=self.cargo.name)["folgas_sem_cobertura"]
+		self.assertFalse([f for f in pendentes.get(str(QUARTA), []) if f["employee"] == self.ana])

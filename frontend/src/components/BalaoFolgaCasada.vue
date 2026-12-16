@@ -25,6 +25,7 @@
 			<button type="button" class="text-xs underline text-texto-suave" :disabled="ocupado" @click="emit('sem-folga')">
 				Só escalar no fim de semana (sem dar folga)
 			</button>
+			<p class="text-xs text-texto-suave">Fechar sem escolher não grava nada.</p>
 		</div>
 	</Balao>
 </template>

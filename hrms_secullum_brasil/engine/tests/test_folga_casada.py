@@ -241,3 +241,14 @@ def test_ordem_cobre_buraco_depois_quem_trabalha_depois_carga():
 	nomes = [c.nome for c in sugeridos]
 	assert nomes[0] == "Caio"
 	assert nomes[-1] == "Beto"  # só a que não toca no buraco fica no fim
+
+
+def test_folga_sem_ninguem_no_horario_do_titular():
+	removido = turno("05:00-09:00")
+	assert fc.descoberto(removido, []) == (fc.Faixa(h("05:00"), h("09:00")),)
+	assert fc.descoberto(removido, [[(h("06:00"), h("12:00"))]]) == (fc.Faixa(h("05:00"), h("06:00")),)
+	assert fc.descoberto(removido, [[(h("04:00"), h("07:00"))], [(h("07:00"), h("10:00"))]]) == ()
+	assert fc.descoberto(removido, [[(h("06:00"), h("07:00"))]]) == (
+		fc.Faixa(h("05:00"), h("06:00")),
+		fc.Faixa(h("07:00"), h("09:00")),
+	)
