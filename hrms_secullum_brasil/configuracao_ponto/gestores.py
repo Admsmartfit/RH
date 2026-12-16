@@ -10,6 +10,9 @@ contabilidade). As marcações dizem o que a pessoa faz:
 - `recebe_email` / `recebe_whatsapp`: termo de ocorrências (apuracao/termo_ocorrencias.py).
 
 Empresa sem ninguém marcado: vale o Reporta a do colaborador, como antes.
+
+Linha com **Todas as unidades** marcado = **gerente geral** (RH, 16/12/2026): vale para todas as unidades, inclusive as criadas
+depois, e se soma ao gestor local (ou ao Reporta a); não conta como "a unidade tem gestor".
 """
 
 import frappe
@@ -20,10 +23,16 @@ PAPEL = "Gestor Ponto"
 PRIVILEGIADOS = {"System Manager", "RH Ponto", PAPEL}
 
 
-def linhas(company: str | None = None, marcacao: str | None = None) -> list:
+def e_geral(linha) -> bool:
+	"""Gerente geral: Todas as unidades marcado."""
+	return bool(cint(linha.get("todas_unidades")))
+
+
+def linhas(company: str | None = None, marcacao: str | None = None, gerais: bool = True) -> list:
+	"""Linhas da empresa (com `gerais`, também as do gerente geral)."""
 	saida = []
 	for linha in frappe.get_cached_doc(CONFIG).get("termo_destinatarios") or []:
-		if company and linha.company != company:
+		if company and (not gerais if e_geral(linha) else linha.company != company):
 			continue
 		if marcacao and not cint(linha.get(marcacao)):
 			continue
@@ -41,14 +50,20 @@ def usuario_da_linha(linha) -> str | None:
 def empresas_do_gestor(user: str) -> list[str]:
 	"""Empresas em que o usuário é gestor da unidade (pelo usuário ou pelo cadastro de colaborador dele)."""
 	proprios = set(frappe.get_all("Employee", filters={"user_id": user}, pluck="name"))
-	return sorted(
-		{
-			linha.company
-			for linha in linhas(marcacao="ve_ponto")
-			if (linha.get("tipo") == "Usuário" and linha.get("user") == user)
-			or (linha.get("tipo") != "Usuário" and linha.get("employee") in proprios)
-		}
-	)
+	minhas = [
+		linha
+		for linha in linhas(marcacao="ve_ponto")
+		if (linha.get("tipo") == "Usuário" and linha.get("user") == user)
+		or (linha.get("tipo") != "Usuário" and linha.get("employee") in proprios)
+	]
+	if any(e_geral(x) for x in minhas):
+		return frappe.get_all("Company", pluck="name", order_by="name")
+	return sorted({x.company for x in minhas if x.company})
+
+
+def gerais(marcacao: str) -> list:
+	"""Linhas do gerente geral (Empresa em branco) com a marcação."""
+	return [x for x in linhas(marcacao=marcacao) if e_geral(x)]
 
 
 def _reporta_a(employee: str) -> str | None:
@@ -58,12 +73,13 @@ def _reporta_a(employee: str) -> str | None:
 def usuarios_gestores(employee: str) -> list[str]:
 	"""Usuários gestores do colaborador: os da unidade; sem nenhum, o usuário do Reporta a."""
 	company = frappe.db.get_value("Employee", employee, "company")
-	usuarios = [u for u in (usuario_da_linha(x) for x in linhas(company, "ve_ponto")) if u]
-	if usuarios:
-		return list(dict.fromkeys(usuarios))
-	gestor = _reporta_a(employee)
-	usuario = frappe.db.get_value("Employee", gestor, "user_id") if gestor else None
-	return [usuario] if usuario else []
+	usuarios = [u for u in (usuario_da_linha(x) for x in linhas(company, "ve_ponto", gerais=False)) if u]
+	if not usuarios:
+		gestor = _reporta_a(employee)
+		usuario = frappe.db.get_value("Employee", gestor, "user_id") if gestor else None
+		usuarios = [usuario] if usuario else []
+	usuarios += [u for u in (usuario_da_linha(x) for x in gerais("ve_ponto")) if u]
+	return list(dict.fromkeys(usuarios))
 
 
 def contatos_de_aviso(emp) -> list[dict]:
@@ -71,18 +87,21 @@ def contatos_de_aviso(emp) -> list[dict]:
 	Cada contato: nome, primeiro_nome, celular e `chave` (distingue os gestores na mesma mensagem)."""
 	from hrms_secullum_brasil.apuracao.termo_ocorrencias import contato_do_destinatario, gestor_de
 
-	saida = []
-	for linha in linhas(emp.company, "recebe_avisos"):
-		contato = contato_do_destinatario(linha)
-		saida.append({**contato, "chave": f"Gestor {linha.get('user') or linha.get('employee')}"})
-	if saida:
-		return saida
-	gestor = gestor_de(frappe._dict(reports_to=emp.get("reports_to") or _reporta_a(emp.name)))
-	return [{**gestor, "chave": "Gestor"}] if gestor else []
+	def contato(linha):
+		return {
+			**contato_do_destinatario(linha),
+			"chave": f"Gestor {linha.get('user') or linha.get('employee')}",
+		}
+
+	saida = [contato(x) for x in linhas(emp.company, "recebe_avisos", gerais=False)]
+	if not saida:
+		gestor = gestor_de(frappe._dict(reports_to=emp.get("reports_to") or _reporta_a(emp.name)))
+		saida = [{**gestor, "chave": "Gestor"}] if gestor else []
+	return saida + [contato(x) for x in gerais("recebe_avisos")]
 
 
 def tem_gestor_na_unidade(company: str) -> bool:
-	return bool(linhas(company, "ve_ponto") or linhas(company, "recebe_avisos"))
+	return bool(linhas(company, "ve_ponto", gerais=False) or linhas(company, "recebe_avisos", gerais=False))
 
 
 def garantir_papel(linhas_da_config) -> list[str]:

@@ -109,3 +109,25 @@ class TestGestoresDaUnidade(FrappeTestCase):
 		self.assertEqual(
 			len({a["chave"] for a in gestores.contatos_de_aviso(emp)}), 2
 		)  # uma mensagem para cada
+
+	def test_gerente_geral_ve_todas_as_unidades_e_soma_ao_local(self):
+		usuario_chefe = frappe.db.get_value("Employee", self.chefe, "user_id")
+		self.configurar(
+			{"todas_unidades": 1, "tipo": "Usuário", "user": self.terceirizado, "recebe_avisos": 1},
+			{"company": OUTRA, "tipo": "Usuário", "user": self.contabilidade},
+		)
+		visiveis = employees_visiveis(self.terceirizado)
+		self.assertIn(self.colaborador, visiveis)
+		self.assertIn(self.de_fora, visiveis)
+		with patch.object(frappe, "enqueue"):  # unidade criada depois também
+			novo = make_employee(f"novo-g-{hash_curto()}@example.com", company=OUTRA, cpf=gerar_cpf())
+		self.assertIn(novo, employees_visiveis(self.terceirizado))
+		self.assertIn(EMPRESA, gestores.empresas_do_gestor(self.terceirizado))
+		# EMPRESA não tem gestor local: o Reporta a continua, e o gerente geral se soma
+		self.assertEqual(gestores.usuarios_gestores(self.colaborador), [usuario_chefe, self.terceirizado])
+		self.assertFalse(gestores.tem_gestor_na_unidade(EMPRESA))
+		emp = frappe.get_doc("Employee", self.colaborador)
+		self.assertEqual(gestores.contatos_de_aviso(emp)[0]["chave"], "Gestor")
+		self.assertEqual(len(gestores.contatos_de_aviso(emp)), 2)
+		# OUTRA tem gestor local: local + geral
+		self.assertEqual(gestores.usuarios_gestores(self.de_fora), [self.contabilidade, self.terceirizado])

@@ -89,7 +89,9 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   usuário que não é funcionário). `ve_ponto` = vê e trata o ponto de todos da empresa e ganha o papel Gestor Ponto;
   `recebe_avisos` = WhatsApp do gestor; `recebe_email`/`recebe_whatsapp` = termo. Quem é o gestor de um colaborador
   vem sempre de `configuracao_ponto/gestores.py` (`usuarios_gestores`, `contatos_de_aviso`, `empresas_do_gestor`);
-  sem ninguém na unidade vale o Reporta a. Não leia `reports_to` direto para achar o gestor.
+  sem ninguém na unidade vale o Reporta a. Não leia `reports_to` direto para achar o gestor. **Gerente geral**
+  (RH, 16/12/2026): linha com `todas_unidades` vale para todas as empresas e soma ao gestor local ou ao Reporta a
+  (`gestores.e_geral`, `linhas(..., gerais=False)` para "a unidade tem gestor").
 - **Banco de horas:** saldo e status vêm sempre de `apuracao/banco_horas.py:recalcular_colaborador` (engine FIFO); não edite `saldo`/`status` de Banco de Horas Movimento à mão. Lançamentos nascem só da apuração; liquidação só pelo Fechamento Banco de Horas.
 - **Dados de saúde (LGPD):** CID e anexos de atestado ficam em permlevel 1 (RH Saúde). Nunca copie o CID para outro DocType sem permlevel 1 (ex.: Leave Application, Inconsistência, notificações).
 - **Folha:** valores só pelo `engine/valoracao.py` e Additional Salary só pelo Fechamento de Ponto (`payroll_handoff/fechamento.py`). Período fechado = `Company.ponto_fechado_ate`, mantido por `atualizar_trava`; regras com vigência chamam `validar_edicao_em_periodo_fechado` no `validate`.

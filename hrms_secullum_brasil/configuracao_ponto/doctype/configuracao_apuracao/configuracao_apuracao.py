@@ -66,6 +66,14 @@ class ConfiguracaoApuracao(Document):
 		from hrms_secullum_brasil.apuracao.termo_ocorrencias import contato_do_destinatario
 
 		for linha in self.get("termo_destinatarios") or []:
+			if linha.todas_unidades:
+				linha.company = None  # gerente geral: todas as unidades
+			elif not linha.company:
+				frappe.throw(
+					_("Linha {0} dos gestores: escolha a empresa ou marque Todas as unidades.").format(
+						linha.idx
+					)
+				)
 			if linha.tipo == "Colaborador" and not linha.employee:
 				frappe.throw(
 					_("Linha {0} dos destinatários do termo: escolha o colaborador.").format(linha.idx)

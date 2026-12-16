@@ -138,7 +138,9 @@ def estrutura(company: str, *, caso: str | None = None) -> str | None:
 	if s.ESTRUTURA in s.DESATIVADOS:
 		frappe.throw(s.DESATIVADOS[s.ESTRUTURA])
 	responsaveis = [
-		fila.cpf_de(linha.employee) for linha in linhas(company, "ve_ponto") if linha.get("employee")
+		fila.cpf_de(linha.employee)
+		for linha in linhas(company, "ve_ponto", gerais=False)
+		if linha.get("employee")
 	]
 	funcionarios = [
 		"".join(c for c in str(cpf or "") if c.isdigit())

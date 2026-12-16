@@ -481,7 +481,8 @@
    "fieldname": "termo_destinatarios",
    "fieldtype": "Table",
    "label": "Gestores e responsáveis",
-   "options": "Destinatario do Termo"
+   "options": "Destinatario do Termo",
+   "description": " Gerente geral: marque Todas as unidades."
   },
   {
    "fieldname": "d1_section",
@@ -610,7 +611,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-07 11:00:00.000000",
+ "modified": "2026-12-16 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Configuracao Ponto",
  "name": "Configuracao Apuracao",

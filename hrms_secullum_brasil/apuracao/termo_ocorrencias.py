@@ -175,25 +175,26 @@ def contato_do_destinatario(linha) -> dict:
 def destinatarios(emp) -> list[dict]:
 	"""Quem recebe o termo do colaborador (DO-2, revisão do RH de 30/10/2026): as pessoas cadastradas para a empresa na
 	Configuração Apuração (colaboradores ou usuários, que podem não ser funcionários); sem ninguém, o Reporta a."""
-	saida = []
+	locais, geral = [], []
 	for linha in _cfg().get("termo_destinatarios") or []:
-		if linha.company != emp.company or not (cint(linha.recebe_email) or cint(linha.recebe_whatsapp)):
+		geral_da_linha = bool(cint(linha.get("todas_unidades")))
+		if (not geral_da_linha and linha.company != emp.company) or not (
+			cint(linha.recebe_email) or cint(linha.recebe_whatsapp)
+		):
 			continue  # o gestor da unidade só para ver o ponto não recebe o termo
-		contato = contato_do_destinatario(linha)
-		saida.append(
+		(geral if geral_da_linha else locais).append(
 			{
-				**contato,
+				**contato_do_destinatario(linha),
 				"recebe_email": bool(cint(linha.recebe_email)),
 				"recebe_whatsapp": bool(cint(linha.recebe_whatsapp)),
-				"origem": "empresa",
+				"origem": "gerente geral" if geral_da_linha else "empresa",
 			}
 		)
-	if saida:
-		return saida
-	gestor = gestor_de(emp)
-	if gestor:
-		return [{**gestor, "recebe_email": True, "recebe_whatsapp": True, "origem": "Reporta a"}]
-	return []
+	if not locais:
+		gestor = gestor_de(emp)
+		if gestor:
+			locais = [{**gestor, "recebe_email": True, "recebe_whatsapp": True, "origem": "Reporta a"}]
+	return locais + geral
 
 
 def _nomes(lista: list[dict]) -> str:

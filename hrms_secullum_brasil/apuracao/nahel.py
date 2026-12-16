@@ -339,7 +339,11 @@ def v_whatsapp_aceites():
 def v_gestor_da_unidade():
 	linhas = frappe.get_single("Configuracao Apuracao").get("termo_destinatarios") or []
 	com_gestor = {x.company for x in linhas if x.get("ve_ponto") or x.get("recebe_avisos")}
-	sem = [c for c in _empresas_ativas() if c not in com_gestor]
+	sem = (
+		[]
+		if None in com_gestor or "" in com_gestor
+		else [c for c in _empresas_ativas() if c not in com_gestor]
+	)
 	if sem:
 		return _alerta(_("Sem gestor cadastrado (vale o Reporta a): {0}.").format(", ".join(sem)))
 	return _ok(_("Todas as unidades têm gestor."))

@@ -3,7 +3,7 @@ id: gestor-da-unidade
 titulo: Cadastrar o gestor da unidade
 publico: RH
 tema: Implantação
-palavras_chave: gestor, gerente, responsavel, unidade, avisos, termo, reporta
+palavras_chave: gestor, gerente, gerente geral, todas as unidades, regional, responsavel, unidade, avisos, termo, reporta
 manual: manual_rh.md
 telas: cockpit
 ---
@@ -22,6 +22,12 @@ termo de ocorrências.
 ### Marcar o que ele faz
 - O que fazer: marque **Vê o ponto** (ganha o papel Gestor Ponto), **Recebe avisos** (WhatsApp do gestor) e, se
   for o caso, **Recebe e-mail** / **Recebe WhatsApp** do termo. Salve.
+
+### Gerente geral (todas as unidades)
+- O que fazer: adicione uma linha só, marque **Todas as unidades (gerente geral)** e escolha a pessoa. Ela vê o
+  ponto de todas as unidades, inclusive as criadas depois, e soma ao gestor de cada unidade (não o substitui).
+  Marque os avisos e o termo só se ela deve receber de todas.
+- Onde acessar: [[desk:Configuracao Apuracao|Configuração Apuração]]
 - Onde acessar: [[desk:Configuracao Apuracao|Configuração Apuração]]
 
 ## Como testar
