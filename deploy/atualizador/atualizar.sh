@@ -79,8 +79,8 @@ limpar_backups() { # limpar_backups <quantos manter>: cada backup = arquivos com
 		done" >> "$LOG" 2>&1
 }
 
-ping_ok() { # o sistema responde em até 2 minutos?
-	for _ in $(seq 1 24); do
+ping_ok() { # o sistema responde em até 5 minutos? (depois da migração ele demora mais para ligar)
+	for _ in $(seq 1 60); do
 		if curl -fsS --max-time 5 -H "Host: $SITE" "http://127.0.0.1:$PORTA/api/method/ping" | grep -q pong; then
 			return 0
 		fi
