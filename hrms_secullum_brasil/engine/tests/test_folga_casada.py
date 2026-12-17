@@ -252,3 +252,21 @@ def test_folga_sem_ninguem_no_horario_do_titular():
 		fc.Faixa(h("05:00"), h("06:00")),
 		fc.Faixa(h("07:00"), h("09:00")),
 	)
+
+
+def test_barra_do_dia_corta_onde_muda_quem_trabalha():
+	barra = fc.barra_do_dia(
+		[("Ana", [(h("06:00"), h("12:00"))]), ("Bia", [(h("10:00"), h("16:00"))])], h("06:00"), h("18:00")
+	)
+	assert [(t.inicio, t.fim, t.pessoas) for t in barra] == [
+		(h("06:00"), h("10:00"), 1),
+		(h("10:00"), h("12:00"), 2),
+		(h("12:00"), h("16:00"), 1),
+		(h("16:00"), h("18:00"), 0),
+	]
+	assert fc.barra_do_dia([], 600, 600) == ()
+
+
+def test_quem_cobre_o_turno_que_saiu():
+	pessoas = [("Ana", [(h("06:00"), h("12:00"))]), ("Bia", [(h("14:00"), h("16:00"))])]
+	assert fc.quem_cobre(turno("07:00-09:00"), pessoas) == ("Ana",)

@@ -251,9 +251,14 @@ def _competencia(competencia: str) -> tuple[date, date]:
 	return date(ano, mes, 1), date(ano, mes, calendar.monthrange(ano, mes)[1])
 
 
-def _travado(dia: date, feriados: frozenset, flexiveis: frozenset = frozenset()) -> bool:
+def _travado(
+	dia: date, feriados: frozenset, flexiveis: frozenset = frozenset(), atual: DiaEscala | None = None
+) -> bool:
 	"""DE-8: dias úteis (segunda a sexta que não são feriado) travados por padrão, menos os dias flexíveis do
-	cadastro (CE-16)."""
+	cadastro (CE-16) e o dia útil que hoje é folga (RH, 17/12/2026: no 5x2 a folga cai em dia útil; pôr turno nela
+	não pede motivo)."""
+	if atual is not None and not atual.trabalho:
+		return False
 	return dia.weekday() < 5 and dia not in feriados and dia.weekday() not in flexiveis
 
 
@@ -427,7 +432,7 @@ def mes(competencia: str, company: str, designation=None, branch=None, departmen
 				celula.update(
 					{
 						"realizado": dia.data < hoje,
-						"travado": _travado(dia.data, p.feriados, flexiveis),
+						"travado": _travado(dia.data, p.feriados, flexiveis, dia),
 						"fechado": periodo_fechado(pessoa.name, dia.data),
 						"indisponivel": any(
 							i.conflita(DiaEscala(dia.data, TRABALHO, (Periodo(0, 1440),)))
@@ -604,7 +609,8 @@ def avaliar(employee: str, alteracoes: list[dict], agora: datetime | None = None
 		custo_turnos = {str(x.data): float(ec.custo_turno(x, base)) for x in dias_novos}
 	total = ec.total(custos)
 	flexiveis = _flexiveis(employee)
-	travados = [str(x.data) for x in dias_novos if _travado(x.data, p.feriados, flexiveis)]
+	antes = {x.data: x for x in ev.combinar(dias, (), reais)}
+	travados = [str(x.data) for x in dias_novos if _travado(x.data, p.feriados, flexiveis, antes.get(x.data))]
 	fechados = [str(x.data) for x in dias_novos if periodo_fechado(employee, x.data)]
 	return {
 		"ajustes": [

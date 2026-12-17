@@ -22,6 +22,12 @@ Registro de andamento por etapa (PRD, Seção 11). Atualizar ao final de cada et
 
 
 
+## Painel de cobertura mais simples (17/12/2026)
+
+- Barra do dia (`engine/folga_casada.barra_do_dia`), "Coberto" com quem já está no horário (`quem_cobre`), uma
+  sugestão principal com Aplicar e as outras opções recolhidas; botões mostram o horário.
+- Turno em dia útil que hoje é folga não pede mais justificativa (`cockpit_escala._travado` recebe o dia atual).
+
 ## Folga casada pendente e gerente terceirizado (16/12/2026)
 
 - A folga casada fica **pendente até alguém assumir o horário de quem folgou**: selo "Cobrir folga: Nome" na linha

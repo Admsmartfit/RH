@@ -26,8 +26,10 @@ Ver, dia a dia, se alguma hora do funcionamento ficou sem ninguém do cargo esco
 - Onde acessar: [[painel:escalas|Escalas]]
 
 ### Cobrir com 1 clique
-- O que fazer: no balão do dia, clique em **Ver quem pode cobrir**. Aparecem os colegas do cargo com botões prontos
-  (Antecipar 1h, Fazer 5h, Fazer 6h, Cobrir a faixa, Assumir turno), já com a pausa de 15 min quando passa de 4h e sem
+- O que fazer: no balão do dia, clique em **Ver quem pode cobrir**. A barra colorida mostra o dia (vermelho = ninguém,
+  amarelo = 1 pessoa, verde = 2 ou mais; passe o mouse para ver quem). Se já está **Coberto**, é só concluir. Senão, a
+  **Sugestão** aparece em cima com o botão **Aplicar**; em **Ver outras opções** ficam os colegas do cargo com botões
+  que mostram o horário (Antecipar 1h, Fazer 6h (07:00–13:15), Cobrir a faixa, Assumir turno), já com a pausa de 15 min quando passa de 4h e sem
   nenhuma quebra da CLT nem do teto da semana. Cada clique vira rascunho e recalcula as faixas; **Desfazer** volta.
   Em **Ver quem não pode** fica o motivo de cada um. Publique para valer.
 - Onde acessar: [[painel:escalas|Escalas]]

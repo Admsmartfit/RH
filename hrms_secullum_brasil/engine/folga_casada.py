@@ -11,6 +11,7 @@
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from itertools import pairwise
 
 from hrms_secullum_brasil.engine import escala_validacao as ev
 from hrms_secullum_brasil.engine import regime_jornada as rj
@@ -395,3 +396,53 @@ def descoberto(
 	if inicio is not None:
 		faixas.append(Faixa(inicio, anterior + 1))
 	return tuple(faixas)
+
+
+@dataclass(frozen=True)
+class TrechoBarra:
+	"""Trecho da barra do dia no painel de cobertura: quantas pessoas trabalham de `inicio` a `fim`."""
+
+	inicio: int
+	fim: int
+	pessoas: int
+	nomes: tuple[str, ...] = ()
+
+
+def barra_do_dia(
+	pessoas: Iterable[tuple[str, Iterable[tuple[int, int]]]], abre: int, fecha: int
+) -> tuple[TrechoBarra, ...]:
+	"""A barra do painel: o horário de funcionamento cortado onde muda quem está trabalhando."""
+	if fecha <= abre:
+		return ()
+	lista = [(nome, [(int(a), int(b) if b > a else 1440) for a, b in periodos]) for nome, periodos in pessoas]
+	cortes = {abre, fecha}
+	for _, periodos in lista:
+		for a, b in periodos:
+			cortes.update(x for x in (a, b) if abre < x < fecha)
+	pontos = sorted(cortes)
+	trechos: list[TrechoBarra] = []
+	for a, b in pairwise(pontos):
+		nomes = tuple(sorted({n for n, ps in lista if any(x <= a and b <= y for x, y in ps)}))
+		if trechos and trechos[-1].nomes == nomes:
+			trechos[-1] = TrechoBarra(trechos[-1].inicio, b, len(nomes), nomes)
+		else:
+			trechos.append(TrechoBarra(a, b, len(nomes), nomes))
+	return tuple(trechos)
+
+
+def quem_cobre(
+	turno_removido: Iterable[Periodo], pessoas: Iterable[tuple[str, Iterable[tuple[int, int]]]]
+) -> tuple[str, ...]:
+	"""Quem trabalha em algum minuto do turno que saiu (para o "Coberto: fulano já está nesse horário")."""
+	turno = [(p.inicio, p.fim) for p in turno_removido]
+	return tuple(
+		sorted(
+			{
+				n
+				for n, ps in pessoas
+				for a, b in ps
+				for x, y in turno
+				if max(a, x) < min(b if b > a else 1440, y)
+			}
+		)
+	)

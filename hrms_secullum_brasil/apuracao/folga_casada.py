@@ -167,8 +167,21 @@ def painel_cobertura_dia(
 		sugeridos, bloqueados = fc.sugerir_coberturas(
 			data, removido, faixas, colegas, regimes_ativos(), agora=now_datetime()
 		)
+		barra = fc.barra_do_dia(trabalhando, abre, fecha)
+		cobrem = fc.quem_cobre(removido, trabalhando) if not faixas else ()
 	nome_titular = frappe.db.get_value("Employee", titular, "employee_name") if titular else None
 	return {
+		"barra": [
+			{
+				"inicio": ce.hhmm(t.inicio),
+				"fim": ce.hhmm(t.fim),
+				"pessoas": t.pessoas,
+				"nomes": list(t.nomes),
+				"largura": round(100 * (t.fim - t.inicio) / (fecha - abre), 2),
+			}
+			for t in barra
+		],
+		"quem_cobre": list(cobrem),
 		"data": str(data),
 		"dia_semana": DIAS_SEMANA[data.weekday()],
 		"company": company,
