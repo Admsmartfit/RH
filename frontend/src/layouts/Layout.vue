@@ -83,7 +83,7 @@
 								<option v-for="t in TEMAS" :key="t.valor" :value="t.valor">{{ t.rotulo }}</option>
 							</select>
 							<a v-if="sessao.data?.pode_abrir_desk" href="/app/ponto" class="item mt-2 w-full">Abrir no Desk</a>
-							<a href="/?cmd=web_logout" class="item w-full">Sair</a>
+							<button type="button" class="item w-full text-left" @click="sair">Sair</button>
 						</div>
 					</div>
 				</div>
@@ -199,6 +199,15 @@ const sessao = createResource({
 	cache: "ponto-sessao",
 });
 provide("sessao", sessao);
+
+// Frappe v16: o logout só aceita POST (o link GET /?cmd=web_logout dava 403)
+async function sair() {
+	try {
+		await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.csrf_token || "" } });
+	} finally {
+		window.location.href = "/login";
+	}
+}
 </script>
 
 <style scoped>
