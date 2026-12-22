@@ -42,6 +42,17 @@
 				>
 					Descartar rascunho
 				</button>
+				<a
+					v-if="filtros.company"
+					class="botao"
+					:href="linkImpressao"
+					target="_blank"
+					rel="noopener"
+					data-testid="imprimir-escala"
+					:title="temRascunho ? 'Imprime só o que já foi publicado: publique os rascunhos antes.' : 'Uma semana por página, para o quadro de avisos'"
+				>
+					Imprimir escala
+				</a>
 				<button
 					v-if="podeEditar"
 					type="button"
@@ -577,6 +588,13 @@ const modo = computed({
 	set: (valor) => router.replace({ query: { ...route.query, modo: valor === "mes" ? "mes" : undefined } }),
 });
 const gantt = ref(false); // balão do Gantt da semana (02/12/2026)
+// impressão para o quadro de avisos (RH, 22/12/2026): o PDF sai do servidor só com a escala publicada
+const linkImpressao = computed(() => {
+	const q = new URLSearchParams({ company: filtros.value.company || "", competencia: filtros.value.competencia || "" });
+	if (cargo.value) q.set("designation", cargo.value);
+	return `/api/method/hrms_secullum_brasil.apuracao.escala_impressao.baixar?${q}`;
+});
+
 const cargo = computed({
 	get: () => route.query.cargo || "",
 	set: (valor) => router.replace({ query: { ...route.query, cargo: valor || undefined } }),

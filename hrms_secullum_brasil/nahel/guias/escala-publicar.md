@@ -41,3 +41,10 @@ cada pessoa.
 - Ação: confira a coluna do colaborador depois de publicar.
 - Resultado esperado: o tracejado some e aparece a ciência do WhatsApp (enviada, lida) se a regra de escala estiver
   ligada.
+
+## Imprimir para o quadro de avisos
+
+- Depois de publicar, clique em **Imprimir escala** na tela [[painel:escalas|Escalas]]. Sai um PDF em paisagem, uma
+  semana por página, com o horário escrito por extenso, FOLGA destacada, domingo e feriado em cinza, as horas da semana
+  de cada pessoa e quantas pessoas trabalham em cada dia.
+- Só sai o que já foi publicado: publique os rascunhos antes. Com o filtro de cargo escolhido, imprime só aquele cargo.

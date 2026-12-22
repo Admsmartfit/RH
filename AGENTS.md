@@ -357,6 +357,9 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   `www/assinar`) abrem só com token HMAC e mostram só os dados do próprio colaborador. O contexto delas vem de `utils/sem_login.preparar` e todo
   POST manda `X-Frappe-CSRF-Token` (navegador logado recusa sem ele).
 
+- **Escala impressa** (RH, 22/12/2026): `engine/escala_impressao.py` (uma semana por página, horário por extenso, FOLGA,
+  totais) e `apuracao/escala_impressao.baixar` (PDF, só a escala publicada); botão "Imprimir escala" em `Escalas.vue`.
+
 ## Cobertura de faltas e Banco de Talentos — docs/PRD-substituicoes.md
 
 - Regra pura em `engine/cobertura.py` (níveis unidade → rede → Banco de Talentos pelo tempo, travas do prestador,
