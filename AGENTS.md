@@ -457,6 +457,15 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   manual pelas travas de `whatsapp.enviar`, uma vez por dia por pessoa (`ATRS:`). Grupos dos problemas e gravidade
   ("mais críticos") vêm do engine (`GRUPOS`, `criticidade`; todo tipo de `NOMES` num grupo, há teste).
 
+- **Termo presencial e reincidentes do mês** (RH, 22/12/2026): o caso do dia é resolvido pelo WhatsApp do dia seguinte;
+  o termo é a conversa presencial do gestor com quem repete o problema. O colaborador **não assina pelo celular**
+  (`pedir_codigo`/`assinar` recusam com `ASSINA_COM_GESTOR`) e o aviso do WhatsApp é neutro, sem link ("procure o
+  seu gestor até {prazo}"). O gestor registra pelo QR, com a `orientacao_gestor`. Quem é reincidente vem de
+  `engine/termo_ocorrencias.reincidencias` (mesmo problema 3x, 3 dias de trabalho seguidos, termo nos últimos 90 dias
+  e repetiu); lista, "Emitir" e "Não precisa" (motivo obrigatório, `Decisao de Reincidencia`) em
+  `apuracao/reincidentes.py`. O termo de reincidência (`_emitir(..., reincidencia=)`) leva todas as ocorrências da
+  competência, também as resolvidas, e não reabre nada.
+
 ## Quadro de tarefas — docs/PRD-quadro-tarefas.md
 
 - Regra pura em `engine/tarefas.py` (colunas fixas, ordem, atraso em dias úteis, atalhos do título `@nome`/`!urgente`/
@@ -476,6 +485,12 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   (o `sincronizar` fecha as outras), tipo em `engine/tarefas.TIPOS_AUTOMATICOS` e liga/desliga na `Configuracao
   Tarefas` (começa desligado). Caso encerrado (concluído ou descartado) não renasce para a mesma chave.
 - "Ocultar" e "Silenciar" valem só para quem fez (`Tarefa Oculta`) e nunca resolvem: o atraso continua contando.
+
+- **Tarefas mensais do gerente** (RH, 22/12/2026): resumos `reincidentes_do_mes` (até decidir cada reincidente da
+  competência que fechou) e `escala_nao_publicada` (do dia 20, unidade que usa a tela Escalas sem publicação do mês
+  seguinte).
+- **Horista na escala** (RH, 22/12/2026): nenhum dia dele fica travado e a solução A põe o intervalo obrigatório
+  dentro do turno, sem esticar o fim (`Parametros.horista`, `escala_validacao._pausa_sem_estender`).
 
 ## Jornada legal com vigência — docs/PRD-planejador-5x2.md (PE-01)
 

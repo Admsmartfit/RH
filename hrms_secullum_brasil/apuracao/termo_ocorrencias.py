@@ -23,7 +23,7 @@ from datetime import date
 
 import frappe
 from frappe import _
-from frappe.utils import add_to_date, cint, formatdate, get_datetime, get_url, getdate, now_datetime, today
+from frappe.utils import add_to_date, cint, formatdate, get_url, getdate, now_datetime, today
 
 from hrms_secullum_brasil.apuracao import whatsapp
 from hrms_secullum_brasil.apuracao.inconsistencias import (
@@ -37,7 +37,6 @@ from hrms_secullum_brasil.engine import comunicacao as com
 from hrms_secullum_brasil.engine import termo_ocorrencias as to
 from hrms_secullum_brasil.engine.cartao_edicao import hhmm
 from hrms_secullum_brasil.engine.monitoramento_horista import montar_mensagem
-from hrms_secullum_brasil.utils import sem_login as _codigo
 
 DOCTYPE = "Termo de Ocorrencias"
 ITEM = "Item do Termo de Ocorrencias"
@@ -49,6 +48,10 @@ RECUSADO = "Recusado"
 CANCELADO = "Cancelado"
 VIA_PAPEL = "Papel (gestor)"
 VIA_CELULAR = "Celular (colaborador)"
+# o termo é a conversa presencial com o gestor (RH, 22/12/2026): não se assina mais pelo celular
+ASSINA_COM_GESTOR = (
+	"Este termo é assinado pessoalmente com o seu gestor. Procure o seu gestor para combinar um horário."
+)
 PAPEIS = ("System Manager", "RH Ponto", "Gestor Ponto")
 PAPEIS_RH = ("System Manager", "RH Ponto")
 GESTOR, COLABORADOR = "g", "c"  # dono do link
@@ -212,8 +215,11 @@ def _periodo_texto(inicio: date, fim: date) -> str:
 # ------------------------------------------------------------------ montagem dos itens
 
 
-def _abertas(employee: str, inicio: date, fim: date, nomes=None) -> list:
-	filtros = {"employee": employee, "status": ABERTA, "data": ["between", [inicio, fim]]}
+def _abertas(employee: str, inicio: date, fim: date, nomes=None, todas: bool = False) -> list:
+	"""`todas`: qualquer situação (termo de reincidência: o problema aconteceu, mesmo já resolvido)."""
+	filtros = {"employee": employee, "data": ["between", [inicio, fim]]}
+	if not todas:
+		filtros["status"] = ABERTA
 	if nomes is not None:  # lista vazia = nenhuma (o lote de quem só tem atraso registrado)
 		filtros["name"] = ["in", list(nomes) or [""]]
 	return frappe.get_all(
@@ -287,7 +293,7 @@ def atrasos_sem_pendencia(inicio, fim, filtros: dict | None = None) -> list:
 
 
 def montar(
-	employee: str, inicio: date, fim: date, nomes=None, atrasos: bool | None = None
+	employee: str, inicio: date, fim: date, nomes=None, atrasos: bool | None = None, todas: bool = False
 ) -> tuple[list, list, dict]:
 	"""(itens do engine, informativos [(tipo, data)], hora de virada por dia). `nomes`: só essas inconsistências
 	(lista vazia = nenhuma). `atrasos`: registra também o atraso/saída antecipada sem pendência (padrão: quando o
@@ -303,7 +309,7 @@ def montar(
 			registros.setdefault(getdate(linha.data), []).append(to.REGISTRO_ATRASO)
 	por_dia: dict[date, list] = {}
 	informativos = []
-	for inc in _abertas(employee, inicio, fim, nomes):
+	for inc in _abertas(employee, inicio, fim, nomes, todas):
 		dia = getdate(inc.data)
 		if to.entra_no_termo(inc.tipo):
 			por_dia.setdefault(dia, []).append((inc.name, inc.tipo))
@@ -324,7 +330,7 @@ def montar(
 		with modo_lote():
 			definir_janela(todos[0], todos[-1])
 			for dia in todos:
-				if periodo_fechado(employee, dia):
+				if periodo_fechado(employee, dia) and not todas:
 					continue
 				_ctx, virada, _grade, _previsto, contexto = contexto_do_dia(employee, dia, dados)
 				viradas[dia] = virada
@@ -547,7 +553,10 @@ def _emitir(
 	nomes=None,
 	texto: str | None = None,
 	atrasos: bool | None = None,
+	reincidencia: str | None = None,
 ) -> str:
+	"""`reincidencia`: o motivo da lista de reincidentes do mês; o termo leva todas as ocorrências da competência
+	(também as já resolvidas pelo WhatsApp do dia seguinte) e só as abertas de período aberto passam a esperar o termo."""
 	aberto = _em_aberto(employee)
 	if aberto:
 		frappe.throw(
@@ -556,7 +565,7 @@ def _emitir(
 			).format(aberto)
 		)
 	emp = frappe.get_doc("Employee", employee)
-	itens, informativos, viradas = montar(employee, inicio, fim, nomes, atrasos)
+	itens, informativos, viradas = montar(employee, inicio, fim, nomes, atrasos, todas=bool(reincidencia))
 	if not itens:
 		frappe.throw(_("Não há ocorrência aberta para o termo neste período."))
 	hoje = getdate(today())
@@ -586,6 +595,7 @@ def _emitir(
 			"emitido_por": frappe.session.user,
 			"prazo": to.somar_dias_uteis(hoje, prazo, _feriados(emp)),
 			"reincidente": int(reincidente),
+			"motivo_reincidencia": reincidencia,
 			"informativos": "\n".join(sorted({to.INFORMATIVOS[t] for t, _d in informativos})),
 			"itens": [_item_dict(i) for i in itens],
 		}
@@ -593,6 +603,11 @@ def _emitir(
 	doc.insert(ignore_permissions=True)
 	for item in itens:
 		for inc in item.inconsistencias:
+			if reincidencia and (
+				frappe.db.get_value(INCONSISTENCIA, inc, "status") != ABERTA
+				or periodo_fechado(employee, getdate(item.data))
+			):
+				continue
 			frappe.db.set_value(INCONSISTENCIA, inc, {"status": AGUARDANDO, "termo": doc.name})
 	modelo = texto or texto_whatsapp(emp, inicio, fim, itens, informativos)
 	doc.db_set("texto_whatsapp", _completar_texto(modelo, doc))
@@ -617,11 +632,10 @@ def _emitir(
 
 
 def _completar_texto(modelo: str, doc) -> str:
-	link = ""
-	emp_celular = frappe.db.get_value("Employee", doc.employee, "cell_number")
-	if emp_celular:
-		link = "\n" + _("Se preferir, confira e assine pelo celular: {0}").format(link_colaborador(doc.name))
-	return montar_mensagem(modelo, codigo=doc.name, link_assinatura=link)
+	"""O termo é assinado pessoalmente com o gestor (RH, 22/12/2026): sem link de assinatura no WhatsApp (o marcador
+	{link_assinatura} de um texto antigo fica vazio)."""
+	prazo = frappe.utils.formatdate(doc.prazo, "dd/MM") if doc.get("prazo") else ""
+	return montar_mensagem(modelo, codigo=doc.name, link_assinatura="", prazo=prazo)
 
 
 def resumo_envio(nome: str) -> dict:
@@ -727,11 +741,16 @@ este é o {{ termos_no_periodo }}º termo de ocorrências do(a) empregado(a) nos
 {% for i in doc.itens %}<tr><td>{{ frappe.utils.formatdate(i.data, "dd/MM") }}</td><td>{{ i.ocorrencias }}</td>
 <td>{{ i.marcacoes }}</td><td>{{ i.proposta }}</td><td>{{ i.informado or "Nada informado." }}</td></tr>
 {% endfor %}</tbody></table>
+{% if doc.motivo_reincidencia %}<p style="font-size: 9pt;"><b>Ocorrências que se repetiram na competência:</b>
+{{ doc.motivo_reincidencia.replace("\n", "; ") }}. O quadro mostra todas as ocorrências do período, inclusive as que já
+foram respondidas pelo link pessoal.</p>{% endif %}
 {% if doc.informativos %}<p style="font-size: 9pt;"><b>Também observado no período (sem dia a regularizar):</b>
 {{ doc.informativos.replace("\\n", "; ") }}.</p>{% endif %}
 <p>3. {{ clausulas[1] }}</p>
 <p>4. {{ clausulas[2] }}</p>
 <p>5. {{ clausulas[3] }}</p>
+<p>Orientação combinada na conversa: {% if doc.orientacao_gestor %}{{ doc.orientacao_gestor }}{% else %}______________________________________________________________<br>
+_______________________________________________________________________________________________{% endif %}</p>
 <p>Observações do(a) empregado(a): ____________________________________________________________________<br>
 _______________________________________________________________________________________________</p>
 <p>Local e data: ______________________, ____/____/________</p>
@@ -1301,6 +1320,8 @@ def dados(t: str) -> dict:
 		"aberto": doc.status == AGUARDANDO_ASSINATURA,
 		"confirmado_em": str(doc.confirmado_em)[:16] if doc.confirmado_em else None,
 		"via": doc.via,
+		"aviso": ASSINA_COM_GESTOR if papel == COLABORADOR else None,
+		"motivo_reincidencia": doc.get("motivo_reincidencia"),
 		"informativos": doc.informativos,
 		"itens": _itens_publicos(doc),
 		# o texto integral, para ler no celular (sem as marcações HTML)
@@ -1366,10 +1387,14 @@ def confirmar(
 	respostas: str | list | None = None,
 	observacoes: str | None = None,
 	testemunhas: str | list | None = None,
+	orientacao: str | None = None,
 ) -> dict:
-	"""Gestor: "conforme", "alteracao" ou "recusa" (com duas testemunhas)."""
+	"""Gestor: "conforme", "alteracao" ou "recusa" (com duas testemunhas). `orientacao`: o que foi combinado na
+	conversa presencial (RH, 22/12/2026)."""
 	doc, papel = ler_token(t, GESTOR)
 	_aberto(doc)
+	if (orientacao or "").strip():
+		doc.db_set("orientacao_gestor", orientacao.strip()[:2000])
 	nome = (nome or "").strip()
 	if not nome:
 		frappe.throw(_("Informe o seu nome (quem está registrando)."))
@@ -1600,65 +1625,18 @@ def _hash_codigo(termo: str, codigo: str) -> str:
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 def pedir_codigo(t: str) -> dict:
-	"""Código de 4 dígitos (15 min) pelo WhatsApp do cadastro do colaborador (segurança: sem homologação)."""
-	doc, _papel = ler_token(t, COLABORADOR)
-	_aberto(doc)
-	celular = frappe.db.get_value("Employee", doc.employee, "cell_number")
-	if not celular:
-		frappe.throw(_("Sem celular no cadastro: assine o termo em papel com o seu gestor."))
-	codigo = _codigo.gerar_codigo()
-	_codigo.zerar_erros(doc.name)
-	doc.db_set(
-		{
-			"codigo_hash": _hash_codigo(doc.name, codigo),
-			"codigo_expira": add_to_date(now_datetime(), minutes=CODIGO_MINUTOS),
-		}
-	)
-	nota = whatsapp.criar(
-		doc.employee,
-		"Colaborador",
-		celular,
-		_("Seu código para assinar o termo de ocorrências {0}: {1}. Não compartilhe.").format(
-			doc.name, codigo
-		),
-		termo=doc.name,
-	)
-	situacao = whatsapp.enviar(nota, ignorar_horario=True)
-	frappe.db.commit()
-	return {"enviado": situacao == "Enviada", "celular": f"(**) *****-{str(celular)[-4:]}"}
+	"""Desligado (RH, 22/12/2026): o termo é assinado pessoalmente com o gestor. Links antigos recebem o aviso."""
+	ler_token(t, COLABORADOR)
+	frappe.throw(ASSINA_COM_GESTOR)
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 def assinar(
 	t: str, cpf: str, codigo: str, respostas: str | list | None = None, observacoes: str | None = None
 ) -> dict:
-	"""Colaborador: confere cada dia, informa CPF e o código do celular; a correção entra direto (DO-6, DO-10)."""
-	doc, _papel = ler_token(t, COLABORADOR)
-	_aberto(doc)
-	emp = frappe.db.get_value("Employee", doc.employee, ["cpf", "employee_name"], as_dict=True)
-	digitos = "".join(c for c in str(cpf or "") if c.isdigit())
-	if not emp.cpf or digitos != "".join(c for c in str(emp.cpf) if c.isdigit()):
-		frappe.throw(_("CPF não confere."))
-	valido = doc.codigo_hash and hmac.compare_digest(
-		doc.codigo_hash, _hash_codigo(doc.name, str(codigo or "").strip())
-	)
-	_codigo.conferir_codigo(
-		doc.name,
-		bool(valido and doc.codigo_expira and now_datetime() <= get_datetime(doc.codigo_expira)),
-	)
-	# pelo celular o termo é só ciência (RH, 03/12/2026): o colaborador não muda nada nos dias; o que quiser dizer
-	# vai nas observações, que ficam no termo para o RH
-	lidas = _ler_respostas(doc, None)
-	trilha = {
-		"via": VIA_CELULAR,
-		"confirmado_por": _("{0} (CPF e código no celular)").format(emp.employee_name),
-		"observacoes": (observacoes or "").strip() or None,
-	}
-	doc.db_set("codigo_hash", None)
-	with _como_sistema():
-		_aplicar(doc, lidas, trilha)
-	frappe.db.commit()
-	return dados(t)
+	"""Desligado (RH, 22/12/2026): o termo é assinado pessoalmente com o gestor."""
+	ler_token(t, COLABORADOR)
+	frappe.throw(ASSINA_COM_GESTOR)
 
 
 # ------------------------------------------------------------------ cockpit: lote, pendentes e lista semanal (TO-11, TO-12)

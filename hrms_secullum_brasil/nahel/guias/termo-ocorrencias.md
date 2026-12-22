@@ -36,3 +36,11 @@ efeito na folha.
 ## Como testar
 - Ação: assine um termo de teste.
 - Resultado esperado: as ocorrências saem de "Aguardando termo" e o comprovante fica anexado aos tratamentos.
+
+## Termo presencial e reincidentes do mês
+
+- O termo é assinado pessoalmente com o gestor: o colaborador recebe só um aviso para procurá-lo e combinar um horário.
+- Depois que a competência fecha, a aba **Reincidentes do mês** da tela [[painel:termos|Termos]] lista quem repetiu o
+  problema. Para cada pessoa: **Emitir termo** (imprima, converse e registre pelo QR code, com a orientação combinada)
+  ou **Não precisa** (com o motivo).
+- O quadro de tarefas lembra a unidade até todos estarem decididos.

@@ -1,0 +1,132 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-22 12:00:00.000000",
+ "description": "Reincidentes do mês: a decisão do gerente (emitir o termo ou não precisa, com o motivo) por colaborador e competência.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "employee",
+  "employee_name",
+  "company",
+  "competencia",
+  "inicio_competencia",
+  "fim_competencia",
+  "column_break_decisao",
+  "decisao",
+  "termo",
+  "motivo",
+  "motivos_sugestao",
+  "decidido_por",
+  "decidido_em"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Colaborador",
+   "options": "Employee",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fetch_from": "employee.employee_name",
+   "fieldname": "employee_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Nome",
+   "read_only": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Empresa",
+   "options": "Company",
+   "search_index": 1
+  },
+  {
+   "fieldname": "competencia",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Competência"
+  },
+  {
+   "fieldname": "inicio_competencia",
+   "fieldtype": "Date",
+   "label": "Início da competência"
+  },
+  {
+   "fieldname": "fim_competencia",
+   "fieldtype": "Date",
+   "label": "Fim da competência",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_decisao",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "decisao",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Decisão",
+   "options": "Termo emitido\nNão precisa",
+   "reqd": 1
+  },
+  {
+   "fieldname": "termo",
+   "fieldtype": "Link",
+   "label": "Termo",
+   "options": "Termo de Ocorrencias"
+  },
+  {
+   "fieldname": "motivo",
+   "fieldtype": "Small Text",
+   "label": "Motivo (não precisa)"
+  },
+  {
+   "fieldname": "motivos_sugestao",
+   "fieldtype": "Small Text",
+   "label": "Por que foi sugerido",
+   "read_only": 1
+  },
+  {
+   "fieldname": "decidido_por",
+   "fieldtype": "Link",
+   "label": "Decidido por",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "decidido_em",
+   "fieldtype": "Datetime",
+   "label": "Decidido em",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-22 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Apuracao",
+ "name": "Decisao de Reincidencia",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "RH Ponto"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

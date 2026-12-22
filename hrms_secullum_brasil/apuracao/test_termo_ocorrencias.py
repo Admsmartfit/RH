@@ -110,7 +110,8 @@ class TestTermoOcorrencias(FrappeTestCase):
 			[(i["proposta"], i["sem_horario"]) for i in previa["itens"]],
 			[("Não houve registro da saída.", 0)],
 		)
-		self.assertIn("Batida faltando (entrada ou saída): 01/09", previa["texto"])
+		# termo presencial (RH, 22/12/2026): o aviso só pede para procurar o gestor, sem link de assinatura
+		self.assertIn("Procure o seu gestor", previa["texto"])
 		self.assertEqual(
 			[(d["celular"], d["origem"]) for d in previa["destinatarios"]], [("27999990000", "Reporta a")]
 		)

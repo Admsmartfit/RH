@@ -299,3 +299,16 @@ def test_turno_no_domingo_de_repouso_move_o_repouso_para_outro_dia_livre():
 	assert ev.ajustar_repouso(cheio, [dia(DOM, "08:00-12:00")]) == []
 	# tirar o turno do sábado e pôr no domingo: o sábado (alterado) não é escolhido; domingo livre tem preferência
 	assert ev.ajustar_repouso([*semana, folga(SAB), domingo], [dia(DOM, "09:00-12:00"), folga(SAB)]) == []
+
+
+def test_horista_ganha_o_intervalo_dentro_do_turno_sem_estender():
+	# RH, 22/12/2026: horista das 11:00 às 16:00 (5h) não passa a sair às 16:15
+	(solucao,) = ev.solucoes_ajuste([], dia(SAB, "11:00-16:00"), ev.Parametros(horista=True))
+	assert solucao.dia == dia(SAB, "11:00-13:22", "13:37-16:00")
+	assert solucao.resolve == (ev.INTERVALO,)
+	assert "mantendo o fim às 16:00" in solucao.descricao
+
+
+def test_horista_com_intervalo_curto_so_aumenta_a_pausa():
+	(solucao,) = ev.solucoes_ajuste([], dia(SAB, "08:00-12:00", "12:30-17:00"), ev.Parametros(horista=True))
+	assert solucao.dia == dia(SAB, "08:00-12:00", "13:00-17:00")

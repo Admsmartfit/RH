@@ -313,3 +313,44 @@ def test_texto_da_correcao_mostra_o_pedido_e_a_explicacao():
 	)
 	texto = to.texto_da_correcao(c)
 	assert "abono 08:00-10:00" in texto and "consulta" in texto and "02/09" in texto
+
+
+# ------------------------------------------------------------------ reincidentes do mês (RH, 22/12/2026)
+INI, FIM = date(2026, 11, 26), date(2026, 12, 25)
+
+
+def test_reincidencia_mesmo_problema_tres_vezes():
+	oc = [("E1", date(2026, 12, d), "marcacao_impar") for d in (1, 8, 15)] + [
+		("E2", date(2026, 12, 1), "atraso")
+	]
+	r = to.reincidencias(oc, {}, {}, INI, FIM)
+	assert [(x.employee, x.motivos) for x in r] == [("E1", ("Batida faltando (entrada ou saída): 3 vezes",))]
+
+
+def test_reincidencia_dias_de_trabalho_seguidos_pula_a_folga():
+	# sexta 04/12, (sábado e domingo de folga), segunda 07/12 e terça 08/12: três dias de trabalho seguidos
+	trabalho = {"E1": [date(2026, 12, d) for d in (3, 4, 7, 8, 9)]}
+	oc = [
+		("E1", date(2026, 12, 4), "atraso"),
+		("E1", date(2026, 12, 7), "falta"),
+		("E1", date(2026, 12, 8), "intrajornada"),
+	]
+	r = to.reincidencias(oc, trabalho, {}, INI, FIM)
+	assert r[0].motivos == ("Ocorrências em 3 dias de trabalho seguidos",)
+	assert r[0].ocorrencias == 3
+
+
+def test_reincidencia_quem_ja_teve_termo_e_repetiu():
+	oc = [("E1", date(2026, 12, 10), "atraso"), ("E2", date(2026, 12, 10), "atraso")]
+	ultimo = {"E1": date(2026, 10, 20), "E2": date(2026, 5, 1)}
+	r = to.reincidencias(oc, {}, ultimo, INI, FIM)
+	assert [(x.employee, x.motivos) for x in r] == [
+		("E1", ("Já teve termo em 20/10/2026 e voltou a repetir",))
+	]
+
+
+def test_reincidencia_ignora_tipo_fora_do_termo_e_fora_do_periodo():
+	oc = [("E1", date(2026, 12, d), "interjornada") for d in (1, 2, 3)] + [
+		("E1", date(2026, 11, d), "atraso") for d in (1, 2, 3)
+	]
+	assert to.reincidencias(oc, {}, {}, INI, FIM) == []

@@ -127,12 +127,14 @@
 						<label>CPF<input id="t2cpf" class="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14" /></label>
 					</div>
 				</div>
+				<label>Orientação combinada na conversa (opcional)<textarea id="orientacao" rows="2" maxlength="2000"></textarea></label>
 				<label>Observações do colaborador (opcional)<textarea id="obs" rows="2" maxlength="1000"></textarea></label>
 				<label>Seu nome (quem está registrando)<input id="nome" required autocomplete="name" autocapitalize="words" /></label>
 				<p><button type="submit" id="enviar-gestor" class="largo">Confirmar</button></p>
 			</form>
 		</section>
 
+		<p id="aviso-pessoal" class="cartao" role="status" hidden></p>
 		<section id="colaborador" hidden aria-labelledby="titulo-colab">
 			<h2 id="titulo-colab">Assinar pelo celular</h2>
 			<p class="suave">Este termo comunica as ocorrências do período: a data, o que aconteceu e o que você já informou em cada caso. Nada é alterado aqui. A assinatura confirma que você recebeu. Se quiser dizer algo ao RH, use a observação.</p>
@@ -504,7 +506,10 @@
 			}
 			desenharItens();
 			$("gestor").hidden = !(d.aberto && d.papel === "gestor");
-			const colaborador = d.aberto && d.papel === "colaborador";
+			// o termo é assinado pessoalmente com o gestor (RH, 22/12/2026): pelo link o colaborador só lê
+			const colaborador = false;
+			$("aviso-pessoal").hidden = !(d.aberto && d.aviso);
+			$("aviso-pessoal").textContent = d.aviso || "";
 			$("colaborador").hidden = !colaborador;
 			$("barra").hidden = !colaborador;
 			atualizarBarra();
@@ -572,6 +577,7 @@
 					opcao,
 					nome: $("nome").value,
 					observacoes: $("obs").value,
+					orientacao: $("orientacao").value,
 					respostas: opcao === "alteracao" ? respostas() : null,
 					testemunhas: opcao === "recusa" ? [{ nome: $("t1").value, cpf: digitos($("t1cpf").value) }, { nome: $("t2").value, cpf: digitos($("t2cpf").value) }] : null,
 				});

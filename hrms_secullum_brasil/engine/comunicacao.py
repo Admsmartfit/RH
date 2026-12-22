@@ -78,10 +78,11 @@ TEXTOS = {
 		"Olá, {primeiro_nome}! A {empresa} tem um turno em {data} ({dia_semana}), das {horario}. Você pode trabalhar? "
 		"Responda pelo link: {link}"
 	),
+	# o termo é assinado pessoalmente com o gestor (RH, 22/12/2026): o aviso só pede para combinar a conversa
 	(TERMO, "Colaborador"): (
-		"Olá, {primeiro_nome}! No seu cartão de ponto de {periodo} encontramos estas ocorrências:\n{ocorrencias}\n"
-		"O seu gestor vai apresentar o Termo de ocorrências {codigo}, com a correção de cada dia, para você conferir e "
-		"assinar. Se não concordar com algum item, informe no próprio termo.{link_assinatura}\nObrigado!"
+		"Olá, {primeiro_nome}! O seu gestor precisa conversar com você sobre os registros de ponto de {periodo} e "
+		"apresentar um termo para a sua assinatura ({codigo}). Procure o seu gestor até {prazo} para combinar um "
+		"horário. Obrigado!"
 	),
 	(TERMO_GERENTE, "Gestor"): (
 		"Olá, {primeiro_nome}! O Termo de ocorrências {codigo} de {colaborador}, emitido em {emissao}, ainda não foi "

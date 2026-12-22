@@ -19,6 +19,7 @@
   "prazo",
   "reincidente",
   "rh_avisado",
+  "motivo_reincidencia",
   "itens_section",
   "itens",
   "informativos",
@@ -34,6 +35,7 @@
   "comprovante",
   "aparelho",
   "observacoes",
+  "orientacao_gestor",
   "column_break_testemunhas",
   "testemunha_1",
   "testemunha_1_cpf",
@@ -149,6 +151,13 @@
    "read_only": 1
   },
   {
+   "fieldname": "motivo_reincidencia",
+   "fieldtype": "Small Text",
+   "label": "Reincidência (por que foi sugerido)",
+   "read_only": 1,
+   "description": "Termo emitido pela lista de reincidentes do mês: mostra todas as ocorrências da competência, inclusive as já resolvidas."
+  },
+  {
    "fieldname": "itens_section",
    "fieldtype": "Section Break",
    "label": "Ocorrências"
@@ -238,6 +247,11 @@
    "read_only": 1
   },
   {
+   "fieldname": "orientacao_gestor",
+   "fieldtype": "Small Text",
+   "label": "Orientação combinada na conversa"
+  },
+  {
    "fieldname": "column_break_testemunhas",
    "fieldtype": "Column Break"
   },
@@ -294,7 +308,7 @@
   }
  ],
  "links": [],
- "modified": "2026-10-29 20:00:00.000000",
+ "modified": "2026-12-22 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Apuracao",
  "name": "Termo de Ocorrencias",

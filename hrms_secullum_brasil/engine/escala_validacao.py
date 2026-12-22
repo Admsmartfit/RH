@@ -88,6 +88,8 @@ class Parametros:
 	intervalo_curto: int = d.INTERVALO_CURTO_MIN  # acima de 4h até 6h
 	intervalo_maximo: int = d.INTERVALO_MAXIMO_MIN
 	jornada_fragmentada: bool = False  # parâmetro do cargo/perfil: intervalo acima de 2h permitido
+	# horista (RH, 22/12/2026): ganha pelas horas da escala; o intervalo obrigatório entra dentro do turno, sem esticar
+	horista: bool = False
 	jornada_maxima: int = d.JORNADA_MAXIMA_COM_HE_MIN
 	limite_domingos: int = d.DOMINGOS_SEGUIDOS_HOMEM
 	feriados: frozenset[date] = frozenset()
@@ -376,6 +378,27 @@ def _com_pausa(dia: DiaEscala, pausa: int) -> DiaEscala:
 	return _trabalho(dia.data, (*antes, *(Periodo(x.inicio + atraso, x.fim + atraso) for x in depois)))
 
 
+def _pausa_sem_estender(dia: DiaEscala, pausa: int) -> DiaEscala | None:
+	"""Horista: o intervalo entra dentro do turno (o fim não muda; as horas trabalhadas diminuem). Aumenta o maior
+	intervalo que já existe ou abre a pausa no meio do trecho mais longo."""
+	intervalos = _intervalos(dia)
+	if intervalos:
+		i = intervalos.index(max(intervalos))
+		seguinte = dia.periodos[i + 1]
+		novo_inicio = seguinte.inicio + pausa - intervalos[i]
+		if novo_inicio >= seguinte.fim:
+			return None
+		periodos = (*dia.periodos[: i + 1], Periodo(novo_inicio, seguinte.fim), *dia.periodos[i + 2 :])
+		return _trabalho(dia.data, periodos)
+	i = max(range(len(dia.periodos)), key=lambda n: dia.periodos[n].fim - dia.periodos[n].inicio)
+	trecho = dia.periodos[i]
+	if trecho.fim - trecho.inicio <= pausa:
+		return None
+	meio = trecho.inicio + (trecho.fim - trecho.inicio - pausa) // 2
+	partes = (Periodo(trecho.inicio, meio), Periodo(meio + pausa, trecho.fim))
+	return _trabalho(dia.data, (*dia.periodos[:i], *partes, *dia.periodos[i + 1 :]))
+
+
 def _encurtar(dia: DiaEscala, minutos: int) -> DiaEscala | None:
 	ultimo = dia.periodos[-1]
 	if ultimo.fim - minutos <= ultimo.inicio:
@@ -398,6 +421,17 @@ def _candidatos_ajuste(dia: DiaEscala, quebra: Quebra, p: Parametros) -> list[tu
 		return [(f"Começar {quebra.minutos} min mais tarde ({_hhmm(depois.periodos[0].inicio)})", depois)]
 	if quebra.tipo == INTERVALO:
 		exigido = p.intervalo_minimo if dia.minutos > d.JORNADA_INTERVALO_CURTO_ATE_MIN else p.intervalo_curto
+		if p.horista:
+			novo = _pausa_sem_estender(dia, exigido)
+			if novo is None:
+				return []
+			pausas = ", ".join(f"{_hhmm(a.fim)} às {_hhmm(b.inicio)}" for a, b in pairwise(novo.periodos))
+			return [
+				(
+					f"Incluir {exigido} min de intervalo ({pausas}), mantendo o fim às {_hhmm(novo.periodos[-1].fim)}",
+					novo,
+				)
+			]
 		novo = _com_pausa(dia, exigido)
 		pausas = ", ".join(f"{_hhmm(a.fim)} às {_hhmm(b.inicio)}" for a, b in pairwise(novo.periodos))
 		return [

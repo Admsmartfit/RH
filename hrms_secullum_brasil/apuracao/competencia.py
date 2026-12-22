@@ -109,19 +109,24 @@ def definir_dia_fechamento(company: str, dia) -> dict:
 def periodo_sugerido(company: str, hoje=None) -> dict:
 	"""Fechamento de Ponto novo: o último período da folha já encerrado (fechamento no dia 25, em 02/11: 26/09 a 25/10)."""
 	frappe.has_permission("Fechamento de Ponto", "create", throw=True)
-	hoje = getdate(hoje or today())
-	dia = dia_de_fechamento(company)
-	ano, mes = regra.competencia_da_data(hoje, dia)
-	inicio, fim = regra.periodo_da_competencia(ano, mes, dia)
-	if fim >= hoje:  # a competência de hoje ainda está aberta: a anterior
-		inicio, fim = regra.periodo_da_competencia(
-			*regra.competencia_da_data(inicio - timedelta(days=1), dia), dia
-		)
+	inicio, fim = ultima_encerrada(company, hoje)
 	return {
 		"periodo_inicio": str(inicio),
 		"periodo_fim": str(fim),
 		"texto": regra.texto_do_periodo(inicio, fim),
 	}
+
+
+def ultima_encerrada(company: str | None, hoje=None) -> tuple[date, date]:
+	"""O último período da folha já encerrado (fechamento no dia 25, em 02/11: 26/09 a 25/10)."""
+	hoje = getdate(hoje or today())
+	dia = dia_de_fechamento(company)
+	inicio, fim = regra.periodo_da_competencia(*regra.competencia_da_data(hoje, dia), dia)
+	if fim >= hoje:  # a competência de hoje ainda está aberta: a anterior
+		inicio, fim = regra.periodo_da_competencia(
+			*regra.competencia_da_data(inicio - timedelta(days=1), dia), dia
+		)
+	return inicio, fim
 
 
 def competencia_do_periodo(company: str, fim: date) -> str:

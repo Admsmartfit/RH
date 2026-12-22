@@ -202,6 +202,7 @@ def parametros(employee: str, inicio: date, fim: date) -> ev.Parametros:
 			(perfil and cint(perfil.permite_intervalo_estendido))
 			or (cct and jornada_fragmentada(cct, emp.designation))
 		),
+		horista=e_horista(emp),
 		jornada_maxima=d.JORNADA_DIARIA_MAXIMA_MIN
 		+ (regra.limite_he_diaria if regra else d.LIMITE_HE_DIARIA_MIN),
 		limite_domingos=limite_domingos(
@@ -262,10 +263,22 @@ def _travado(
 	return dia.weekday() < 5 and dia not in feriados and dia.weekday() not in flexiveis
 
 
+HORISTAS = ("Horista", "Intermitente")
+
+
+def e_horista(emp) -> bool:
+	return (emp.get("tipo_remuneracao") or "") in HORISTAS
+
+
 def _flexiveis(employee: str) -> frozenset:
+	"""Dias úteis que mudam sem motivo. O horista não tem horário fixo (RH, 22/12/2026): a escala é preenchida todo
+	mês e pode mudar, então nenhum dia dele fica travado."""
 	from hrms_secullum_brasil.apuracao.jornada_assinatura import dias_flexiveis
 
-	return frozenset(dias_flexiveis(frappe.get_cached_doc("Employee", employee)))
+	emp = frappe.get_cached_doc("Employee", employee)
+	if e_horista(emp):
+		return frozenset(range(7))
+	return frozenset(dias_flexiveis(emp))
 
 
 def _turnos_fds(dias, feriados) -> int:

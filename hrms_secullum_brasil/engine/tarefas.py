@@ -127,6 +127,24 @@ RESUMOS = {
 		"/ponto/inconsistencias",
 		ALTA,
 	),
+	# tarefas mensais do gerente (RH, 22/12/2026): conversar com os reincidentes da competência que fechou e publicar
+	# a escala do mês seguinte
+	"reincidentes_do_mes": Resumo(
+		"Reincidentes do mês",
+		"colaborador para conversar sobre o termo do mês",
+		"colaboradores para conversar sobre o termo do mês",
+		A_FAZER,
+		UNIDADE,
+		"/ponto/termos?aba=reincidentes",
+	),
+	"escala_nao_publicada": Resumo(
+		"Escala do próximo mês",
+		"escala do próximo mês ainda não publicada",
+		"escalas do próximo mês ainda não publicadas",
+		A_FAZER,
+		UNIDADE,
+		"/ponto/escalas",
+	),
 	"termo_sem_assinatura": Resumo(
 		"Termos aguardando assinatura",
 		"termo de ocorrências aguardando assinatura",

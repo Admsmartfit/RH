@@ -22,6 +22,15 @@ Registro de andamento por etapa (PRD, Seção 11). Atualizar ao final de cada et
 
 
 
+## Termo presencial, reincidentes do mês e horista na escala (22/12/2026)
+
+- Termo: sem assinatura pelo celular; aviso neutro sem link; orientação do gestor no registro e no PDF.
+- Aba "Reincidentes do mês" na tela Termos (emitir ou "Não precisa" com motivo) e cartão mensal no quadro de tarefas.
+- Cartão "Escala do próximo mês" a partir do dia 20.
+- Horista: intervalo dentro do turno sem estender; dia útil não travado.
+- Pendências: o pagamento das 5h do horista com intervalo de 15 min aguarda decisão do RH; o teste
+  `test_seguranca_pendente_e_do_rh_e_o_gestor_da_unidade_ve` falha no site de testes por dados acumulados (anterior).
+
 ## Painel de cobertura mais simples (17/12/2026)
 
 - Barra do dia (`engine/folga_casada.barra_do_dia`), "Coberto" com quem já está no horário (`quem_cobre`), uma

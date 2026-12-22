@@ -5,7 +5,7 @@ reincidência (DO-11). Puro: as telas e os jobs só gravam e enviam.
 Horários em minutos do dia de trabalho, como em engine/cartao_edicao.py.
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from itertools import pairwise
@@ -556,3 +556,66 @@ def estatisticas(termos: Iterable[TermoResumo]) -> dict[str, dict]:
 			for tipo, n in sorted(tipos.items(), key=lambda x: (-x[1], x[0]))[:3]
 		)
 	return saida
+
+
+# ------------------------------------------------------------------ reincidentes do mês (RH, 22/12/2026)
+# O termo é a conversa presencial do gestor com quem repete o problema; o caso do dia é resolvido pelo WhatsApp do
+# dia seguinte. Todo mês o gerente recebe a lista sugerida (tarefa "reincidentes_do_mes") e decide: emitir ou não.
+
+SUGESTAO_MESMO_TIPO = 3  # o mesmo problema 3 ou mais vezes na competência
+SUGESTAO_DIAS_SEGUIDOS = 3  # ocorrência em 3 ou mais dias de trabalho seguidos
+SUGESTAO_JANELA_TERMO = 90  # já teve termo nesses dias e voltou a repetir
+
+
+@dataclass(frozen=True)
+class Reincidencia:
+	employee: str
+	motivos: tuple[str, ...]
+	ocorrencias: int
+
+
+def _maior_sequencia(trabalho: list[date], com_ocorrencia: set[date]) -> int:
+	maior = atual = 0
+	for dia in trabalho:
+		atual = atual + 1 if dia in com_ocorrencia else 0
+		maior = max(maior, atual)
+	return maior
+
+
+def reincidencias(
+	ocorrencias: Iterable[tuple[str, date, str]],
+	dias_trabalho: Mapping[str, Iterable[date]],
+	ultimo_termo: Mapping[str, date],
+	inicio: date,
+	fim: date,
+	mesmo_tipo: int = SUGESTAO_MESMO_TIPO,
+	dias_seguidos: int = SUGESTAO_DIAS_SEGUIDOS,
+	janela_termo: int = SUGESTAO_JANELA_TERMO,
+) -> list[Reincidencia]:
+	"""Quem o programa sugere para o termo na competência `inicio`..`fim`. `ocorrencias`: (employee, data, tipo) de
+	qualquer situação (respondida ou resolvida também conta: o problema aconteceu). Só tipos que cabem no termo.
+	`dias_trabalho`: dias com jornada prevista (sem eles, vale o calendário). `ultimo_termo`: data do último termo."""
+	por_pessoa: dict[str, dict[str, set[date]]] = {}
+	for employee, dia, tipo in ocorrencias:
+		if tipo in NOMES and inicio <= dia <= fim:
+			por_pessoa.setdefault(employee, {}).setdefault(tipo, set()).add(dia)
+	saida = []
+	for employee, tipos in por_pessoa.items():
+		motivos = []
+		for tipo in NOMES:
+			vezes = len(tipos.get(tipo, ()))
+			if mesmo_tipo and vezes >= mesmo_tipo:
+				motivos.append(f"{NOMES[tipo]}: {vezes} vezes")
+		dias = set().union(*tipos.values())
+		trabalho = sorted(d for d in dias_trabalho.get(employee, ()) if inicio <= d <= fim)
+		if not trabalho:
+			trabalho = [inicio + timedelta(days=n) for n in range((fim - inicio).days + 1)]
+		seguidos = _maior_sequencia(trabalho, dias)
+		if dias_seguidos and seguidos >= dias_seguidos:
+			motivos.append(f"Ocorrências em {seguidos} dias de trabalho seguidos")
+		ultimo = ultimo_termo.get(employee)
+		if janela_termo and ultimo and (fim - ultimo).days <= janela_termo and any(d > ultimo for d in dias):
+			motivos.append(f"Já teve termo em {ultimo:%d/%m/%Y} e voltou a repetir")
+		if motivos:
+			saida.append(Reincidencia(employee, tuple(motivos), sum(len(x) for x in tipos.values())))
+	return sorted(saida, key=lambda r: r.employee)

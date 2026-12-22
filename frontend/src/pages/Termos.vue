@@ -3,10 +3,12 @@
 		<div>
 			<h1 class="text-xl font-semibold">Termos de ocorrências</h1>
 			<p class="text-sm text-texto-suave">
-				Escolha o período e os problemas, marque as pessoas e emita um termo para cada uma — ou só avise os atrasos pelo
-				WhatsApp.
+				O termo é a conversa presencial do gestor com quem repete o problema: imprima, converse e registre a assinatura (ou
+				a recusa) pelo QR code do termo. O caso do dia continua sendo respondido pelo link do WhatsApp.
 			</p>
 		</div>
+
+		<ReincidentesDoMes @emitido="pendentes.reload()" />
 
 		<Bloco titulo="Sugestão da semana" :recurso="sugerida">
 			<p v-if="sugerida.data && !sugerida.data.colaboradores.length" class="text-sm text-texto-suave">Ninguém na lista desta semana.</p>
@@ -281,6 +283,7 @@ import { computed, inject, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { call, createResource } from "frappe-ui";
 import Bloco from "@/components/Bloco.vue";
+import ReincidentesDoMes from "@/components/termos/ReincidentesDoMes.vue";
 import { useFiltros } from "@/composables/useFiltros";
 import { documentoDesk } from "@/utils/desk";
 import { mensagem } from "@/utils/erros";

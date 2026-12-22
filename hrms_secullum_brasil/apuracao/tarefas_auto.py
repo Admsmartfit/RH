@@ -563,6 +563,41 @@ def _seguranca() -> list:
 	return linhas
 
 
+def _reincidentes() -> list:
+	from hrms_secullum_brasil.apuracao.reincidentes import pendentes_por_unidade
+
+	return pendentes_por_unidade()
+
+
+DIA_LEMBRAR_ESCALA = 20
+
+
+def _escalas_nao_publicadas(hoje=None) -> list:
+	"""A partir do dia 20, a unidade que usa a tela Escalas (publicou algo nos últimos 60 dias) e ainda não publicou
+	nada do mês seguinte."""
+	hoje = getdate(hoje or getdate())
+	if hoje.day < DIA_LEMBRAR_ESCALA:
+		return []
+	primeiro = frappe.utils.get_first_day(frappe.utils.add_months(hoje, 1))
+	ultimo = frappe.utils.get_last_day(primeiro)
+	usam = set(
+		frappe.get_all(
+			"Publicacao de Escala",
+			filters={"publicado_em": [">=", frappe.utils.add_days(hoje, -60)]},
+			pluck="company",
+		)
+	)
+	publicadas = set(
+		frappe.get_all(
+			"Publicacao de Escala",
+			filters={"urgente": 0, "inicio": ["<=", ultimo], "fim": [">=", primeiro]},
+			pluck="company",
+		)
+	)
+	desde = hoje.replace(day=DIA_LEMBRAR_ESCALA)
+	return [(c, f"Escala de {primeiro:%m/%Y}", desde) for c in sorted(usam - publicadas) if c]
+
+
 CONSULTAS = {
 	"seguranca_pendente": _seguranca,
 	"licenca_aguardando_rh": _licencas_rh,
@@ -579,6 +614,8 @@ CONSULTAS = {
 	"vaga_aberta": _vagas,
 	"aviso_sem_resposta": _avisos_sem_resposta,
 	"plantao_a_confirmar": _plantoes,
+	"reincidentes_do_mes": _reincidentes,
+	"escala_nao_publicada": _escalas_nao_publicadas,
 }
 
 
