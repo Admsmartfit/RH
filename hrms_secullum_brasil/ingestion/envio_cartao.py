@@ -97,19 +97,6 @@ def horarios_do_programa(employee: str, data) -> tuple[list[str], int]:
 	return [hhmm(b["minuto"]) for b in grade["batidas"] if not b.get("pendente")], periodos
 
 
-def ajuste_da_pausa(employee: str, data) -> None:
-	"""Pausa paga (RH, 13/11/2026; 27/11/2026): o intervalo vai como batida (envio normal do cartão) e o +00:15 vira
-	tarefa de Ajuste parcial para o RH, uma vez por dia (o Secullum não tem justificativa da pausa)."""
-	from hrms_secullum_brasil.ingestion import ajuste_parcial
-
-	data = getdate(data)
-	minutos = cint(frappe.db.get_value("Apuracao Diaria", {"employee": employee, "data": data}, "pausa_paga"))
-	if minutos > 0:
-		ajuste_parcial.abrir(
-			employee, data, minutos, ajuste_parcial.MOTIVO_INTERVALO, chave=f"PAUSA|{employee}|{data}"
-		)
-
-
 def processar(nome: str) -> str | None:
 	if not frappe.db.exists(ENVIO, nome):  # o salvar do dia foi desfeito depois de enfileirar
 		return None
@@ -171,7 +158,7 @@ def processar(nome: str) -> str | None:
 			doc.name,
 		)
 	else:
-		ajuste_da_pausa(doc.employee, data)
+		# pausa paga (RH, 22/12/2026): vai só na folha (PAUSA_PAGA); o Secullum fica com o trabalhado, sem Ajuste
 		doc.update(
 			{
 				"situacao": "Enviado",

@@ -135,7 +135,7 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   (`sincronizacao.LICENCAS`; teste contra `fixtures/reais/justificativas.json`). Toda licença (atestado de 1 dia ou
   mais, férias, licenças) vai como **afastamento** (`FuncionariosAfastamentos`, abona o dia inteiro). Cadastro de
   justificativas, licença do dia e AT/FT do horista ficam em `DESATIVADOS`. Abono de horas (Tratamento "Abono
-  parcial", declaração de comparecimento) e o +00:15 da pausa paga viram **Tarefa Secullum de Ajuste parcial**
+  parcial", declaração de comparecimento) viram **Tarefa Secullum de Ajuste parcial** (a pausa paga não: vai só na folha)
   (`ingestion/ajuste_parcial.py`: bloqueia o fechamento da empresa do colaborador; "Marquei como feita" relê a coluna
   Ajuste do GET Batidas). A API não tem a rota do Ajuste parcial.
 - Toda trava por tipo: Bloqueado → Teste (só quem tem `Caso de Teste Secullum` aberto) → Ligado (empresas liberadas);
@@ -206,8 +206,10 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   PAUSA_PAGA, e não é trabalho; a batida no relógio é só trabalho. Pelo WhatsApp, uma pausa por dia
   (`d1.pausas_incluidas`); passar disso + tolerância abre `excesso_jornada_nao_autorizada`, cujo aviso é
   `dia_seguinte.SEMPRE_CONFERIR` (sempre fila manual). No Secullum (RH, 13/11/2026; 27/11/2026): o intervalo vai
-  como batida pelo envio do cartão e o +00:15 vira tarefa de Ajuste parcial, uma por dia
-  (`envio_cartao.ajuste_da_pausa`). Não existe mais a PAUSA15.
+  como batida pelo envio do cartão e o +00:15 fica **só na folha** (RH, 22/12/2026: rubrica PAUSA_PAGA, conferência
+  no relatório "Pausa Remunerada"), sem tarefa de Ajuste parcial. Não existe a PAUSA15. **Horista com intervalo na
+  escala** (cargo com pausa paga): o intervalo feito é pago até o previsto na escala e o limite do cargo
+  (`apuracao_dia.intervalo_da_escala`).
 - **Nunca "pausa/intervalo pago, remunerado ou por liberalidade" fora do programa** (RH, 13/11/2026): no Secullum
   (motivo da batida, nome da justificativa) e no WhatsApp ao colaborador/prestador. Regra pura em
   `engine/texto_externo.py`: `edicao_cartao.operacoes` troca o motivo pelo neutro (`motivo_para_o_secullum`) e

@@ -124,3 +124,29 @@ def test_pausa_incluida_maior_paga_so_o_limite_e_sem_parametro_nada_muda():
 	sem = dia("17:45", "19:54", "20:09", "22:03", incluidas=("19:54", "20:09"), pausa=0, horista=False)
 	assert sem.pausa_paga == 0
 	assert EXCESSO not in tipos(sem)
+
+
+# ------------------------------------------------------------------ horista com intervalo na escala (RH, 22/12/2026)
+
+
+def _escalado(*horas, pausa=15):
+	return apurar_dia(
+		EntradaDia(
+			DIA,
+			tuple(hora(h) for h in horas),
+			JornadaPrevista((Periodo(11 * 60, 13 * 60 + 22), Periodo(13 * 60 + 37, 16 * 60))),
+			horista=True,
+			horista_escalado=True,
+			pausa_paga_min=pausa,
+		)
+	)
+
+
+def test_horista_escalado_5h_com_intervalo_recebe_as_5h():
+	r = _escalado("11:00", "13:22", "13:37", "16:00")  # intervalo batido no relógio
+	assert (r.trabalhado, r.pausa_paga) == (285, 15)
+
+
+def test_horista_paga_so_o_intervalo_da_escala_e_o_limite_do_cargo():
+	assert _escalado("11:00", "13:22", "13:52", "16:00").pausa_paga == 15  # fez 30, a escala prevê 15
+	assert _escalado("11:00", "13:22", "13:37", "16:00", pausa=0).pausa_paga == 0  # cargo sem pausa paga

@@ -95,8 +95,8 @@ class TestEnvioCartao(FrappeTestCase):
 		)
 		return employee, cpf
 
-	def test_pausa_paga_vira_tarefa_de_ajuste_parcial_uma_vez_so(self):
-		"""RH, 27/11/2026: o intervalo vai como batida; sem PAUSA15 (não existe no Secullum): o +00:15 vira tarefa."""
+	def test_pausa_paga_vai_so_na_folha_sem_tarefa_no_secullum(self):
+		"""RH, 22/12/2026: o intervalo vai como batida e o +00:15 fica só na folha (PAUSA_PAGA), sem Ajuste parcial."""
 		frappe.db.set_single_value("Configuracao Secullum", "ativo", 1)
 		self.addCleanup(frappe.db.set_single_value, "Configuracao Secullum", "ativo", 0)
 		_r, jobs = self.salvar(1)
@@ -104,12 +104,7 @@ class TestEnvioCartao(FrappeTestCase):
 		self.assertEqual(envio_cartao.processar(jobs[0]), "Enviado")
 		self.assertNotIn("PAUSA15", frappe.get_doc(ENVIO, jobs[0]).operacoes or "")
 		filtros = {"tipo": "ajuste_parcial", "colaborador": self.employee, "data": DIA}
-		self.assertEqual(frappe.db.count("Tarefa Secullum", filtros), 1)
-		tarefa = frappe.get_doc("Tarefa Secullum", filtros)
-		self.assertEqual(tarefa.minutos, 15)
-		self.assertNotIn("liberalidade", tarefa.passos.lower())
-		envio_cartao.reenviar(jobs[0])
-		self.assertEqual(frappe.db.count("Tarefa Secullum", filtros), 1)
+		self.assertEqual(frappe.db.count("Tarefa Secullum", filtros), 0)
 
 	def test_sem_pausa_paga_nao_abre_tarefa(self):
 		_r, jobs = self.salvar(1)

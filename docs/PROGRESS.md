@@ -22,6 +22,13 @@ Registro de andamento por etapa (PRD, Seção 11). Atualizar ao final de cada et
 
 
 
+## Pausa paga só na folha e horista com intervalo na escala (22/12/2026)
+
+- Horista (cargo com pausa paga) escalado com intervalo recebe o intervalo feito como PAUSA_PAGA (5h escaladas = 4h45
+  trabalhadas + 15 min pagos).
+- O +00:15 não vira mais tarefa de Ajuste parcial no Secullum (patch `pausa_paga_so_na_folha` dispensa as pendentes);
+  relatório "Pausa Remunerada" para o RH/contabilidade.
+
 ## Termo presencial, reincidentes do mês e horista na escala (22/12/2026)
 
 - Termo: sem assinatura pelo celular; aviso neutro sem link; orientação do gestor no registro e no PDF.

@@ -90,6 +90,14 @@ def apurar_dia(entrada: EntradaDia) -> ResultadoDia:
 		]
 		maior = max((m for m, do_sistema in pausas if do_sistema), default=0)
 		resultado.pausa_paga = min(maior, entrada.pausa_paga_min) if maior > 0 else 0
+		# horista com o intervalo na escala (RH, 22/12/2026): escalado 5h com 15 min de intervalo recebe as 5h; o
+		# intervalo feito (no relógio ou incluído) é pago até o intervalo da escala e o limite do cargo
+		previsto_escala = intervalo_da_escala(entrada)
+		if previsto_escala:
+			feita = max((m for m, _s in pausas), default=0)
+			resultado.pausa_paga = max(
+				resultado.pausa_paga, min(feita, previsto_escala, entrada.pausa_paga_min)
+			)
 		sem_intervalo = intervalo_nao_marcado(entrada, resultado.trabalhado, pausas)
 		if sem_intervalo:
 			resultado.pausa_paga = 0  # passou de 4h15 sem marcar: o intervalo lançado pelo RH não é pago
@@ -230,6 +238,14 @@ def _aplicar_estagio(resultado: ResultadoDia, entrada: EntradaDia) -> None:
 
 
 INTERVALO_NAO_MARCADO = "intervalo_nao_marcado_horista"
+
+
+def intervalo_da_escala(entrada: EntradaDia) -> int:
+	"""O maior intervalo previsto no dia do horista (0 = sem intervalo na escala ou não é horista)."""
+	if not entrada.horista or entrada.jornada.neutro:
+		return 0
+	periodos = sorted(entrada.jornada.periodos, key=lambda p: p.inicio)
+	return max((b.inicio - a.fim for a, b in pairwise(periodos) if b.inicio > a.fim), default=0)
 
 
 def intervalo_nao_marcado(
