@@ -134,6 +134,7 @@ const GRUPOS = [
 			{ nome: "Cartao", rotulo: "Cartão ponto" },
 			{ nome: "Termos", rotulo: "Termos" },
 			{ nome: "ConferenciaFolha", rotulo: "Conferência eSocial", soRH: true },
+			{ nome: "Consignados", rotulo: "Consignados", soRH: true, semSocio: true },
 		],
 	},
 	{ id: "escalas", itens: [{ nome: "Escalas", rotulo: "Escalas" }] },
@@ -149,7 +150,10 @@ const GRUPOS = [
 		],
 	},
 ];
-const pode = (item) => (!item.soAdmin || sessao.data?.admin) && (!item.soRH || sessao.data?.pode_abrir_desk);
+const pode = (item) =>
+	(!item.soAdmin || sessao.data?.admin) &&
+	(!item.soRH || sessao.data?.pode_abrir_desk) &&
+	(!item.semSocio || !sessao.data?.somente_leitura); // consignados: o sócio não vê (LGPD)
 const grupos = computed(() =>
 	GRUPOS.map((g) => ({ ...g, itens: g.itens.filter(pode) })).filter((g) => g.itens.length)
 );

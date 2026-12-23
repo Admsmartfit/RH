@@ -137,6 +137,15 @@ RESUMOS = {
 		UNIDADE,
 		"/ponto/termos?aba=reincidentes",
 	),
+	# consignados do Crédito do Trabalhador (dia 21): consultar e mandar o PDF/planilha à contabilidade
+	"consignados_do_mes": Resumo(
+		"Consignados do mês",
+		"relação de consignados para a contabilidade",
+		"relações de consignados para a contabilidade",
+		A_FAZER,
+		RH,
+		"/ponto/consignados",
+	),
 	"escala_nao_publicada": Resumo(
 		"Escala do próximo mês",
 		"escala do próximo mês ainda não publicada",

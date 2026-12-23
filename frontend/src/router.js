@@ -72,6 +72,13 @@ const routes = [
 				component: () => import("@/pages/ConferenciaFolha.vue"),
 				meta: { titulo: "Conferência eSocial", semFiltros: true },
 			},
+			{
+				// docs/prd_consignados_mensais_para_contabilidade.md: só RH Ponto e System Manager
+				path: "consignados",
+				name: "Consignados",
+				component: () => import("@/pages/Consignados.vue"),
+				meta: { titulo: "Consignados", semFiltros: true },
+			},
 		],
 	},
 	{ path: "/:caminho(.*)*", redirect: { name: "Cockpit" } },

@@ -1,0 +1,133 @@
+{
+ "actions": [],
+ "autoname": "field:competencia",
+ "creation": "2026-12-23 12:00:00.000000",
+ "description": "Consignados do Crédito do Trabalhador: uma por competência, com o registro de cada consulta (docs/prd_consignados_mensais_para_contabilidade.md).",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "competencia",
+  "data_hora_consulta",
+  "consultado_por",
+  "origem_dados",
+  "column_break_totais",
+  "qtd_empresas_consultadas",
+  "qtd_contratos",
+  "valor_total_competencia",
+  "entregue_em",
+  "entregue_por",
+  "section_log",
+  "log_execucao"
+ ],
+ "fields": [
+  {
+   "fieldname": "competencia",
+   "fieldtype": "Data",
+   "label": "Competência",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "unique": 1,
+   "description": "AAAA-MM"
+  },
+  {
+   "fieldname": "data_hora_consulta",
+   "fieldtype": "Datetime",
+   "label": "Última consulta",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "consultado_por",
+   "fieldtype": "Link",
+   "label": "Consultado por",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "origem_dados",
+   "fieldtype": "Select",
+   "label": "Origem dos dados",
+   "options": "\nAPI Certificado Digital\nArquivo Portal Emprega Brasil",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_totais",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "qtd_empresas_consultadas",
+   "fieldtype": "Int",
+   "label": "Empresas consultadas",
+   "read_only": 1
+  },
+  {
+   "fieldname": "qtd_contratos",
+   "fieldtype": "Int",
+   "label": "Contratos",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "valor_total_competencia",
+   "fieldtype": "Currency",
+   "label": "Valor total",
+   "read_only": 1,
+   "options": "BRL"
+  },
+  {
+   "fieldname": "entregue_em",
+   "fieldtype": "Datetime",
+   "label": "PDF/planilha baixado em",
+   "read_only": 1,
+   "description": "Quando o RH baixou o PDF ou a planilha para a contabilidade (fecha a tarefa do mês)."
+  },
+  {
+   "fieldname": "entregue_por",
+   "fieldtype": "Link",
+   "label": "Baixado por",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_log",
+   "fieldtype": "Section Break",
+   "label": "Registro das consultas"
+  },
+  {
+   "fieldname": "log_execucao",
+   "fieldtype": "Long Text",
+   "label": "Log",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-23 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Apuracao",
+ "name": "Remessa Consignado",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1,
+   "export": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "RH Ponto",
+   "export": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

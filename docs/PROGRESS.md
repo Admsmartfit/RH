@@ -22,6 +22,19 @@ Registro de andamento por etapa (PRD, Seção 11). Atualizar ao final de cada et
 
 
 
+## Consignados do mês para a contabilidade (23/12/2026)
+
+- docs/prd_consignados_mensais_para_contabilidade.md. Tela `/ponto/consignados` (só RH Ponto e System Manager; o
+  sócio não vê). Busca na API pública da Dataprev "Dados de consignações para empregadores" (manual v1.7: GET com TLS
+  mútuo, sem token, pela raiz do CNPJ) com o certificado A1 da Configuracao eSocial; contingência pelo arquivo do
+  Portal Emprega Brasil (.json/.csv).
+- Diferenças do PRD, pelo manual oficial: o serviço funciona 24h (não 6h-22h); a API não traz o número da parcela
+  (calculado pelos meses desde o início do desconto) nem, em geral, a filial (a empresa vem do cadastro do
+  colaborador pelo CPF; sem cadastro, a matriz); o nome do banco vem da própria API (sem tabela COMPE).
+- Pedidos do RH: avisos automáticos (desligado, férias/afastamento, sem cadastro), comparação com o mês anterior
+  (novo, valor mudou, saíram) e a tarefa do dia 21 (`consignados_do_mes`, fecha ao baixar o PDF/planilha).
+- Falta: primeira consulta real com o certificado de uma empresa (o código só foi testado com o mock).
+
 ## Pausa paga só na folha e horista com intervalo na escala (22/12/2026)
 
 - Horista (cargo com pausa paga) escalado com intervalo recebe o intervalo feito como PAUSA_PAGA (5h escaladas = 4h45

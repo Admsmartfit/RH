@@ -598,6 +598,12 @@ def _escalas_nao_publicadas(hoje=None) -> list:
 	return [(c, f"Escala de {primeiro:%m/%Y}", desde) for c in sorted(usam - publicadas) if c]
 
 
+def _consignados() -> list:
+	from hrms_secullum_brasil.apuracao.consignados import pendente_do_mes
+
+	return pendente_do_mes()
+
+
 CONSULTAS = {
 	"seguranca_pendente": _seguranca,
 	"licenca_aguardando_rh": _licencas_rh,
@@ -616,6 +622,7 @@ CONSULTAS = {
 	"plantao_a_confirmar": _plantoes,
 	"reincidentes_do_mes": _reincidentes,
 	"escala_nao_publicada": _escalas_nao_publicadas,
+	"consignados_do_mes": _consignados,
 }
 
 

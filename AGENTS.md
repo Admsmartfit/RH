@@ -360,6 +360,15 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
 - **Escala impressa** (RH, 22/12/2026): `engine/escala_impressao.py` (uma semana por página, horário por extenso, FOLGA,
   totais) e `apuracao/escala_impressao.baixar` (PDF, só a escala publicada); botão "Imprimir escala" em `Escalas.vue`.
 
+## Consignados para a contabilidade — docs/prd_consignados_mensais_para_contabilidade.md
+
+- Regra pura em `engine/consignados.py` (leitura da API/arquivo, parcela da competência, avisos, mês anterior, PDF/CSV);
+  cliente puro em `integrations/dataprev/` (TLS mútuo com o A1, códigos 412: LF = lista vazia); Frappe em
+  `apuracao/consignados.py` (uma `Remessa Consignado` por competência, `Item Consignado Colaborador` por contrato,
+  upsert preservando a observação). Certificado = o da `Configuracao eSocial`. Só leitura: nada é averbado.
+- Só RH Ponto e System Manager, nunca o sócio nem gestores (LGPD). Uma linha por contrato, nunca somadas.
+  Testes usam `frappe.flags.consignado_mock`.
+
 ## Cobertura de faltas e Banco de Talentos — docs/PRD-substituicoes.md
 
 - Regra pura em `engine/cobertura.py` (níveis unidade → rede → Banco de Talentos pelo tempo, travas do prestador,

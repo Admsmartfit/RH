@@ -1,0 +1,219 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-23 12:00:00.000000",
+ "description": "Um contrato de consignado do Crédito do Trabalhador na competência (uma linha por contrato, nunca somadas).",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "remessa",
+  "competencia",
+  "empresa",
+  "cnpj_estabelecimento",
+  "cnpj_raiz",
+  "colaborador",
+  "nome_colaborador",
+  "cpf",
+  "matricula_esocial",
+  "column_break_contrato",
+  "codigo_banco",
+  "nome_banco",
+  "numero_contrato",
+  "numero_parcela",
+  "total_parcelas",
+  "inicio_desconto",
+  "fim_desconto",
+  "valor_parcela",
+  "section_avisos",
+  "situacao_colaborador",
+  "mudanca",
+  "valor_anterior",
+  "observacao_rh"
+ ],
+ "fields": [
+  {
+   "fieldname": "remessa",
+   "fieldtype": "Link",
+   "label": "Remessa",
+   "options": "Remessa Consignado",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "competencia",
+   "fieldtype": "Data",
+   "label": "Competência",
+   "reqd": 1,
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "empresa",
+   "fieldtype": "Link",
+   "label": "Empresa",
+   "options": "Company",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cnpj_estabelecimento",
+   "fieldtype": "Data",
+   "label": "CNPJ do estabelecimento",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cnpj_raiz",
+   "fieldtype": "Data",
+   "label": "Raiz do CNPJ",
+   "read_only": 1
+  },
+  {
+   "fieldname": "colaborador",
+   "fieldtype": "Link",
+   "label": "Colaborador",
+   "options": "Employee",
+   "read_only": 1,
+   "ignore_user_permissions": 1
+  },
+  {
+   "fieldname": "nome_colaborador",
+   "fieldtype": "Data",
+   "label": "Nome",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cpf",
+   "fieldtype": "Data",
+   "label": "CPF",
+   "reqd": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "matricula_esocial",
+   "fieldtype": "Data",
+   "label": "Matrícula eSocial",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_contrato",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "codigo_banco",
+   "fieldtype": "Data",
+   "label": "Código do banco",
+   "read_only": 1
+  },
+  {
+   "fieldname": "nome_banco",
+   "fieldtype": "Data",
+   "label": "Banco",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "numero_contrato",
+   "fieldtype": "Data",
+   "label": "Nº do contrato",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "numero_parcela",
+   "fieldtype": "Int",
+   "label": "Parcela",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_parcelas",
+   "fieldtype": "Int",
+   "label": "Total de parcelas",
+   "read_only": 1
+  },
+  {
+   "fieldname": "inicio_desconto",
+   "fieldtype": "Data",
+   "label": "Início do desconto",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fim_desconto",
+   "fieldtype": "Data",
+   "label": "Fim do desconto",
+   "read_only": 1
+  },
+  {
+   "fieldname": "valor_parcela",
+   "fieldtype": "Currency",
+   "label": "Valor a descontar",
+   "options": "BRL",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "section_avisos",
+   "fieldtype": "Section Break",
+   "label": "Avisos"
+  },
+  {
+   "fieldname": "situacao_colaborador",
+   "fieldtype": "Small Text",
+   "label": "Situação do colaborador",
+   "read_only": 1,
+   "description": "Automático: sem cadastro, desligado, férias ou afastamento na competência."
+  },
+  {
+   "fieldname": "mudanca",
+   "fieldtype": "Select",
+   "label": "Em relação ao mês anterior",
+   "options": "\nNovo\nValor mudou",
+   "read_only": 1
+  },
+  {
+   "fieldname": "valor_anterior",
+   "fieldtype": "Currency",
+   "label": "Valor no mês anterior",
+   "options": "BRL",
+   "read_only": 1
+  },
+  {
+   "fieldname": "observacao_rh",
+   "fieldtype": "Small Text",
+   "label": "Observação do RH para a contabilidade"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-23 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Apuracao",
+ "name": "Item Consignado Colaborador",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1,
+   "export": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "RH Ponto",
+   "export": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
