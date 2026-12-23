@@ -131,3 +131,10 @@ def test_mock():
 	with pytest.raises(c.DataprevRespostaError):
 		m.dados_consignacoes("202611")
 	assert m.dados_consignacoes("202610") == []
+
+
+def test_contexto_oferece_a_cifra_rsa_da_dataprev(cert):
+	nomes = {x["name"] for x in c.contexto_tls().get_ciphers()}
+	assert "AES256-GCM-SHA384" in nomes
+	cli = c.ClienteCreditoTrabalhador(c.ConfigDataprev("11222333000181"), cert)
+	assert isinstance(cli.sessao.get_adapter("https://papiecotrab.dataprev.gov.br"), c.AdaptadorDataprev)

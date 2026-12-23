@@ -9,11 +9,13 @@ Só leitura: nada é averbado nem alterado.
 
 from __future__ import annotations
 
+import ssl
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
 import requests
+from requests.adapters import HTTPAdapter
 
 from hrms_secullum_brasil.integrations.esocial.assinatura import Certificado, arquivos_pem
 
@@ -25,6 +27,22 @@ AMBIENTES = {
 }
 CAMINHO = "/credito-trabalhador-empregador/v1.0.0/dados-consignacoes-empregador"
 SEM_REGISTROS = "LF"
+# O gateway da Dataprev só fala TLS 1.2 com troca de chaves RSA (AES256-GCM-SHA384); o Python 3.10+ não oferece
+# essas cifras por padrão e o handshake falha (alerta 40) antes mesmo do certificado. Liberadas só aqui.
+CIFRAS = "ECDHE+AESGCM:ECDHE+CHACHA20:AES256-GCM-SHA384:AES128-GCM-SHA256"
+
+
+def contexto_tls() -> ssl.SSLContext:
+	ctx = ssl.create_default_context()
+	ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+	ctx.set_ciphers(CIFRAS)
+	return ctx
+
+
+class AdaptadorDataprev(HTTPAdapter):
+	def init_poolmanager(self, *args, **kwargs):
+		kwargs["ssl_context"] = contexto_tls()
+		return super().init_poolmanager(*args, **kwargs)
 
 
 class DataprevError(Exception):
@@ -81,6 +99,15 @@ def ler_erro(resposta) -> tuple[str, str]:
 	return codigo.upper(), mensagem
 
 
+def motivo_ssl(exc: Exception) -> str:
+	"""O trecho útil do erro de TLS (ex.: '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ...'), sem a URL."""
+	texto = str(exc)
+	inicio = texto.find("[SSL")
+	if inicio >= 0:
+		return texto[inicio : texto.find(")", inicio) if ")" in texto[inicio:] else None][:200]
+	return texto[-200:]
+
+
 class ClienteCreditoTrabalhador:
 	def __init__(
 		self,
@@ -95,7 +122,10 @@ class ClienteCreditoTrabalhador:
 			raise ValueError("CNPJ da empresa incompleto.")
 		self.config = config
 		self.certificado = certificado
-		self.sessao = sessao or requests.Session()
+		if sessao is None:
+			sessao = requests.Session()
+			sessao.mount("https://", AdaptadorDataprev())
+		self.sessao = sessao
 		self.dormir = dormir
 
 	def url(self) -> str:
@@ -122,7 +152,8 @@ class ClienteCreditoTrabalhador:
 					)
 				except requests.exceptions.SSLError as exc:
 					raise DataprevError(
-						"A Dataprev recusou o certificado (confira se é o A1 da empresa e se está na validade)."
+						"Falha na conexão segura com a Dataprev (certificado da empresa). Detalhe técnico: "
+						+ motivo_ssl(exc)
 					) from exc
 				except (requests.ConnectionError, requests.Timeout) as exc:
 					if tentativa >= self.config.max_tentativas:
