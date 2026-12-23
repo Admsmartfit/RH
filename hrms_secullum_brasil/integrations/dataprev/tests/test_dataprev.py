@@ -138,3 +138,22 @@ def test_contexto_oferece_a_cifra_rsa_da_dataprev(cert):
 	assert "AES256-GCM-SHA384" in nomes
 	cli = c.ClienteCreditoTrabalhador(c.ConfigDataprev("11222333000181"), cert)
 	assert isinstance(cli.sessao.get_adapter("https://papiecotrab.dataprev.gov.br"), c.AdaptadorDataprev)
+
+
+@pytest.mark.parametrize(
+	"corpo",
+	[
+		{"erros": [{"codigo": "LF", "mensagem": "Consulta não encontrou registros"}]},
+		{"message": "Consulta não encontrou registros"},
+		"Consulta nao encontrou registros",
+	],
+)
+def test_lf_em_outros_formatos(cert, corpo):
+	cli, _ = _cli(cert, [Resposta(412, corpo)])
+	assert cli.dados_consignacoes("202612") == []
+
+
+def test_412_desconhecido_mostra_o_texto(cert):
+	cli, _ = _cli(cert, [Resposta(412, {"fault": {"description": "algo novo"}})])
+	with pytest.raises(c.DataprevRespostaError, match="algo novo"):
+		cli.dados_consignacoes("202612")

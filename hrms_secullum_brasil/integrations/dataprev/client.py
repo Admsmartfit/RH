@@ -74,29 +74,53 @@ class ConfigDataprev:
 		return "".join(c for c in self.cnpj if c.isdigit())[:8]
 
 
+# frases do apêndice 4.1 do manual: quando o corpo não traz o código num campo conhecido
+FRASES = (
+	("não encontrou registros", "LF"),
+	("nao encontrou registros", "LF"),
+	("ainda não foram fechados", "CT"),
+	("ainda nao foram fechados", "CT"),
+	("competência de consulta está inválida", "CT"),
+	("não possui procuração", "PR"),
+	("nao possui procuracao", "PR"),
+	("serviço suspenso", "OZ"),
+	("servico suspenso", "OZ"),
+)
+CHAVES_CODIGO = ("codigo", "codigomensagem", "code", "codigoretorno", "cod", "codmensagem")
+CHAVES_MENSAGEM = ("mensagem", "descricao", "message", "detail", "erro", "error", "msg", "texto")
+
+
+def _percorrer(valor, saida: list) -> None:
+	"""(chave, texto) de todos os campos, em qualquer nível (o gateway às vezes aninha em 'erros'/'mensagens')."""
+	if isinstance(valor, dict):
+		for k, v in valor.items():
+			if isinstance(v, dict | list):
+				_percorrer(v, saida)
+			elif v not in (None, ""):
+				saida.append((str(k).lower(), str(v).strip()))
+	elif isinstance(valor, list):
+		for v in valor:
+			_percorrer(v, saida)
+
+
 def ler_erro(resposta) -> tuple[str, str]:
-	"""(código, mensagem) do corpo de erro; o gateway devolve JSON com 'codigo'/'mensagem' (nomes variam)."""
+	"""(código, mensagem) do corpo de erro (JSON com nomes que variam, aninhado ou texto puro)."""
+	texto = (getattr(resposta, "text", "") or "").strip()
+	campos: list = []
 	try:
-		corpo = resposta.json()
+		_percorrer(resposta.json(), campos)
 	except ValueError:
-		return "", (resposta.text or "")[:300]
-	if isinstance(corpo, list) and corpo:
-		corpo = corpo[0]
-	if not isinstance(corpo, dict):
-		return "", str(corpo)[:300]
-	codigo = ""
-	for chave in ("codigo", "codigoMensagem", "code", "codigoRetorno"):
-		if corpo.get(chave):
-			codigo = str(corpo[chave]).strip()
-			break
-	mensagem = ""
-	for chave in ("mensagem", "descricao", "message", "detail", "erro"):
-		if corpo.get(chave):
-			mensagem = str(corpo[chave]).strip()
-			break
-	if not codigo and mensagem[:3].rstrip(" -:").isalpha() and len(mensagem.split()[0].strip(" -:")) == 2:
-		codigo = mensagem.split()[0].strip(" -:")  # "LF - Consulta não encontrou registros"
-	return codigo.upper(), mensagem
+		pass
+	codigo = next((v for k, v in campos if k in CHAVES_CODIGO and len(v) <= 3 and v.isalpha()), "")
+	mensagem = next((v for k, v in campos if k in CHAVES_MENSAGEM), "")
+	if not codigo and mensagem:
+		primeira = mensagem.split()[0].strip(" -:")
+		if len(primeira) == 2 and primeira.isalpha() and primeira.isupper():
+			codigo = primeira  # "LF - Consulta não encontrou registros"
+	if not codigo:
+		minusculo = (texto + " " + mensagem).lower()
+		codigo = next((c for frase, c in FRASES if frase in minusculo), "")
+	return codigo.upper(), mensagem or texto[:300]
 
 
 def motivo_ssl(exc: Exception) -> str:
