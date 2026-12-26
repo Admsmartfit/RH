@@ -47,48 +47,101 @@ def test_recusado_volta_depois_de_90_dias():
 	assert tl.pode_recandidatar(date(2026, 8, 22), HOJE)[0]
 
 
-# ------------------------------------------------------------------ wizard
+# ------------------------------------------------------------------ captação expressa e entrevista (v3)
 
 
-def test_passo_1_dados_pessoais():
-	ok = {"nome": "Ana", "cpf": CPF, "celular": "27999990000", "email": "ana@x.com", "cep": "29000-000"}
-	assert tl.erros_do_passo(1, ok, False, HOJE) == []
-	erros = tl.erros_do_passo(1, {"cpf": "123", "celular": "1", "email": "sem-arroba"}, False, HOJE)
-	assert len(erros) == 5
-	assert tl.erros_do_passo(1, {**ok, "cep": "", "bairro": "Praia do Canto"}, False, HOJE) == []
+def test_captacao_expressa():
+	ok = {"nome": "Ana", "cpf": CPF, "celular": "27999990000", "cargo": "RECEPCIONISTA", "aceite": 1}
+	assert tl.erros_captacao_expressa(ok, False) == []  # sem turno, sem CEP: o gerente completa
+	erros = tl.erros_captacao_expressa({"cpf": "123", "celular": "1", "email": "sem-arroba"}, True)
+	assert len(erros) == 7
+	assert tl.erros_captacao_expressa({**ok, "cargo": "INSTRUTOR"}, True) == ["Informe o número do CREF."]
+	assert tl.erros_captacao_expressa({**ok, "cref_numero": "123-G/ES"}, True) == []  # sem foto nem validade
 
 
-def test_passo_2_cref_so_para_quem_pede():
-	assert tl.erros_do_passo(2, {"cargo": "RECEPCIONISTA"}, False, HOJE) == []
-	erros = tl.erros_do_passo(2, {"cargo": "INSTRUTOR"}, True, HOJE)
-	assert len(erros) == 4
-	vencido = {
-		"cargo": "INSTRUTOR",
-		"cref_numero": "1",
-		"cref_validade": date(2026, 1, 1),
-		"foto_cref": "x",
-		"modalidades_aula": ["Spinning"],
-	}
-	assert tl.erros_do_passo(2, vencido, True, HOJE) == ["O CREF está vencido."]
-	assert tl.erros_do_passo(2, {}, False, HOJE) == ["Escolha o cargo."]
+def test_dados_do_gerente_na_entrevista():
+	assert tl.erros_dados_entrevista_gerente({"cargo": "R", "turnos": [tl.MANHA]}, False, HOJE) == []
+	assert tl.erros_dados_entrevista_gerente({"cargo": "R", "plantao_total": 1}, False, HOJE) == []
+	assert tl.erros_dados_entrevista_gerente({"turnos": ["Madrugada"], "email": "x"}, False, HOJE) == [
+		"Confirme o cargo.",
+		"Marque ao menos um turno ou Plantão Total.",
+		"E-mail inválido.",
+	]
+	prof = {"cargo": "I", "turnos": [tl.FDS], "cref_numero": "1", "cref_validade": date(2026, 1, 1)}
+	assert tl.erros_dados_entrevista_gerente(prof, True, HOJE) == [
+		"O CREF está vencido.",
+		"Escolha ao menos uma modalidade de aula.",
+	]
+	assert len(tl.erros_dados_entrevista_gerente({"cargo": "I", "turnos": [tl.FDS]}, True, HOJE)) == 3
 
 
-def test_passo_3_disponibilidade_e_aceite():
-	assert tl.erros_do_passo(3, {"turnos": [tl.MANHA], "aceite": 1}, False, HOJE) == []
-	assert tl.erros_do_passo(3, {"plantao_total": 1, "aceite": 1}, False, HOJE) == []
-	assert len(tl.erros_do_passo(3, {"turnos": ["Madrugada"]}, False, HOJE)) == 2
-	assert tl.erros_do_passo(9, {}, False, HOJE) == ["Passo inválido."]
-
-
-def test_completar_cadastro():
+def test_completar_cadastro_pj():
 	pj = {"cnpj": CNPJ, "razao_social": "Ana ME", "pix": "chave"}
-	assert tl.erros_do_complemento(pj, True, False) == []
-	assert len(tl.erros_do_complemento({}, True, True)) == 4
-	assert tl.erros_do_complemento({}, False, False) == []  # não é PJ: nada a pedir
+	assert tl.erros_do_complemento(pj, tl.PJ, False) == []
+	assert len(tl.erros_do_complemento({}, tl.PJ, True)) == 3  # CTPS não é do PJ
 	assert (
-		tl.erros_do_complemento({**pj, "pix": "", "banco": "1", "agencia": "2", "conta": "3"}, True, False)
+		tl.erros_do_complemento({**pj, "pix": "", "banco": "1", "agencia": "2", "conta": "3"}, tl.PJ, False)
 		== []
 	)
+
+
+def test_completar_cadastro_autonomo_pede_pix_e_dados_do_esocial():
+	"""BUG-01: o autônomo (RPA) entrava no Banco Ativo sem PIX e sem os dados da exportação."""
+	assert tl.erros_do_complemento({}, tl.AUTONOMO, False) == [
+		"Informe a chave PIX ou banco, agência e conta.",
+		"Informe a data de nascimento.",
+		"Informe o endereço.",
+		"Informe a cidade e a UF.",
+	]
+	ok = {
+		"pix": "x",
+		"data_nascimento": date(1990, 1, 1),
+		"endereco_logradouro": "Rua A, 1",
+		"endereco_cidade": "Vitória",
+		"endereco_uf": "ES",
+	}
+	assert tl.erros_do_complemento(ok, tl.AUTONOMO, False) == []
+	assert tl.erros_do_complemento({**ok, "nis": "123", "dependentes_ir": -1}, tl.AUTONOMO, False) == [
+		"NIS/PIS deve ter 11 dígitos.",
+		"Dependentes de IR não pode ser negativo.",
+	]
+	assert tl.erros_do_complemento(ok, tl.AUTONOMO, False, pede_foto_cref=True) == [
+		"Envie a foto ou o PDF do CREF."
+	]
+
+
+def test_completar_cadastro_clt_e_sem_modalidade():
+	ok = {
+		"data_nascimento": date(1990, 1, 1),
+		"endereco_logradouro": "R",
+		"endereco_cidade": "V",
+		"endereco_uf": "ES",
+	}
+	assert tl.erros_do_complemento(ok, tl.CLT, True) == ["Envie o PDF da CTPS Digital."]
+	assert tl.erros_do_complemento({**ok, "ctps_pdf": "x"}, tl.CLT, True) == []
+	assert tl.erros_do_complemento({}, None, False) == []
+	assert tl.erros_do_complemento({}, None, True) == ["Envie o PDF da CTPS Digital."]
+
+
+def test_ordem_da_cascata_por_turno_aula_e_nota():
+	"""BUG-02: a cascata ignorava turno e aula e ia em ordem alfabética."""
+	sabado_9h = datetime(2026, 11, 28, 9, 0)
+	lista = [
+		tl.Elegivel("ANA", (tl.MANHA,), nome_exibicao="Ana"),  # só dia útil de manhã: fora no sábado
+		tl.Elegivel(
+			"BIA", (tl.FDS,), modalidades_aula=("Spinning",), nota_plantoes=Decimal("4.0"), plantoes_mes=2
+		),
+		tl.Elegivel(
+			"CAU", (), plantao_total=True, modalidades_aula=("spinning",), nota_entrevista=Decimal("4.5")
+		),
+		tl.Elegivel("DEU", (tl.VARIADO,), modalidades_aula=("Funcional",), nota_plantoes=Decimal("5")),
+		tl.Elegivel(
+			"EVA", (tl.FDS,), modalidades_aula=("Spinning",), nota_plantoes=Decimal("4.0"), plantoes_mes=0
+		),
+	]
+	assert tl.ordenar_prestadores_elegiveis(lista, sabado_9h) == ["DEU", "CAU", "EVA", "BIA"]
+	assert tl.ordenar_prestadores_elegiveis(lista, sabado_9h, "Spinning") == ["CAU", "EVA", "BIA"]
+	assert tl.ordenar_prestadores_elegiveis([tl.Elegivel("X", (tl.VARIADO,))], sabado_9h) == ["X"]  # sem nota
 
 
 def test_disponibilidade_x_horario_da_vaga():

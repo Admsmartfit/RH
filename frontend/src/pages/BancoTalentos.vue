@@ -38,67 +38,6 @@
 		<FunilTalentos v-if="filtros.company && aba === 'funil'" :company="filtros.company" />
 		<PagamentosRpa v-if="filtros.company && aba === 'pagamentos'" :company="filtros.company" :competencia="filtros.competencia" />
 
-		<Bloco v-if="filtros.company && aba === 'limites'" titulo="Banco Ativo e limite do mês" :recurso="lista">
-			<template #acoes>
-				<div class="flex flex-wrap gap-1 text-xs" role="group" aria-label="Situação">
-					<button
-						v-for="s in SITUACOES"
-						:key="s.valor"
-						type="button"
-						class="rounded-full border px-2 py-0.5"
-						:class="situacao === s.valor ? 'border-primario bg-primario-forte text-sobre-primario' : 'border-borda'"
-						:aria-pressed="situacao === s.valor"
-						@click="situacao = s.valor"
-					>
-						{{ s.rotulo }}
-					</button>
-				</div>
-			</template>
-			<p v-if="lista.data && !lista.data.length" class="text-sm text-texto-suave">Nenhum prestador nesta situação.</p>
-			<div v-else-if="lista.data" class="overflow-x-auto rounded-md border border-borda">
-				<table class="w-full text-sm">
-					<caption class="sr-only">Prestadores do Banco de Talentos</caption>
-					<thead class="bg-superficie-suave text-left text-xs text-texto-suave">
-						<tr>
-							<th scope="col" class="px-2 py-2">Nome</th>
-							<th scope="col" class="px-2 py-2">CREF</th>
-							<th scope="col" class="px-2 py-2">Empresa (CNPJ)</th>
-							<th scope="col" class="px-2 py-2">Plantões no mês</th>
-							<th scope="col" class="px-2 py-2">Situação</th>
-							<th scope="col" class="px-2 py-2"><span class="sr-only">Ações</span></th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr v-for="p in lista.data" :key="p.name" class="border-t border-borda align-top">
-							<td class="px-2 py-2 font-medium">{{ p.nome }}</td>
-							<td class="px-2 py-2">
-								{{ p.cref_numero }}
-								<span class="block text-xs" :class="p.cref_vencendo ? 'text-alerta-texto' : 'text-texto-suave'">
-									válido até {{ dataBR(p.cref_validade) }}{{ p.cref_vencendo ? " (vencendo)" : "" }}
-								</span>
-							</td>
-							<td class="px-2 py-2">{{ p.razao_social }}<span class="block text-xs text-texto-suave">{{ p.cnpj }}</span></td>
-							<td class="px-2 py-2" :class="p.limite && p.plantoes_mes >= p.limite ? 'text-alerta-texto' : ''">
-								{{ p.limite ? `${p.plantoes_mes} de ${p.limite}` : `${p.plantoes_mes} (sem limite)` }}
-							</td>
-							<td class="px-2 py-2">
-								{{ p.situacao }}
-								<span v-if="p.motivo" class="block text-xs text-texto-suave">{{ p.motivo }}</span>
-								<span v-for="t in p.travas" :key="t" class="block text-xs text-alerta-texto">{{ t }}</span>
-							</td>
-							<td class="px-2 py-2">
-								<div class="flex flex-wrap gap-1">
-									<button type="button" class="botao-p" @click="documentos(p)">Documentos</button>
-									<button v-if="p.situacao === 'Aprovado'" type="button" class="botao-p text-perigo-texto" @click="recusar(p, 1)">Suspender</button>
-									<button v-if="rh && p.situacao === 'Aprovado' && p.limite && p.plantoes_mes >= p.limite" type="button" class="botao-p" @click="liberar(p)">Liberar limite</button>
-								</div>
-							</td>
-						</tr>
-					</tbody>
-				</table>
-			</div>
-		</Bloco>
-
 		<Bloco v-if="filtros.company && aba === 'plantoes'" :titulo="`Plantões de ${nomeDaCompetencia(filtros.competencia)}`" :recurso="plantoes">
 			<p class="text-sm text-texto-suave">
 				Confirme cada plantão no dia e dê as estrelas (1 a 5). Hora-aula e diária não batem ponto: o valor é o combinado
@@ -107,24 +46,53 @@
 				com a NFS-e anexada.
 			</p>
 			<p v-if="plantoes.data && !plantoes.data.length" class="mt-2 text-sm text-texto-suave">Nenhum plantão no mês.</p>
-			<ul v-else-if="plantoes.data" class="mt-2 divide-y divide-borda rounded-md border border-borda text-sm">
-				<li v-for="p in plantoes.data" :key="p.name" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-					<span>
-						<strong>{{ dataBR(p.data) }}</strong> · {{ p.prestador_nome }} · {{ p.inicio }} às {{ p.fim }}
-						<span class="block text-xs text-texto-suave">
-							{{ p.situacao }}<template v-if="p.modalidade"> · {{ p.modalidade }}</template>
-							<template v-if="p.situacao === 'Realizado'"> · {{ p.inicio_real }} às {{ p.fim_real }} · {{ moeda(p.valor) }}</template>
-							<template v-if="p.estrelas"> · {{ "★".repeat(p.estrelas) }}</template>
-							<template v-if="p.nfse_numero"> · NFS-e {{ p.nfse_numero }}</template>
+			<template v-else-if="plantoes.data">
+				<div v-if="pendentes.length" class="mt-2 flex flex-wrap items-center gap-2 text-sm">
+					<label class="flex items-center gap-1"><input type="checkbox" :checked="selecionados.length === pendentes.length" @change="selecionados = $event.target.checked ? pendentes.map((p) => p.name) : []" /> Selecionar os {{ pendentes.length }} a confirmar</label>
+					<button type="button" class="botao" :disabled="!selecionados.length || enviando" data-testid="confirmar-selecionados" @click="confirmarSelecionados">Confirmar selecionados ({{ selecionados.length }})</button>
+				</div>
+				<ul class="mt-2 divide-y divide-borda rounded-md border border-borda text-sm">
+					<li v-for="p in plantoes.data" :key="p.name" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2" :data-testid="`plantao-${p.name}`">
+						<span class="flex items-start gap-2">
+							<input v-if="aConfirmar(p)" v-model="selecionados" type="checkbox" :value="p.name" class="mt-1" :aria-label="`Selecionar o plantão de ${p.prestador_nome} em ${dataBR(p.data)}`" />
+							<span>
+								<strong>{{ dataBR(p.data) }}</strong> · {{ p.prestador_nome }} · {{ p.inicio }} às {{ p.fim }}
+								<span class="block text-xs text-texto-suave">
+									{{ p.situacao }}<template v-if="p.modalidade"> · {{ p.modalidade }}</template>
+									<template v-if="p.situacao === 'Realizado'"> · {{ p.inicio_real }} às {{ p.fim_real }} · {{ moeda(p.valor) }}</template>
+									<template v-if="p.nfse_numero"> · NFS-e {{ p.nfse_numero }}</template>
+								</span>
+							</span>
 						</span>
-					</span>
-					<span class="flex flex-wrap gap-1">
-						<button v-if="p.data <= hoje && p.situacao !== 'Cancelado'" type="button" class="botao-p" @click="confirmarPlantao(p)">Confirmar realizado</button>
-						<button v-if="p.data <= hoje && p.situacao === 'Previsto'" type="button" class="botao-p" @click="naoCompareceu(p)">Não compareceu</button>
-						<button v-if="rh && p.situacao === 'Realizado'" type="button" class="botao-p" @click="nfse(p)">NFS-e</button>
-					</span>
-				</li>
-			</ul>
+						<span v-if="p.data <= hoje && p.situacao !== 'Cancelado'" class="flex flex-wrap items-center gap-1">
+							<span class="flex" role="radiogroup" :aria-label="`Estrelas do plantão de ${p.prestador_nome}`">
+								<button
+									v-for="n in 5"
+									:key="n"
+									type="button"
+									role="radio"
+									:aria-checked="edicao(p).estrelas === n"
+									:aria-label="`${n} estrela(s)`"
+									class="text-lg leading-none"
+									:class="(edicao(p).estrelas || 0) >= n ? 'text-alerta' : 'text-borda'"
+									@click="edicao(p).estrelas = n"
+								>
+									★
+								</button>
+							</span>
+							<template v-if="!semPonto(p)">
+								<label class="sr-only" :for="`ini-${p.name}`">Início realizado</label>
+								<input :id="`ini-${p.name}`" v-model="edicao(p).inicio" type="time" class="campo w-24" />
+								<label class="sr-only" :for="`fim-${p.name}`">Fim realizado</label>
+								<input :id="`fim-${p.name}`" v-model="edicao(p).fim" type="time" class="campo w-24" />
+							</template>
+							<button type="button" class="botao-p" @click="confirmarPlantao(p)">{{ p.situacao === "Realizado" ? "Salvar" : "Confirmar realizado" }}</button>
+							<button v-if="p.situacao === 'Previsto'" type="button" class="botao-p text-perigo-texto" @click="naoCompareceu(p)">Faltou</button>
+							<button v-if="rh && p.situacao === 'Realizado'" type="button" class="botao-p" @click="nfse(p)">NFS-e</button>
+						</span>
+					</li>
+				</ul>
+			</template>
 		</Bloco>
 
 		<p role="status" aria-live="polite" class="min-h-5 text-sm text-conforme-texto">{{ aviso }}</p>
@@ -156,7 +124,7 @@
 <script setup>
 // Banco de Talentos (docs/PRD-substituicoes.md, Seção 6): fila de aprovação, QR Code da unidade e plantões. As travas
 // (CREF, termo, limite do mês) e o valor vêm do servidor (apuracao/banco_talentos.py, engine/cobertura.py).
-import { computed, inject, nextTick, ref, watch } from "vue";
+import { computed, inject, nextTick, reactive, ref, watch } from "vue";
 import { call, createResource } from "frappe-ui";
 import Bloco from "@/components/Bloco.vue";
 import DialogoTexto from "@/components/DialogoTexto.vue";
@@ -168,25 +136,21 @@ import { moeda } from "@/utils/escalas";
 import { dataBR, nomeDaCompetencia } from "@/utils/tempo";
 
 const API = "hrms_secullum_brasil.apuracao.banco_talentos";
-const SITUACOES = [
-	{ valor: "Aprovado", rotulo: "Banco Ativo" },
-	{ valor: "Suspenso", rotulo: "Suspensos" },
-	{ valor: "", rotulo: "Todos" },
-];
 // docs/PRD-banco-talentos-v2.md: o funil entra neste painel (decisão do RH)
 const ABAS_TODAS = [
 	{ valor: "funil", rotulo: "Funil" },
 	{ valor: "plantoes", rotulo: "Plantões" },
 	// docs/PRD-rpa-autonomos.md: RPA do autônomo (só RH e administrador no painel; o financeiro usa o Desk)
 	{ valor: "pagamentos", rotulo: "Pagamentos", rh: true },
-	{ valor: "limites", rotulo: "Limite do mês" },
 ];
 const aba = ref("funil");
 const sessao = inject("sessao", null);
 const rh = computed(() => Boolean(sessao?.data?.rh));
 const ABAS = computed(() => ABAS_TODAS.filter((a) => !a.rh || rh.value));
 const { filtros } = useFiltros();
-const situacao = ref("Aprovado");
+const selecionados = ref([]);
+const enviando = ref(false);
+const edicoes = reactive({});
 const aviso = ref("");
 const dialogo = ref(null);
 const qr = ref(null);
@@ -200,10 +164,6 @@ function mesDoCalendario(competencia) {
 	return [`${competencia}-01`, `${competencia}-${String(new Date(ano, mes, 0).getDate()).padStart(2, "0")}`];
 }
 
-const lista = createResource({
-	url: `${API}.lista`,
-	makeParams: () => ({ company: filtros.value.company, situacao: situacao.value || null }),
-});
 const plantoes = createResource({
 	url: `${API}.plantoes`,
 	makeParams: () => {
@@ -212,10 +172,10 @@ const plantoes = createResource({
 	},
 });
 watch(
-	() => [filtros.value.company, filtros.value.competencia, situacao.value],
+	() => [filtros.value.company, filtros.value.competencia],
 	() => {
 		if (!filtros.value.company) return;
-		lista.reload();
+		selecionados.value = [];
 		plantoes.reload();
 	},
 	{ immediate: true }
@@ -225,65 +185,42 @@ async function acao(metodo, params, texto) {
 	try {
 		await call(`${API}.${metodo}`, params);
 		aviso.value = texto;
-		lista.reload();
 		plantoes.reload();
 	} catch (e) {
 		aviso.value = mensagem(e);
 	}
 }
 
-async function documentos(p) {
-	try {
-		const d = await call(`${API}.documentos`, { prestador: p.name });
-		for (const url of [d.cref_foto, d.comprovante_endereco].filter(Boolean)) window.open(url, "_blank", "noopener");
-		if (!d.cref_foto && !d.comprovante_endereco) aviso.value = "Sem documentos anexados.";
-	} catch (e) {
-		aviso.value = mensagem(e);
+const semPonto = (p) => ["Hora-aula", "Diária"].includes(p.unidade_pagamento);
+const aConfirmar = (p) => p.data <= hoje && p.situacao === "Previsto";
+const pendentes = computed(() => (plantoes.data || []).filter(aConfirmar));
+// o que o gestor mexe na linha (estrelas e horário realizado), sem prompt
+function edicao(p) {
+	if (!edicoes[p.name]) edicoes[p.name] = { estrelas: p.estrelas || null, inicio: (p.inicio_real || p.inicio || "").slice(0, 5), fim: (p.fim_real || p.fim || "").slice(0, 5) };
+	return edicoes[p.name];
+}
+function paramsDoPlantao(p) {
+	const e = edicao(p);
+	const params = { plantao: p.name, compareceu: 1, estrelas: e.estrelas || undefined };
+	if (!semPonto(p)) Object.assign(params, { inicio_real: e.inicio, fim_real: e.fim });
+	return params;
+}
+const confirmarPlantao = (p) => acao("confirmar_plantao", paramsDoPlantao(p), "Plantão confirmado.");
+async function confirmarSelecionados() {
+	enviando.value = true;
+	const erros = [];
+	for (const nome of selecionados.value) {
+		const p = plantoes.data.find((x) => x.name === nome);
+		try {
+			await call(`${API}.confirmar_plantao`, paramsDoPlantao(p));
+		} catch (e) {
+			erros.push(`${p.prestador_nome} (${dataBR(p.data)}): ${mensagem(e)}`);
+		}
 	}
-}
-function recusar(p, suspender) {
-	dialogo.value = {
-		titulo: suspender ? `Suspender ${p.nome}` : `Recusar ${p.nome}`,
-		descricao: "O prestador recebe o motivo pelo WhatsApp.",
-		rotuloConfirmar: suspender ? "Suspender" : "Recusar",
-		enviar: ({ texto }) => call(`${API}.recusar`, { prestador: p.name, motivo: texto, suspender }),
-	};
-}
-function liberar(p) {
-	dialogo.value = {
-		titulo: `Liberar ${p.nome} acima do limite neste mês`,
-		descricao: "O limite de plantões evita a habitualidade do prestador (risco de vínculo). A liberação fica registrada com o motivo.",
-		rotuloConfirmar: "Liberar",
-		enviar: ({ texto }) => call(`${API}.liberar_mes`, { prestador: p.name, motivo: texto }),
-	};
-}
-function lerEstrelas() {
-	const texto = window.prompt("Estrelas para o plantão (1 a 5; vazio = sem nota):", "5");
-	if (texto === null) return undefined;
-	const n = Number(texto.trim());
-	return texto.trim() && n >= 1 && n <= 5 ? n : null;
-}
-function confirmarPlantao(p) {
-	// hora-aula e diária: sem ponto, só "compareceu" e as estrelas
-	if (["Hora-aula", "Diária"].includes(p.unidade_pagamento)) {
-		const estrelas = lerEstrelas();
-		if (estrelas === undefined) return;
-		acao("confirmar_plantao", { plantao: p.name, compareceu: 1, estrelas }, "Plantão confirmado.");
-		return;
-	}
-	dialogo.value = {
-		titulo: `Plantão de ${p.prestador_nome} — ${dataBR(p.data)}`,
-		descricao: "Horário realmente trabalhado (o valor sai das horas realizadas). As estrelas são pedidas em seguida.",
-		rotuloTexto: "Horário realizado (ex.: 08:00-12:00)",
-		textoInicial: `${p.inicio_real || p.inicio}-${p.fim_real || p.fim}`,
-		linhas: 1,
-		rotuloConfirmar: "Confirmar",
-		enviar: ({ texto }) => {
-			const [inicio, fim] = texto.split(/\s*(?:-|às|a)\s*/);
-			const estrelas = lerEstrelas();
-			return call(`${API}.confirmar_plantao`, { plantao: p.name, compareceu: 1, inicio_real: inicio, fim_real: fim, estrelas: estrelas || undefined });
-		},
-	};
+	enviando.value = false;
+	aviso.value = erros.length ? `Não confirmados: ${erros.join("; ")}` : `${selecionados.value.length} plantão(ões) confirmado(s).`;
+	selecionados.value = [];
+	plantoes.reload();
 }
 const naoCompareceu = (p) => acao("confirmar_plantao", { plantao: p.name, compareceu: 0 }, "Plantão marcado como não compareceu.");
 function nfse(p) {
@@ -300,7 +237,6 @@ function nfse(p) {
 function concluido() {
 	dialogo.value = null;
 	aviso.value = "Pronto.";
-	lista.reload();
 	plantoes.reload();
 }
 
@@ -356,6 +292,9 @@ function imprimir() {
 <style scoped>
 .botao {
 	@apply inline-flex items-center rounded-md border border-borda px-3 py-1.5 text-sm text-texto disabled:opacity-50;
+}
+.campo {
+	@apply rounded border border-borda bg-superficie px-1 py-0.5 text-xs text-texto;
 }
 .botao-p {
 	@apply inline-flex items-center rounded border border-borda px-2 py-0.5 text-xs text-texto;

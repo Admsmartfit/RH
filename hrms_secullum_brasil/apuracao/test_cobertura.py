@@ -327,15 +327,15 @@ class TestBancoTalentos(FrappeTestCase):
 		self.assertEqual(bt.pagina(u)["termo"]["texto"], "<p>Termo.</p>")
 		r = bt.cadastrar(u, json.dumps(self.dados()))
 		self.assertTrue(r["enviado"])
-		codigo = re.search(r"\b(\d{6})\b", self.mock.enviadas[-1]["text"]).group(1)
+		codigo = re.search(r"\b(\d{4})\b", self.mock.enviadas[-1]["text"]).group(1)
 		with self.assertRaises(frappe.ValidationError):
-			bt.confirmar(r["t"], "000000" if codigo != "000000" else "111111")
+			bt.confirmar(r["t"], "0000" if codigo != "0000" else "1111")
 		self.assertEqual(bt.confirmar(r["t"], codigo)["situacao"], c.AGUARDANDO_APROVACAO)
 		pr = frappe.get_doc("Prestador Eventual", bt._prestador_do_token(r["t"]).name)
 		self.assertEqual(
 			pr.termo_versao, frappe.db.get_value("Termo de Credenciamento", self.termo, "versao")
 		)
-		self.assertTrue(frappe.db.get_value("File", {"file_url": pr.cref_foto}, "is_private"))
+		# v3: a captação é só o básico (a foto do CREF vem no complemento depois da entrevista)
 		aceite = frappe.get_doc("Aceite de Credenciamento", pr.aceite)
 		with self.assertRaises(frappe.ValidationError):
 			aceite.ip = "1.2.3.4"
@@ -344,7 +344,15 @@ class TestBancoTalentos(FrappeTestCase):
 		# Banco de Talentos v2: as duas aprovações (gerente na entrevista, RH nos documentos)
 		pr.db_set({"triagem_liberada": 1, "aprovado_gerente_em": frappe.utils.now_datetime()})
 		bt.definir_modalidade(pr.name, "PJ Microempresa (ME)")
-		pr.db_set({"cnpj": CNPJ, "razao_social": "Carla ME", "pix": CNPJ})
+		pr.db_set(
+			{
+				"cnpj": CNPJ,
+				"razao_social": "Carla ME",
+				"pix": CNPJ,
+				"cref_foto": "/private/files/c.png",
+				"cref_validade": "2027-06-30",
+			}
+		)
 		self.assertEqual(bt.aprovar_rh(pr.name)["situacao"], c.APROVADO)
 		lista = {x["name"]: x for x in bt.lista(EMPRESA)}
 		self.assertEqual(lista[pr.name]["travas"], [])

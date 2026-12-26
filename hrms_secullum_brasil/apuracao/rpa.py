@@ -379,6 +379,18 @@ def _exigir_tabela(dia) -> None:
 		)
 
 
+@frappe.whitelist()
+def consolidar_mes(company: str, competencia: str) -> list[str]:
+	"""v3 (RF-07): "Consolidar todos do mês" — um RPA por autônomo com todos os plantões livres do mês do serviço."""
+	frappe.only_for(PAPEIS_RH)
+	nomes = [
+		p.name for p in _plantoes_livres(company) if r.competencia(getdate(p.data)) == (competencia or "")[:7]
+	]
+	if not nomes:
+		frappe.throw(_("Nenhum plantão de autônomo para consolidar neste mês."))
+	return consolidar(nomes)
+
+
 # ------------------------------------------------------------------ programar e baixar (financeiro)
 
 

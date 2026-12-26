@@ -1,6 +1,6 @@
 """Entrevista do Banco de Talentos (docs/PRD-banco-talentos-v2.md, RF-03 e RF-04).
 
-- O gerente propõe de 2 a 6 horários; o candidato recebe pelo WhatsApp o link `/ponto/entrevista?t=` (token HMAC) e
+- Entrevista rápida (já realizada, sem agenda) ou o gerente propõe de 1 a 6 horários; o candidato recebe pelo WhatsApp o link `/ponto/entrevista?t=` (token HMAC) e
   escolhe um ou sugere outro (contraproposta). O gerente aceita a contraproposta ou manda novas opções.
 - Marcada: o programa cria o evento na agenda Google da empresa (Configuracao Banco de Talentos.google_calendar, pela
   integração Google Calendar do Frappe) com o **Google Meet**, convidando o gerente e o candidato. O link vai também
@@ -146,14 +146,14 @@ def resumo(agenda: str) -> dict:
 
 @frappe.whitelist()
 def propor(prestador: str, horarios, email_gerente: str | None = None, duracao_min: int | str = 30) -> dict:
-	"""2 a 6 horários futuros. Cancela a agenda aberta anterior do candidato e manda o link pelo WhatsApp."""
+	"""1 a 6 horários futuros (v3: um basta). Cancela a agenda aberta anterior e manda o link pelo WhatsApp."""
 	frappe.only_for(PAPEIS)
 	pr = _checar(prestador)
 	if pr.etapa != tl.ENTREVISTA:
 		frappe.throw(_("O candidato precisa estar na etapa Entrevista."))
 	opcoes = [h for h in _horarios(horarios) if h > now_datetime()]
-	if not 2 <= len(opcoes) <= 6:
-		frappe.throw(_("Proponha de 2 a 6 horários futuros."))
+	if not 1 <= len(opcoes) <= 6:
+		frappe.throw(_("Proponha de 1 a 6 horários futuros."))
 	for anterior in frappe.get_all(
 		AGENDA, filters={"prestador": pr.name, "situacao": ["in", list(ABERTAS)]}, pluck="name"
 	):
@@ -321,16 +321,64 @@ def nao_compareceu(agenda: str, acao: str, motivo: str | None = None) -> dict:
 
 
 @frappe.whitelist()
-def avaliar(
-	agenda: str, notas, checklist=None, justificativa: str | None = None, aprovar: int | str = 1
+def entrevista_rapida(
+	prestador: str,
+	notas,
+	checklist=None,
+	justificativa: str | None = None,
+	aprovar: int | str = 1,
+	perfil=None,
 ) -> dict:
-	"""Lança as estrelas e o checklist. Aprovar exige todas as estrelas, o checklist e a média mínima (ou
-	justificativa). Aprovado → etapa Validação; reprovado → recusado (o motivo é a média)."""
+	"""Modo A (v3, RF-03): o gerente já conversou (presencial, telefone, chamada de WhatsApp). Registra a entrevista como
+	Realizada, sem agenda prévia, e avalia na mesma hora."""
+	frappe.only_for(PAPEIS)
+	pr = _checar(prestador)
+	if pr.etapa != tl.ENTREVISTA:
+		frappe.throw(_("O candidato precisa estar na etapa Entrevista."))
+	for anterior in frappe.get_all(
+		AGENDA, filters={"prestador": pr.name, "situacao": ["in", list(ABERTAS)]}, pluck="name"
+	):
+		cancelar(anterior, avisar=False)
+	user = frappe.session.user
+	doc = frappe.get_doc(
+		{
+			"doctype": AGENDA,
+			"prestador": pr.name,
+			"company": pr.company,
+			"gerente": user,
+			"email_gerente": frappe.db.get_value("User", user, "email"),
+			"email_candidato": pr.email,
+			"situacao": REALIZADA,
+			"inicio": _no_minuto(now_datetime()),
+			"duracao_min": 0,
+		}
+	).insert(ignore_permissions=True)
+	return avaliar(doc.name, notas, checklist, justificativa, aprovar, perfil)
+
+
+@frappe.whitelist()
+def avaliar(
+	agenda: str,
+	notas,
+	checklist=None,
+	justificativa: str | None = None,
+	aprovar: int | str = 1,
+	perfil=None,
+) -> dict:
+	"""Lança as estrelas, o checklist e o perfil do candidato (v3). Aprovar exige todas as estrelas, o checklist, a
+	média mínima (ou justificativa) e o perfil completo. Aprovado → etapa Validação e, com a modalidade escolhida e
+	faltando algo, o link "Complete seu cadastro" sai na hora; reprovado → recusado."""
 	frappe.only_for(PAPEIS)
 	doc = frappe.get_doc(AGENDA, agenda)
 	pr = _checar(doc.prestador)
 	if doc.situacao not in (MARCADA, REALIZADA):
 		frappe.throw(_("Avalie a entrevista marcada."))
+	from hrms_secullum_brasil.apuracao import banco_talentos as bt
+
+	if perfil:
+		bt.gravar_perfil(pr, perfil, validar=bool(cint(aprovar)))
+	elif cint(aprovar):
+		bt.gravar_perfil(pr, {}, validar=True)
 	notas = json.loads(notas) if isinstance(notas, str) else dict(notas or {})
 	notas = {k: cint(v) for k, v in notas.items() if k in CAMPOS_NOTA and v}
 	itens = json.loads(checklist) if isinstance(checklist, str) else list(checklist or [])
@@ -360,11 +408,11 @@ def avaliar(
 	)
 	doc.save(ignore_permissions=True)
 	pr.db_set("nota_entrevista", float(media) if media is not None else None)
-	from hrms_secullum_brasil.apuracao import banco_talentos as bt
 
 	if aprova:
 		pr.db_set({"aprovado_gerente_por": frappe.session.user, "aprovado_gerente_em": now_datetime()})
 		etapa = bt.sincronizar_etapa(pr)
+		bt.mandar_link_completar(pr)
 	else:
 		bt.recusar(pr.name, _("não aprovado na entrevista"))
 		etapa = tl.RECUSADO

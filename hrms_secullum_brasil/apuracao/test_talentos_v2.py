@@ -127,9 +127,21 @@ class TestTalentosV2(FrappeTestCase):
 
 	def cadastrar(self, **kw) -> str:
 		r = bt.cadastrar(bt.token_da_unidade(EMPRESA), json.dumps(self.dados(**kw)))
-		codigo = re.search(r"\b(\d{6})\b", self.mock.enviadas[-1]["text"]).group(1)
+		codigo = re.search(r"\b(\d{4})\b", self.mock.enviadas[-1]["text"]).group(1)
 		bt.confirmar(r["t"], codigo)
 		return bt._prestador_do_token(r["t"]).name
+
+	def perfil(self, cargo=None) -> dict:
+		"""O que o gerente confere na entrevista (v3): turnos e, do professor, CREF com validade e as aulas."""
+		cargo = cargo or self.professor.name
+		base = {"cargo": cargo, "turnos": ["Manhã", "Noite", "FDS"]}
+		if cargo == self.professor.name:
+			base |= {
+				"cref_numero": "012345-G/ES",
+				"cref_validade": "2027-06-30",
+				"modalidades_aula": ["Spinning"],
+			}
+		return base
 
 	def ate_validacao(self, **kw) -> str:
 		nome = self.cadastrar(**kw)
@@ -141,7 +153,13 @@ class TestTalentosV2(FrappeTestCase):
 			ent, "criar_evento_google", return_value={"id": "ev1", "link": "https://meet.google.com/abc"}
 		):
 			ent.escolher(ent.gerar_token(agenda["name"]), agenda["horarios"][0]["inicio"])
-		ent.avaliar(agenda["name"], dict.fromkeys(tl.CRITERIOS, 4), talentos.checklist(), aprovar=1)
+		ent.avaliar(
+			agenda["name"],
+			dict.fromkeys(tl.CRITERIOS, 4),
+			talentos.checklist(),
+			aprovar=1,
+			perfil=self.perfil(kw.get("cargo")),
+		)
 		return nome
 
 	# ------------------------------------------------------------------ funil completo
@@ -150,7 +168,8 @@ class TestTalentosV2(FrappeTestCase):
 		nome = self.cadastrar()
 		pr = frappe.get_doc("Prestador Eventual", nome)
 		self.assertEqual(
-			(pr.etapa, pr.situacao, pr.designation), (tl.TRIAGEM, c.AGUARDANDO_APROVACAO, self.professor.name)
+			(pr.etapa, pr.situacao, pr.designation),
+			(tl.ENTREVISTA, c.AGUARDANDO_APROVACAO, self.professor.name),
 		)
 		self.assertEqual(pr.turnos, "Manhã, Noite")
 		self.assertFalse(pr.cnpj)  # CNPJ só depois da entrevista
@@ -163,7 +182,7 @@ class TestTalentosV2(FrappeTestCase):
 		frappe.set_user("Administrator")
 		# entrevista: horários, escolha do candidato, Meet
 		with self.assertRaises(frappe.ValidationError):
-			ent.propor(nome, [str(now_datetime() + timedelta(days=1))])  # precisa de 2 a 6
+			ent.propor(nome, [str(now_datetime() + timedelta(days=d)) for d in range(1, 8)])  # de 1 a 6
 		agenda = ent.propor(nome, [str(now_datetime() + timedelta(days=d, hours=1)) for d in (1, 2, 3)])
 		self.assertIn("/ponto/entrevista?t=", self.mock.enviadas[-1]["text"])
 		t = ent.gerar_token(agenda["name"])
@@ -178,9 +197,21 @@ class TestTalentosV2(FrappeTestCase):
 		# scorecard: abaixo da mínima só com justificativa
 		notas = dict.fromkeys(tl.CRITERIOS, 3)
 		with self.assertRaises(frappe.ValidationError):
-			ent.avaliar(agenda["name"], notas, talentos.checklist(), aprovar=1)
+			ent.avaliar(agenda["name"], notas, talentos.checklist(), aprovar=1, perfil=self.perfil())
+		# v3: o professor só é aprovado com o CREF em dia e as aulas conferidos pelo gerente
+		with self.assertRaises(frappe.ValidationError):
+			ent.avaliar(
+				agenda["name"],
+				notas,
+				talentos.checklist(),
+				"Indicação da equipe",
+				1,
+				perfil={**self.perfil(), "cref_validade": "2020-01-01"},
+			)
 		self.assertEqual(
-			ent.avaliar(agenda["name"], notas, talentos.checklist(), "Indicação da equipe", 1)["etapa"],
+			ent.avaliar(
+				agenda["name"], notas, talentos.checklist(), "Indicação da equipe", 1, perfil=self.perfil()
+			)["etapa"],
 			tl.VALIDACAO,
 		)
 		# RH: modalidade PJ pede CNPJ e conta → link "Complete seu cadastro"
@@ -194,8 +225,17 @@ class TestTalentosV2(FrappeTestCase):
 			bt.aprovar_rh(nome)  # falta completar
 		frappe.set_user("Guest")
 		t_cad = bt._token_do_cadastro(nome)
-		self.assertTrue(bt.dados_completar(t_cad)["precisa_cnpj"])
-		bt.completar(t_cad, json.dumps({"cnpj": CNPJ, "razao_social": "Carla ME", "pix": CNPJ}))
+		pagina = bt.dados_completar(t_cad)
+		self.assertEqual(
+			(pagina["tipo"], pagina["precisa_cnpj"], pagina["pede_foto_cref"]), (tl.PJ, True, True)
+		)
+		with self.assertRaises(frappe.ValidationError):
+			bt.completar(
+				t_cad, json.dumps({"cnpj": CNPJ, "razao_social": "Carla ME", "pix": CNPJ})
+			)  # foto do CREF
+		bt.completar(
+			t_cad, json.dumps({"cnpj": CNPJ, "razao_social": "Carla ME", "pix": CNPJ, "foto_cref": FOTO})
+		)
 		frappe.set_user(self.rh)
 		self.assertEqual(bt.aprovar_rh(nome)["etapa"], tl.BANCO_ATIVO)
 		pr.reload()
@@ -259,20 +299,54 @@ class TestTalentosV2(FrappeTestCase):
 		frappe.set_user(usuario("Financeiro RPA"))
 		self.assertIn("Informal", [m["nome"] for m in talentos.modalidades_para(self.professor.name)])
 		frappe.set_user("Administrator")
-		# Informal não pede CNPJ, mas pede conta ou PIX
-		self.assertEqual(bt.falta_completar(frappe.get_doc("Prestador Eventual", nome)), [])
+		# Informal (autônomo, RPA) não pede CNPJ: pede conta ou PIX, nascimento e endereço (v3)
+		falta = bt.falta_completar(frappe.get_doc("Prestador Eventual", nome))
+		self.assertNotIn("CNPJ inválido.", falta)
+		self.assertIn("Informe a data de nascimento.", falta)
+		frappe.set_user("Guest")
+		bt.completar(
+			bt._token_do_cadastro(nome),
+			json.dumps(
+				{
+					"pix": "carla@example.com",
+					"data_nascimento": "1995-03-10",
+					"endereco_logradouro": "Rua A",
+					"endereco_cidade": "Vitória",
+					"endereco_uf": "es",
+					"dependentes_ir": "1",
+					"foto_cref": FOTO,
+				}
+			),
+		)
+		pr = frappe.get_doc("Prestador Eventual", nome)
+		self.assertEqual((pr.endereco_uf, pr.dependentes_ir), ("ES", 1))
+		self.assertEqual(bt.falta_completar(pr), [])
 
 	def test_recepcao_sem_cref_pede_ctps(self):
 		nome = self.ate_validacao(cargo=self.recepcao.name, cref_numero="", foto_cref="", modalidades_aula=[])
 		pr = frappe.get_doc("Prestador Eventual", nome)
 		self.assertFalse(pr.cref_numero)
 		frappe.set_user(self.rh)
-		falta = bt.definir_modalidade(nome, "PJ Microempresa (ME)")["falta"]
+		# v3: o PJ não manda CTPS; a CLT manda (com nascimento e endereço para a ficha de admissão)
+		self.assertNotIn(
+			"Envie o PDF da CTPS Digital.", bt.definir_modalidade(nome, "PJ Microempresa (ME)")["falta"]
+		)
+		falta = bt.definir_modalidade(nome, "CLT Horista")["falta"]
 		self.assertIn("Envie o PDF da CTPS Digital.", falta)
+		self.assertIn("Informe o endereço.", falta)
 		frappe.set_user("Guest")
 		bt.completar(
 			bt._token_do_cadastro(nome),
-			json.dumps({"cnpj": CNPJ, "razao_social": "R ME", "pix": CNPJ, "ctps_pdf": pdf_data_url()}),
+			json.dumps(
+				{
+					"data_nascimento": "1990-01-01",
+					"endereco_logradouro": "Rua B",
+					"endereco_cidade": "Vila Velha",
+					"endereco_uf": "ES",
+					"nis": "12345678901",
+					"ctps_pdf": pdf_data_url(),
+				}
+			),
 		)
 		frappe.set_user(self.rh)
 		self.assertEqual(bt.aprovar_rh(nome)["etapa"], tl.BANCO_ATIVO)
@@ -290,6 +364,11 @@ class TestTalentosV2(FrappeTestCase):
 				"razao_social": "X ME",
 				"pix": CNPJ,
 				"ctps_pdf": "/private/files/x.pdf",
+				"cref_foto": "/private/files/c.png",
+				"data_nascimento": "1990-01-01",
+				"endereco_logradouro": "Rua C",
+				"endereco_cidade": "Vitória",
+				"endereco_uf": "ES",
 			},
 		)
 		frappe.set_user(self.rh)
@@ -383,3 +462,114 @@ class TestTalentosV2(FrappeTestCase):
 			company=EMPRESA, designation=self.professor.name, data=today(), periodos="[]", modalidades=""
 		)
 		self.assertNotIn(pr.name, cob.prestadores_da_vaga(vaga))
+
+	# ------------------------------------------------------------------ v3 (docs/PRD-banco-talentos-v3.md)
+
+	def test_v3_sem_triagem_vai_direto_para_a_entrevista(self):
+		frappe.db.set_single_value(talentos.CONFIG, "triagem_ligada", 0)
+		frappe.clear_document_cache(talentos.CONFIG, talentos.CONFIG)
+		nome = self.cadastrar()
+		pr = frappe.get_doc("Prestador Eventual", nome)
+		self.assertEqual((pr.etapa, pr.triagem_motivo), (tl.ENTREVISTA, bt.PASSAGEM_DIRETA))
+
+	def test_v3_entrevista_rapida_com_perfil_e_link_na_hora(self):
+		nome = self.cadastrar()
+		frappe.db.set_value("Prestador Eventual", nome, {"triagem_liberada": 1, "etapa": tl.ENTREVISTA})
+		perfil = {
+			**self.perfil(),
+			"modalidade": "PJ Microempresa (ME)",
+			"observacoes": "Boa conversa",
+			"bairro": "Centro",
+		}
+		r = ent.entrevista_rapida(
+			nome, dict.fromkeys(tl.CRITERIOS, 5), talentos.checklist(), aprovar=1, perfil=perfil
+		)
+		self.assertEqual(r["etapa"], tl.VALIDACAO)
+		pr = frappe.get_doc("Prestador Eventual", nome)
+		self.assertEqual(
+			(pr.modalidade_sugerida, pr.modalidade, pr.observacoes_entrevista, pr.bairro),
+			("PJ Microempresa (ME)", "PJ Microempresa (ME)", "Boa conversa", "Centro"),
+		)
+		self.assertEqual(
+			frappe.db.get_value("Agenda de Entrevista", {"prestador": nome}, "situacao"), ent.REALIZADA
+		)
+		self.assertIn("/ponto/talentos-completar?t=", self.mock.enviadas[-1]["text"])
+		gaveta = bt.talento(nome)
+		self.assertEqual(gaveta["tipo"], tl.PJ)
+		self.assertIn("Spinning", gaveta["opcoes_aula"])
+		self.assertNotIn(CNPJ, json.dumps(gaveta["resumo_rh"]))  # conta e PIX nunca aparecem
+
+	def test_v3_cascata_por_turno_aula_e_estrelas(self):
+		bom = self._ativo(self.professor.name, "PJ Microempresa (ME)")
+		medio = self._ativo(self.professor.name, "PJ Microempresa (ME)")
+		frappe.db.set_value("Prestador Eventual", bom.name, "nota_plantoes", 4.8)
+		frappe.db.set_value("Prestador Eventual", medio.name, "nota_plantoes", 3.9)
+		so_manha = self._ativo(self.professor.name, "PJ Microempresa (ME)")
+		frappe.db.set_value("Prestador Eventual", so_manha.name, {"turnos": "Manhã", "nota_plantoes": 5})
+		terca = add_days(getdate(today()), 7 - getdate(today()).weekday() + 1)  # uma terça-feira à frente
+		vaga = frappe._dict(
+			company=EMPRESA,
+			designation=self.professor.name,
+			data=terca,
+			periodos=json.dumps([["19:00", "20:00"]]),
+			modalidades="",
+			modalidade_aula="spinning",
+		)
+		ordem = [n for n in cob.prestadores_da_vaga(vaga) if n in (bom.name, medio.name, so_manha.name)]
+		self.assertEqual(ordem, [bom.name, medio.name])  # a noite não serve a quem só faz manhã
+		self.assertEqual(
+			[
+				n
+				for n in cob.prestadores_da_vaga(frappe._dict(vaga, modalidade_aula="Pilates"))
+				if n == bom.name
+			],
+			[],
+		)
+
+	def test_v3_convocacao_rapida_so_banco_de_talentos(self):
+		pr = self._ativo(self.professor.name, "PJ Microempresa (ME)")
+		amanha = add_days(getdate(today()), 1)
+		with patch.object(cob.c, "no_horario_de_envio", return_value=True):
+			r = cob.convocacao_rapida(pr.name, EMPRESA, str(amanha), "09:00", "10:00")
+			vaga = frappe.get_doc("Vaga de Cobertura", r["name"])
+			self.assertEqual((vaga.nivel, vaga.so_banco_talentos), (c.BANCO, 1))
+			self.assertEqual([o.prestador for o in vaga.ofertas], [pr.name])
+			cob.rodada(vaga.name, now_datetime() + timedelta(hours=3))
+		vaga.reload()
+		self.assertFalse([o for o in vaga.ofertas if o.nivel != c.BANCO])  # nada aos internos
+
+	def test_v3_nfse_do_pj_pelo_link_e_baixa(self):
+		from hrms_secullum_brasil.apuracao import nfse_pj
+
+		pr = self._ativo(self.professor.name, "PJ Microempresa (ME)")
+		dia = getdate(today()).replace(day=1)
+		plantao = frappe.get_doc(
+			{
+				"doctype": "Plantao Eventual",
+				"prestador": pr.name,
+				"company": EMPRESA,
+				"data": dia,
+				"inicio": "08:00",
+				"fim": "10:00",
+				"situacao": c.REALIZADO,
+				"modalidade": "PJ Microempresa (ME)",
+				"valor": 100,
+			}
+		).insert(ignore_permissions=True)
+		mes = f"{dia:%Y-%m}"
+		frappe.set_user(self.rh)
+		with self.assertRaises(frappe.ValidationError):
+			nfse_pj.baixar(pr.name, EMPRESA, mes)  # sem nota
+		self.assertIn("/ponto/nfse?t=", nfse_pj.link(pr.name, EMPRESA, mes))
+		frappe.set_user("Guest")
+		t = nfse_pj._token(pr.name, EMPRESA, mes)
+		self.assertEqual(nfse_pj.dados(t)["total"], 100.0)
+		with self.assertRaises(frappe.AuthenticationError):
+			nfse_pj.dados(t[:-2] + "xx")
+		self.assertEqual(nfse_pj.enviar(t, "123", pdf_data_url())["plantoes"], 1)
+		frappe.set_user(self.rh)
+		self.assertEqual(nfse_pj.painel(EMPRESA, mes)[0]["situacao"], "NFS-e recebida")
+		nfse_pj.baixar(pr.name, EMPRESA, mes)
+		self.assertEqual(
+			frappe.db.get_value("Plantao Eventual", plantao.name, ["pago", "nfse_numero"]), (1, "123")
+		)

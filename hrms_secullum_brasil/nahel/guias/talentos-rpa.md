@@ -23,12 +23,13 @@ do mês para a contabilidade.
 - Onde acessar: [[desk-lista:Tabela Fiscal Autonomo|Tabela fiscal do autônomo]]
 
 ### Consolidar
-- O que fazer: na aba **Pagamentos**, marque os plantões do autônomo e clique em **Consolidar RPA**. Sai um RPA por
-  pessoa e por mês do serviço, em Prévia.
+- O que fazer: na aba **Pagamentos** → **Autônomos (RPA)**, clique em **Consolidar todos** do mês (ou marque os
+  plantões e **Consolidar RPA**). Sai um RPA por pessoa e por mês do serviço, em Prévia.
 - Onde acessar: [[painel:banco-talentos|Banco de Talentos]]
 
 ### Programar e baixar o PIX
-- O que fazer: **Programar PIX** com a data prevista mostra o valor a pagar. Depois do PIX, **Baixar pagamento** com
+- O que fazer: **Pagar hoje** mostra o líquido e a chave PIX (com **Copiar**); feito o PIX, **PIX feito: baixar**.
+  Para outro dia, **Agendar data futura** mostra o valor e, depois do PIX, **Baixar pagamento** com
   a data real: o RPA ganha o número, o PDF vai ao prestador (e-mail e WhatsApp, com o link para confirmar o
   recebimento) e o dossiê ao administrador e ao RH. Se o IR mudar pela data, a diferença fica para o próximo RPA.
   O financeiro faz o mesmo pelo Desk.

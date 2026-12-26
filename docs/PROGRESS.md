@@ -22,6 +22,23 @@ Registro de andamento por etapa (PRD, Seção 11). Atualizar ao final de cada et
 
 
 
+## Banco de Talentos v3 (26/12/2026) — docs/PRD-banco-talentos-v3.md
+
+- Captação em uma tela no QR Code (código de 4 dígitos com envio automático; a regra do projeto, antes eram 6) e
+  passagem direta para a Entrevista quando a triagem automática está desligada.
+- Gaveta do candidato: perfil conferido pelo gerente (cargo, turnos, CEP/bairro/e-mail, CREF com validade e aulas,
+  modalidade sugerida, observações), entrevista rápida (Modo A) ou por vídeo com 1 horário (Modo B), "Marcar todos",
+  resumo do RH sem conta/PIX e `DialogoTexto` no lugar do `window.prompt`. Ao aprovar, o link de complemento sai na
+  hora; o complemento pede por tipo (PJ, autônomo com dados do RPA/eSocial, CLT com CTPS).
+- Cascata por turno, aula e estrelas; "Nova convocação rápida" (vaga só do Banco de Talentos); contador X/6, liberar
+  limite, documentos e CREF no cartão do Banco Ativo (aba "Limite do mês" retirada); N+1 da `lista` corrigido.
+- Plantões: estrelas e horário na linha, "Faltou", "Confirmar selecionados".
+- Pagamentos: Autônomos (consolidar o mês, "Pagar hoje" com o PIX copiável, agendar) e PJ/MEI (uma NFS-e por mês pelo
+  link `/ponto/nfse` ou anexada pelo RH, baixa só com a nota).
+- Mudança de comportamento: o PJ não manda mais a CTPS (só a CLT); o autônomo passa a informar nascimento e endereço
+  antes da aprovação do RH (o RPA e a exportação já pediam).
+- Testes: 1837 pytest (engine + integrações); Frappe `test_talentos_v2` 13 OK (5 casos `test_v3_*`), `test_cobertura` 14 OK, `test_rpa` 9 OK; `yarn lint` e `yarn build` ok. Pendência antiga: `test_tarefas` falha por acúmulo de dados no banco de testes (resumo com 1.496 itens), sem relação com esta etapa.
+
 ## Consignados do mês para a contabilidade (23/12/2026)
 
 - docs/prd_consignados_mensais_para_contabilidade.md. Tela `/ponto/consignados` (só RH Ponto e System Manager; o

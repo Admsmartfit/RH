@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="robots" content="noindex" />
+	<title>Enviar a NFS-e</title>
+	<style>
+		:root { --fundo: #f8fafc; --texto: #0f172a; --suave: #475569; --borda: #94a3b8; --primario: #1d4ed8; --perigo: #b91c1c; --ok: #15803d; --campo: #ffffff; }
+		@media (prefers-color-scheme: dark) { :root { --fundo: #0f172a; --texto: #f1f5f9; --suave: #b6c2d3; --borda: #64748b; --primario: #93c5fd; --perigo: #fca5a5; --ok: #86efac; --campo: #1e293b; } }
+		* { box-sizing: border-box; }
+		body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: var(--fundo); color: var(--texto); }
+		main { max-width: 34rem; margin: 0 auto; padding: 1rem; }
+		h1 { font-size: 1.3rem; }
+		h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+		label { display: block; margin-top: 0.75rem; font-weight: 600; font-size: 0.95rem; }
+		input { display: block; width: 100%; min-height: 44px; margin-top: 0.25rem; padding: 0.4rem 0.6rem; border: 1px solid var(--borda); border-radius: 0.375rem; background: var(--campo); color: var(--texto); font: inherit; }
+		.dois { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.75rem; }
+		button { min-height: 48px; width: 100%; margin-top: 1.25rem; padding: 0.5rem 1rem; border-radius: 0.375rem; border: 1px solid var(--primario); background: var(--primario); color: var(--fundo); font: inherit; font-weight: 600; cursor: pointer; }
+		button:disabled { opacity: 0.6; }
+		.suave { color: var(--suave); font-size: 0.9rem; font-weight: 400; } .erro { color: var(--perigo); } .ok { color: var(--ok); font-weight: 600; }
+	</style>
+</head>
+<body>
+{{ faixa_teste or "" }}
+	<main>
+		<h1>Enviar a NFS-e do mês</h1>
+		<p id="cabecalho" class="suave">Carregando…</p>
+		<ul id="plantoes" class="suave"></ul>
+		<form id="form" hidden novalidate>
+			<label>Número da NFS-e<input name="numero" required /></label>
+			<label>PDF ou XML da nota<input name="arquivo" type="file" accept="application/pdf,application/xml,text/xml,.xml,image/*" required /></label>
+			<p class="suave">Uma nota só, com o valor total de todos os plantões acima.</p>
+			<button type="submit" id="enviar">Enviar a nota</button>
+		</form>
+		<p id="status" role="status" aria-live="polite"></p>
+	</main>
+	<script>
+		const API = "/api/method/hrms_secullum_brasil.apuracao.nfse_pj";
+		const t = new URLSearchParams(location.search).get("t") || "";
+		const CSRF = "{{ csrf_token or '' }}";
+		const $ = (id) => document.getElementById(id);
+		const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+		const dataBR = (d) => d.split("-").reverse().join("/");
+		function status(texto, classe) {
+			$("status").className = classe || "";
+			$("status").textContent = texto || "";
+		}
+		function erroDoServidor(corpo) {
+			try {
+				const msgs = JSON.parse(corpo._server_messages || "[]").map((m) => JSON.parse(m).message);
+				return msgs.join(" ").replace(/<[^>]+>/g, " ") || "";
+			} catch (e) {
+				return "";
+			}
+		}
+		const lerArquivo = (arquivo) =>
+			new Promise((ok, falha) => {
+				if (!arquivo) return falha(new Error("Anexe o PDF ou o XML da nota."));
+				if (arquivo.size > 5 * 1024 * 1024) return falha(new Error("Arquivo muito grande (máximo 5 MB)."));
+				const leitor = new FileReader();
+				leitor.onload = () => {
+					let url = String(leitor.result);
+					// alguns celulares mandam o XML sem tipo
+					if (/\.xml$/i.test(arquivo.name) && url.startsWith("data:;")) url = url.replace("data:;", "data:application/xml;");
+					ok(url);
+				};
+				leitor.onerror = () => falha(new Error("Não foi possível ler o arquivo."));
+				leitor.readAsDataURL(arquivo);
+			});
+		async function carregar() {
+			const r = await fetch(`${API}.dados?t=${encodeURIComponent(t)}`);
+			const corpo = await r.json().catch(() => ({}));
+			if (!r.ok) {
+				$("cabecalho").className = "erro";
+				$("cabecalho").textContent = "Link inválido. Fale com a unidade.";
+				return;
+			}
+			const d = corpo.message;
+			const [ano, mes] = d.competencia.split("-");
+			$("cabecalho").textContent = `${d.nome}, plantões de ${mes}/${ano} na ${d.empresa}: total ${brl(d.total)}.`;
+			$("plantoes").replaceChildren(...d.plantoes.map((p) => Object.assign(document.createElement("li"), { textContent: `${dataBR(p.data)} · ${brl(p.valor)}` })));
+			if (!d.aberto) {
+				status("Os plantões deste mês já foram pagos.", "ok");
+				return;
+			}
+			if (d.enviada) status("A nota deste mês já foi recebida. Se precisar corrigir, envie de novo.", "suave");
+			$("form").hidden = false;
+		}
+		$("form").addEventListener("submit", async (ev) => {
+			ev.preventDefault();
+			const f = ev.target;
+			$("enviar").disabled = true;
+			status("Enviando…", "suave");
+			try {
+				const arquivo = await lerArquivo(f.arquivo.files[0]);
+				const r = await fetch(`${API}.enviar`, {
+					method: "POST",
+					headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": CSRF },
+					body: JSON.stringify({ t, numero: f.numero.value.trim(), arquivo }),
+				});
+				const corpo = await r.json().catch(() => ({}));
+				if (!r.ok) throw new Error(erroDoServidor(corpo) || "Não foi possível enviar.");
+				$("form").hidden = true;
+				status("Nota recebida! O pagamento é feito depois da conferência.", "ok");
+			} catch (e) {
+				status(e.message, "erro");
+			} finally {
+				$("enviar").disabled = false;
+			}
+		});
+		carregar();
+	</script>
+</body>
+</html>

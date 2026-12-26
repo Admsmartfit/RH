@@ -65,6 +65,8 @@
   "aprovado_rh_em",
   "estrelas_section",
   "nota_entrevista",
+  "modalidade_sugerida",
+  "observacoes_entrevista",
   "nota_plantoes",
   "plantoes_avaliados",
   "rpa_section",
@@ -450,6 +452,18 @@
    "read_only": 1
   },
   {
+   "fieldname": "modalidade_sugerida",
+   "fieldtype": "Link",
+   "label": "Modalidade sugerida pelo gerente",
+   "options": "Modalidade de Contratacao",
+   "read_only": 1
+  },
+  {
+   "fieldname": "observacoes_entrevista",
+   "fieldtype": "Small Text",
+   "label": "Observações da entrevista"
+  },
+  {
    "fieldname": "nota_plantoes",
    "fieldtype": "Float",
    "label": "Média dos plantões",
@@ -535,7 +549,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-27 12:00:00.000000",
+ "modified": "2026-12-26 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Apuracao",
  "name": "Prestador Eventual",

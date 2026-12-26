@@ -1,6 +1,6 @@
 """Página sem login do cadastro no Banco de Talentos (QR Code da unidade; docs/PRD-substituicoes.md, 6.1).
 
-Formulário, aceite do termo e código de 6 dígitos no celular. Os dados vão para `apuracao.banco_talentos`.
+Tela única (docs/PRD-banco-talentos-v3.md, RF-01), aceite do termo e código de 4 dígitos no celular. Os dados vão para `apuracao.banco_talentos`.
 """
 
 from hrms_secullum_brasil.utils.sem_login import preparar

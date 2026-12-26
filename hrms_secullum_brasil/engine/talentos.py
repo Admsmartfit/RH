@@ -76,70 +76,150 @@ def pode_recandidatar(recusado_em: date | None, hoje: date) -> tuple[bool, date 
 	return hoje >= libera, libera
 
 
-# ------------------------------------------------------------------ cadastro (wizard)
+# ------------------------------------------------------------------ cadastro (captação expressa, entrevista, complemento)
 
 MANHA, TARDE, NOITE, FDS, VARIADO = "Manhã", "Tarde", "Noite", "FDS", "Variado"
 TURNOS = (MANHA, TARDE, NOITE, FDS, VARIADO)
 
 
-def erros_do_passo(passo: int, dados: dict, pede_cref: bool, hoje: date) -> list[str]:
-	"""O que falta em cada passo do wizard do QR Code (1 = quem é você, 2 = cargo, 3 = disponibilidade e aceite).
-	CNPJ e conta ficam para o "completar cadastro", depois da entrevista."""
+def _email_invalido(dados: dict) -> bool:
+	email = str(dados.get("email") or "").strip()
+	return bool(email) and ("@" not in email or "." not in email.split("@")[-1])
+
+
+def erros_captacao_expressa(dados: dict, pede_cref: bool) -> list[str]:
+	"""A tela única do QR Code (docs/PRD-banco-talentos-v3.md, RF-01): nome, CPF, celular, cargo, CREF (só o número,
+	quando o cargo pede) e o aceite. Turnos são opcionais aqui: o gerente define na entrevista."""
 	erros: list[str] = []
-	if passo == 1:
-		if not str(dados.get("nome") or "").strip():
-			erros.append("Informe o nome completo.")
-		if not cpf_valido(dados.get("cpf") or ""):
-			erros.append("CPF inválido.")
-		if len(somente_digitos(dados.get("celular"))) not in (10, 11, 12, 13):
-			erros.append("Celular inválido (com DDD).")
-		email = str(dados.get("email") or "").strip()
-		if email and ("@" not in email or "." not in email.split("@")[-1]):
-			erros.append("E-mail inválido.")
-		if len(somente_digitos(dados.get("cep"))) != 8 and not str(dados.get("bairro") or "").strip():
-			erros.append("Informe o CEP ou o bairro.")
-	elif passo == 2:
-		if not dados.get("cargo"):
-			erros.append("Escolha o cargo.")
-		if pede_cref:
-			if not str(dados.get("cref_numero") or "").strip():
-				erros.append("Informe o número do CREF.")
-			validade = dados.get("cref_validade")
-			if not validade:
-				erros.append("Informe a validade do CREF.")
-			elif isinstance(validade, date) and validade < hoje:
-				erros.append("O CREF está vencido.")
-			if not dados.get("foto_cref"):
-				erros.append("Envie a foto do CREF.")
-			if not dados.get("modalidades_aula"):
-				erros.append("Escolha ao menos uma modalidade de aula.")
-	elif passo == 3:
-		turnos = [t for t in dados.get("turnos") or [] if t in TURNOS]
-		if not turnos and not dados.get("plantao_total"):
-			erros.append("Escolha ao menos um turno ou marque Plantão Total.")
-		if not dados.get("aceite"):
-			erros.append("Leia e aceite o termo.")
-	else:
-		erros.append("Passo inválido.")
+	if not str(dados.get("nome") or "").strip():
+		erros.append("Informe o nome completo.")
+	if not cpf_valido(dados.get("cpf") or ""):
+		erros.append("CPF inválido.")
+	if len(somente_digitos(dados.get("celular"))) not in (10, 11, 12, 13):
+		erros.append("Celular inválido (com DDD).")
+	if not dados.get("cargo"):
+		erros.append("Escolha o cargo.")
+	if pede_cref and not str(dados.get("cref_numero") or "").strip():
+		erros.append("Informe o número do CREF.")
+	if _email_invalido(dados):
+		erros.append("E-mail inválido.")
+	if not dados.get("aceite"):
+		erros.append("Leia e aceite o termo.")
 	return erros
 
 
-def erros_do_complemento(dados: dict, precisa_cnpj: bool, pede_ctps: bool) -> list[str]:
-	"""O "completar cadastro" (depois da aprovação na entrevista): CNPJ e conta só para quem recebe como PJ."""
+def erros_dados_entrevista_gerente(dados: dict, pede_cref: bool, hoje: date) -> list[str]:
+	"""O que o gerente confere na entrevista antes de aprovar (RF-03): turnos (ou Plantão Total) e, para professor,
+	CREF com validade em dia e as modalidades de aula."""
+	erros: list[str] = []
+	if not dados.get("cargo"):
+		erros.append("Confirme o cargo.")
+	turnos = [t for t in dados.get("turnos") or [] if t in TURNOS]
+	if not turnos and not dados.get("plantao_total"):
+		erros.append("Marque ao menos um turno ou Plantão Total.")
+	if _email_invalido(dados):
+		erros.append("E-mail inválido.")
+	if pede_cref:
+		if not str(dados.get("cref_numero") or "").strip():
+			erros.append("Informe o número do CREF.")
+		validade = dados.get("cref_validade")
+		if not validade:
+			erros.append("Informe a validade do CREF.")
+		elif isinstance(validade, date) and validade < hoje:
+			erros.append("O CREF está vencido.")
+		if not dados.get("modalidades_aula"):
+			erros.append("Escolha ao menos uma modalidade de aula.")
+	return erros
+
+
+PJ, AUTONOMO, CLT = "PJ", "Autônomo", "CLT"
+
+
+def _tem_conta(dados: dict) -> bool:
+	return bool(
+		str(dados.get("pix") or "").strip()
+		or (dados.get("banco") and dados.get("agencia") and dados.get("conta"))
+	)
+
+
+def erros_do_complemento(
+	dados: dict, tipo: str | None, pede_ctps: bool, pede_foto_cref: bool = False
+) -> list[str]:
+	"""O "completar cadastro" depois da entrevista (RF-04), pelo tipo da modalidade:
+	- PJ (ME/MEI): CNPJ, razão social e PIX ou conta do CNPJ;
+	- Autônomo (RPA): PIX ou conta, nascimento e endereço com cidade/UF (o RPA e a exportação ao eSocial pedem);
+	- CLT: nascimento e endereço (ficha de admissão) e a CTPS quando o cargo pede.
+	Professor sem a foto do CREF envia aqui. Sem modalidade (tipo None), só o que o cargo pede."""
 	erros = []
-	if precisa_cnpj:
+	if tipo == PJ:
 		if not cnpj_valido(dados.get("cnpj")):
 			erros.append("CNPJ inválido.")
 		if not str(dados.get("razao_social") or "").strip():
 			erros.append("Informe a razão social.")
-		if not (
-			str(dados.get("pix") or "").strip()
-			or (dados.get("banco") and dados.get("agencia") and dados.get("conta"))
-		):
+		if not _tem_conta(dados):
 			erros.append("Informe a chave PIX ou banco, agência e conta do CNPJ.")
-	if pede_ctps and not dados.get("ctps_pdf"):
+	if tipo == AUTONOMO and not _tem_conta(dados):
+		erros.append("Informe a chave PIX ou banco, agência e conta.")
+	if tipo in (AUTONOMO, CLT):
+		if not dados.get("data_nascimento"):
+			erros.append("Informe a data de nascimento.")
+		if not str(dados.get("endereco_logradouro") or "").strip():
+			erros.append("Informe o endereço.")
+		if (
+			not str(dados.get("endereco_cidade") or "").strip()
+			or len(str(dados.get("endereco_uf") or "").strip()) != 2
+		):
+			erros.append("Informe a cidade e a UF.")
+		nis = somente_digitos(dados.get("nis"))
+		if nis and len(nis) != 11:
+			erros.append("NIS/PIS deve ter 11 dígitos.")
+		if int(dados.get("dependentes_ir") or 0) < 0:
+			erros.append("Dependentes de IR não pode ser negativo.")
+	if tipo == CLT and pede_ctps and not dados.get("ctps_pdf"):
 		erros.append("Envie o PDF da CTPS Digital.")
+	if tipo is None and pede_ctps and not dados.get("ctps_pdf"):
+		erros.append("Envie o PDF da CTPS Digital.")
+	if pede_foto_cref and not dados.get("foto_cref"):
+		erros.append("Envie a foto ou o PDF do CREF.")
 	return erros
+
+
+@dataclass(frozen=True)
+class Elegivel:
+	"""Talento do Banco Ativo candidato a uma vaga (já passou nas travas do engine/cobertura)."""
+
+	nome: str
+	turnos: tuple[str, ...] = ()
+	plantao_total: bool = False
+	modalidades_aula: tuple[str, ...] = ()
+	nota_plantoes: Decimal | None = None
+	nota_entrevista: Decimal | None = None
+	plantoes_mes: int = 0
+	nome_exibicao: str = ""
+
+
+def ordenar_prestadores_elegiveis(
+	talentos_: Iterable[Elegivel], inicio: datetime, modalidade_aula: str | None = None
+) -> list[str]:
+	"""Cascata da vaga (RF-05): só quem atende o turno (`disponivel_no_turno`) e, se a vaga pede, a aula; os melhores
+	primeiro (nota dos plantões, senão a da entrevista), depois quem fez menos plantões no mês e o nome."""
+	aula = (modalidade_aula or "").strip().lower()
+	elegiveis = [
+		t
+		for t in talentos_
+		if disponivel_no_turno(t.turnos, t.plantao_total, inicio)
+		and (not aula or aula in {m.strip().lower() for m in t.modalidades_aula})
+	]
+
+	def chave(t: Elegivel):
+		nota = t.nota_plantoes if t.nota_plantoes is not None else t.nota_entrevista
+		return (
+			-(Decimal(str(nota)) if nota is not None else Decimal(0)),
+			t.plantoes_mes,
+			t.nome_exibicao or t.nome,
+		)
+
+	return [t.nome for t in sorted(elegiveis, key=chave)]
 
 
 def disponivel_no_turno(turnos: Iterable[str], plantao_total: bool, inicio: datetime) -> bool:

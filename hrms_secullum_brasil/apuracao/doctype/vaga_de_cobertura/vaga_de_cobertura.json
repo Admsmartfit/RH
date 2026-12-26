@@ -28,7 +28,9 @@
   "aviso_horario",
   "ofertas_section",
   "ofertas",
-  "modalidades"
+  "modalidades",
+  "modalidade_aula",
+  "so_banco_talentos"
  ],
  "fields": [
   {
@@ -199,10 +201,24 @@
    "fieldtype": "Small Text",
    "label": "Modalidades aceitas no Banco de Talentos",
    "description": "Vazio = todas as não-CLT. Uma por linha."
+  },
+  {
+   "fieldname": "modalidade_aula",
+   "fieldtype": "Data",
+   "label": "Aula (opcional)",
+   "description": "Só professores aptos nesta aula recebem a oferta (ex.: Spinning)."
+  },
+  {
+   "default": "0",
+   "description": "Convocação rápida (SOS): a oferta vai só ao talento escolhido; a cascata não oferece aos internos.",
+   "fieldname": "so_banco_talentos",
+   "fieldtype": "Check",
+   "label": "Só Banco de Talentos",
+   "read_only": 1
   }
  ],
  "links": [],
- "modified": "2026-11-20 12:00:00.000000",
+ "modified": "2026-12-26 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Apuracao",
  "name": "Vaga de Cobertura",

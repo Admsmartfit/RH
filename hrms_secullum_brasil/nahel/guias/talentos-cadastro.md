@@ -3,8 +3,8 @@ id: talentos-cadastro
 titulo: "Banco de Talentos: QR Code, triagem, entrevista e dupla aprovação"
 publico: RH, Gestor
 tema: Banco de Talentos
-palavras_chave: banco de talentos, prestador, professor, recepcao, limpeza, pj, qr code, cref, aprovar, credenciamento, entrevista, google meet, funil, triagem, modalidade, informal, mei, estrelas
-manual: PRD-banco-talentos-v2.md
+palavras_chave: banco de talentos, entrevista rapida, perfil, completar cadastro, prestador, professor, recepcao, limpeza, pj, qr code, cref, aprovar, credenciamento, entrevista, google meet, funil, triagem, modalidade, informal, mei, estrelas
+manual: PRD-banco-talentos-v3.md
 telas: banco-talentos
 ---
 ## Objetivo
@@ -23,14 +23,18 @@ contratação e as duas aprovações (gerente e RH). Só quem está no Banco Ati
 - Onde acessar: [[desk-lista:Modalidade de Contratacao|Modalidades de contratação]]
 
 ### Imprimir o QR Code
-- O que fazer: escolha a empresa no filtro e clique em **QR Code da unidade** → **Imprimir**. O candidato faz o
-  cadastro em 3 passos e confirma o celular com um código.
+- O que fazer: escolha a empresa no filtro e clique em **QR Code da unidade** → **Imprimir**. O candidato preenche
+  uma tela só (nome, CPF, celular, cargo e, do professor, o número do CREF) e confirma o celular com o código de 4
+  dígitos. Com a triagem automática desligada, ele vai direto para a Entrevista.
 - Onde acessar: [[painel:banco-talentos|Banco de Talentos]]
 
 ### Triagem e entrevista
-- O que fazer: na aba **Funil**, abra o cartão. Na Triagem, o RH clica em **Liberar para a entrevista** (enquanto
-  a triagem automática não existe). Na Entrevista, proponha de 2 a 6 horários: o candidato escolhe pelo WhatsApp e
-  o Google Meet é criado na agenda Google da empresa. Depois, dê as estrelas e clique em **Aprovar (gerente)**.
+- O que fazer: na aba **Funil**, abra o cartão. Na Triagem (só com a triagem automática ligada), o RH clica em
+  **Liberar para a entrevista**. Na Entrevista, confira o **Perfil do candidato** (cargo, turnos, CEP, bairro,
+  e-mail; do professor, CREF com validade e as aulas; a modalidade sugerida e as observações). Já conversou com ele?
+  Dê as estrelas, **Marcar todos** no checklist e **Entrevista feita: aprovar** (Modo A). Por vídeo: um horário
+  basta (Modo B); o Google Meet é criado quando o candidato confirma. Ao aprovar, o link para completar o cadastro
+  sai na hora.
 - Onde acessar: [[painel:banco-talentos|Banco de Talentos]]
 
 ### Agenda Google (Meet)
@@ -39,8 +43,10 @@ contratação e as duas aprovações (gerente e RH). Só quem está no Banco Ati
 - Onde acessar: [[desk:Configuracao Banco de Talentos]]
 
 ### Validação do RH
-- O que fazer: em Validação, escolha a **modalidade** (MEI é bloqueado para professor; Informal só o
-  administrador). Se faltar CNPJ, conta ou CTPS, o candidato recebe o link para completar. Depois, **Aprovar (RH)**.
+- O que fazer: em Validação, confira o resumo e a **modalidade** (MEI é bloqueado para professor; Informal só
+  administrador, RH e financeiro). O link pede por tipo: PJ (CNPJ, razão social e PIX), autônomo (PIX, nascimento,
+  endereço e dependentes) e CLT (nascimento, endereço, PIS e CTPS); o professor sem foto do CREF manda também.
+  Com tudo completo, **Aprovar (RH)**.
 - Onde acessar: [[painel:banco-talentos|Banco de Talentos]]
 
 ## Como testar

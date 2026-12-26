@@ -408,6 +408,22 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
 - Mensagens do funil ao candidato saem por `banco_talentos._mensagem` (`whatsapp.enviar`, manual, na hora); textos
   neutros no engine.
 
+## Banco de Talentos v3 — docs/PRD-banco-talentos-v3.md
+
+- **Captação em uma tela** (`www/talentos.html`, `banco_talentos.cadastrar`): nome, CPF, celular, cargo, CREF (número)
+  e turnos; código de 4 dígitos por `sem_login.gerar_codigo`. Com a triagem desligada, a confirmação passa direto para
+  a Entrevista (`PASSAGEM_DIRETA`). O resto do perfil é do gerente na entrevista (`banco_talentos.gravar_perfil`:
+  só as chaves enviadas mudam o cadastro; aprovar valida por `tl.erros_dados_entrevista_gerente`).
+- Entrevista: Modo A `entrevistas.entrevista_rapida` (Agenda Realizada agora) ou Modo B `propor` (1 a 6 horários);
+  aprovado → `mandar_link_completar`. O complemento é pelo tipo (`tipo_da_modalidade`: PJ, Autônomo, CLT) em
+  `tl.erros_do_complemento`; a gaveta nunca mostra conta nem PIX (`_resumo_para_o_rh`).
+- Cascata: `prestadores_da_vaga` → `tl.ordenar_prestadores_elegiveis` (turno, `modalidade_aula`, estrelas, plantões no
+  mês por `cobertura.plantoes_no_mes_de`). Convocação rápida só por `cobertura.convocacao_rapida` (vaga
+  `so_banco_talentos`: a `rodada` não oferece aos internos).
+- NFS-e do PJ: uma por prestador/empresa/mês do calendário, só por `apuracao/nfse_pj.py` (página `/ponto/nfse`, token
+  HMAC; o RH anexa por `nfse_pj.anexar`); pagamento do PJ só por `nfse_pj.baixar` (com a nota). Autônomo: "Pagar hoje"
+  = `rpa.programar` + `rpa.baixar` com a data de hoje; `rpa.consolidar_mes` junta o mês.
+
 ## RPA do autônomo — docs/PRD-rpa-autonomos.md
 
 - Regra pura em `engine/rpa.py` (quem gera RPA, tabela fiscal e `faltas_da_tabela`, INSS 11% com teto e outros

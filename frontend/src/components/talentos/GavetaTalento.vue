@@ -76,11 +76,15 @@
 							</div>
 						</template>
 						<form v-if="d.etapa === 'Entrevista' && (!e || ['Não compareceu', 'Cancelada', 'Aguardando candidato', 'Contraproposta'].includes(e.situacao))" class="mt-2 space-y-1" @submit.prevent="propor">
-							<p class="text-xs text-texto-suave">Proponha de 2 a 6 horários; o candidato escolhe pelo WhatsApp e o Google Meet é criado na hora.</p>
+							<p class="text-xs font-medium">Modo B: entrevista por vídeo</p>
+							<p class="text-xs text-texto-suave">Um horário basta (até 6); o candidato confirma pelo WhatsApp e o Google Meet é criado na hora.</p>
+							<div class="flex flex-wrap gap-1">
+								<button v-for="a in atalhos" :key="a.rotulo" type="button" class="botao-p" @click="usarAtalho(a)">{{ a.rotulo }}</button>
+							</div>
 							<div v-for="(_h, i) in horarios" :key="i" class="flex items-center gap-1">
 								<label class="sr-only" :for="`h-${i}`">Horário {{ i + 1 }}</label>
 								<input :id="`h-${i}`" v-model="horarios[i]" type="datetime-local" class="campo flex-1" />
-								<button v-if="horarios.length > 2" type="button" class="text-xs text-texto-suave" :aria-label="`Tirar o horário ${i + 1}`" @click="horarios.splice(i, 1)">✕</button>
+								<button v-if="horarios.length > 1" type="button" class="text-xs text-texto-suave" :aria-label="`Tirar o horário ${i + 1}`" @click="horarios.splice(i, 1)">✕</button>
 							</div>
 							<div class="flex flex-wrap items-center gap-2">
 								<button v-if="horarios.length < 6" type="button" class="botao-p" @click="horarios.push('')">+ horário</button>
@@ -93,10 +97,64 @@
 
 				<!-- direita: scorecard, modalidade, aprovação -->
 				<section class="space-y-3 text-sm" aria-label="Avaliação e contratação">
-					<form v-if="e && ['Marcada', 'Realizada'].includes(e.situacao) && d.etapa === 'Entrevista'" class="space-y-2 rounded-md border border-borda p-2" @submit.prevent="avaliar(1)">
-						<h3 class="text-xs font-semibold text-texto-suave">Scorecard da entrevista</h3>
+					<form v-if="['Entrevista', 'Validação'].includes(d.etapa)" class="space-y-2 rounded-md border border-borda p-2" data-testid="perfil-candidato" @submit.prevent="salvarPerfil">
+						<h3 class="text-xs font-semibold text-texto-suave">Perfil do candidato (confira na conversa)</h3>
+						<label class="flex flex-col text-xs">Cargo
+							<select v-model="perfil.cargo" class="campo"><option v-for="cg in d.cargos" :key="cg" :value="cg">{{ cg }}</option></select>
+						</label>
 						<fieldset>
-							<legend class="text-xs font-medium">Checklist de alinhamento</legend>
+							<legend class="text-xs font-medium">Turnos que pode trabalhar</legend>
+							<div class="flex flex-wrap gap-1">
+								<label v-for="t in d.opcoes_turnos" :key="t" class="flex items-center gap-1 rounded border border-borda px-2 py-0.5 text-xs">
+									<input v-model="perfil.turnos" type="checkbox" :value="t" /> {{ t }}
+								</label>
+								<label class="flex items-center gap-1 rounded border border-borda px-2 py-0.5 text-xs"><input v-model="perfil.plantao_total" type="checkbox" /> Plantão Total</label>
+							</div>
+						</fieldset>
+						<div class="grid grid-cols-3 gap-1">
+							<label class="flex flex-col text-xs">CEP<input v-model="perfil.cep" inputmode="numeric" class="campo" /></label>
+							<label class="col-span-2 flex flex-col text-xs">Bairro<input v-model="perfil.bairro" class="campo" /></label>
+						</div>
+						<label class="flex flex-col text-xs">E-mail<input v-model="perfil.email" type="email" class="campo" /></label>
+						<template v-if="d.pede_cref">
+							<div class="grid grid-cols-2 gap-1">
+								<label class="flex flex-col text-xs">Número do CREF<input v-model="perfil.cref_numero" class="campo" /></label>
+								<label class="flex flex-col text-xs">Validade do CREF<input v-model="perfil.cref_validade" type="date" class="campo" /></label>
+							</div>
+							<fieldset>
+								<legend class="text-xs font-medium">Modalidades de aula</legend>
+								<div class="flex flex-wrap gap-1">
+									<label v-for="a in opcoesAula" :key="a" class="flex items-center gap-1 rounded border border-borda px-2 py-0.5 text-xs">
+										<input v-model="perfil.modalidades_aula" type="checkbox" :value="a" /> {{ a }}
+									</label>
+								</div>
+								<div class="mt-1 flex gap-1">
+									<label class="sr-only" for="nova-aula">Outra aula</label>
+									<input id="nova-aula" v-model="aulaNova" class="campo flex-1 py-0.5" placeholder="outra aula (ex.: Pilates)" @keydown.enter.prevent="novaAula" />
+									<button type="button" class="botao-p" @click="novaAula">Incluir</button>
+								</div>
+							</fieldset>
+						</template>
+						<label class="flex flex-col text-xs">Modalidade de contratação sugerida
+							<select v-model="perfil.modalidade" class="campo">
+								<option value="">—</option>
+								<option v-for="m in d.modalidades.filter((x) => !x.bloqueada)" :key="m.nome" :value="m.nome">{{ m.nome }}</option>
+							</select>
+						</label>
+						<label class="flex flex-col text-xs">Observações da entrevista<textarea v-model="perfil.observacoes" rows="2" class="campo"></textarea></label>
+						<button type="submit" class="botao-p">Salvar o perfil</button>
+					</form>
+
+					<form v-if="d.etapa === 'Entrevista'" class="space-y-2 rounded-md border border-borda p-2" @submit.prevent="avaliar(1)">
+						<h3 class="text-xs font-semibold text-texto-suave">Scorecard da entrevista</h3>
+						<p v-if="!agendaAberta" class="rounded bg-superficie-suave p-1 text-xs">
+							Modo A: já conversou com o candidato (presencial, telefone ou chamada)? Avalie aqui; a entrevista fica registrada como realizada agora.
+						</p>
+						<fieldset>
+							<legend class="flex w-full items-center justify-between text-xs font-medium">
+								Checklist de alinhamento
+								<button type="button" class="botao-p" @click="marcados = [...d.checklist]">Marcar todos</button>
+							</legend>
 							<label v-for="item in d.checklist" :key="item" class="flex items-center gap-2"><input v-model="marcados" type="checkbox" :value="item" /> {{ item }}</label>
 						</fieldset>
 						<div v-for="criterio in d.criterios" :key="criterio">
@@ -123,7 +181,9 @@
 							<textarea v-model="justificativa" rows="2" class="campo"></textarea>
 						</label>
 						<div class="flex gap-2">
-							<button type="submit" class="rounded-md bg-primario-forte px-3 py-1.5 text-sm font-medium text-sobre-primario" data-testid="aprovar-entrevista">Aprovar (gerente)</button>
+							<button type="submit" class="rounded-md bg-primario-forte px-3 py-1.5 text-sm font-medium text-sobre-primario" data-testid="aprovar-entrevista">
+								{{ agendaAberta ? "Aprovar (gerente)" : "Entrevista feita: aprovar" }}
+							</button>
 							<button type="button" class="botao-p text-perigo-texto" @click="avaliar(0)">Reprovar</button>
 						</div>
 					</form>
@@ -149,6 +209,9 @@
 						<p v-if="d.falta.length" class="rounded bg-alerta-suave p-1 text-xs text-alerta-texto">
 							Falta o candidato completar (link enviado pelo WhatsApp): {{ d.falta.join(" ") }}
 						</p>
+						<dl v-if="rh && d.etapa === 'Validação'" class="grid grid-cols-[9rem_1fr] gap-x-2 rounded bg-superficie-suave p-2 text-xs" data-testid="resumo-rh">
+							<template v-for="l in d.resumo_rh" :key="l.rotulo"><dt class="text-texto-suave">{{ l.rotulo }}</dt><dd>{{ l.valor }}</dd></template>
+						</dl>
 						<p class="text-xs">
 							Gerente: {{ d.aprovado_gerente.em ? `${d.aprovado_gerente.por} em ${d.aprovado_gerente.em}` : "—" }} · RH:
 							{{ d.aprovado_rh.em ? `${d.aprovado_rh.por} em ${d.aprovado_rh.em}` : "—" }}
@@ -168,15 +231,26 @@
 				</section>
 			</div>
 		</aside>
+		<DialogoTexto
+			:aberto="!!dialogo"
+			:titulo="dialogo?.titulo || ''"
+			:descricao="dialogo?.descricao || ''"
+			:texto-inicial="dialogo?.inicial || ''"
+			:rotulo-confirmar="dialogo?.confirmar || 'Confirmar'"
+			:enviar="enviarDialogo"
+			@fechar="dialogo = null"
+			@concluido="dialogo = null"
+		/>
 	</div>
 </template>
 
 <script setup>
-// Gaveta do candidato (docs/PRD-banco-talentos-v2.md, seção 5): à esquerda os dados, a triagem e a entrevista (com o
+// Gaveta do candidato (docs/PRD-banco-talentos-v2.md, seção 5; v3: perfil, entrevista rápida e diálogo do motivo): à esquerda os dados, a triagem e a entrevista (com o
 // Google Meet); à direita o scorecard, a modalidade com o valor pago e a dupla aprovação. Regras no servidor
 // (apuracao/banco_talentos.py, apuracao/entrevistas.py, engine/talentos.py).
 import { computed, nextTick, onMounted, reactive, ref } from "vue";
 import { call, createResource } from "frappe-ui";
+import DialogoTexto from "@/components/DialogoTexto.vue";
 import { mensagem } from "@/utils/erros";
 import { moeda } from "@/utils/escalas";
 import { dataBR } from "@/utils/tempo";
@@ -189,18 +263,35 @@ const ENT = "hrms_secullum_brasil.apuracao.entrevistas";
 const painel = ref(null);
 const erro = ref("");
 const aviso = ref("");
-const horarios = ref(["", ""]);
+const horarios = ref([""]);
 const emailGerente = ref("");
 const combinado = ref("");
 const marcados = ref([]);
 const notas = reactive({});
 const justificativa = ref("");
+const perfil = reactive({ turnos: [], modalidades_aula: [] });
+const aulaNova = ref("");
+const dialogo = ref(null);
 
 const dados = createResource({
 	url: `${BT}.talento`,
 	makeParams: () => ({ prestador: props.nome }),
 	auto: true,
 	onSuccess: (x) => {
+		const p = x.perfil || {};
+		Object.assign(perfil, {
+			cargo: p.cargo || "",
+			turnos: [...(p.turnos || [])],
+			plantao_total: !!p.plantao_total,
+			email: p.email || "",
+			cep: p.cep || "",
+			bairro: p.bairro || "",
+			cref_numero: p.cref_numero || "",
+			cref_validade: p.cref_validade || "",
+			modalidades_aula: [...(p.modalidades_aula || [])],
+			modalidade: p.modalidade || "",
+			observacoes: p.observacoes || "",
+		});
 		if (x.entrevista) {
 			Object.assign(notas, Object.fromEntries(Object.entries(x.entrevista.notas || {}).filter(([, v]) => v)));
 			marcados.value = x.entrevista.checklist || [];
@@ -216,6 +307,39 @@ const media = computed(() => {
 	return Math.round((valores.reduce((a, b) => a + b, 0) / valores.length) * 100) / 100;
 });
 onMounted(() => nextTick(() => painel.value?.focus()));
+const opcoesAula = computed(() => [...new Set([...(d.value?.opcoes_aula || []), ...perfil.modalidades_aula])].sort());
+const agendaAberta = computed(() => !!e.value && ["Marcada", "Realizada"].includes(e.value.situacao));
+function novaAula() {
+	const a = aulaNova.value.trim();
+	if (a && !perfil.modalidades_aula.includes(a)) perfil.modalidades_aula.push(a);
+	aulaNova.value = "";
+}
+const perfilEnviado = () => ({ ...perfil, turnos: [...perfil.turnos], modalidades_aula: [...perfil.modalidades_aula] });
+const salvarPerfil = () => acao("salvar_perfil_entrevista", { perfil: perfilEnviado() }, "Perfil salvo.");
+
+// atalhos do Modo B: amanhã e depois de amanhã às 9h, 14h e 19h
+const dois = (n) => String(n).padStart(2, "0");
+const atalhos = [1, 2].flatMap((dias) =>
+	[9, 14, 19].map((hora) => {
+		const x = new Date();
+		x.setDate(x.getDate() + dias);
+		return { rotulo: `${dias === 1 ? "Amanhã" : "Depois de amanhã"} ${hora}h`, iso: `${x.getFullYear()}-${dois(x.getMonth() + 1)}-${dois(x.getDate())}T${dois(hora)}:00` };
+	})
+);
+function usarAtalho(a) {
+	const vazio = horarios.value.findIndex((h) => !h);
+	if (vazio >= 0) horarios.value[vazio] = a.iso;
+	else if (horarios.value.length < 6) horarios.value.push(a.iso);
+}
+
+async function enviarDialogo({ texto }) {
+	const dlg = dialogo.value;
+	const r = await call(dlg.metodo, dlg.params(texto));
+	aviso.value = dlg.ok;
+	emit("mudou");
+	await dados.reload();
+	return r;
+}
 
 async function chamar(metodo, params, texto) {
 	erro.value = "";
@@ -234,12 +358,24 @@ async function chamar(metodo, params, texto) {
 const acao = (metodo, extra, texto) => chamar(`${BT}.${metodo}`, { prestador: props.nome, ...extra }, texto);
 
 function liberar() {
-	const motivo = window.prompt("Liberar para a entrevista. Motivo (ex.: documentos conferidos):");
-	if (motivo?.trim()) acao("liberar_triagem", { motivo }, "Liberado para a entrevista.");
+	dialogo.value = {
+		titulo: "Liberar para a entrevista",
+		descricao: "Motivo (ex.: documentos conferidos).",
+		confirmar: "Liberar",
+		metodo: `${BT}.liberar_triagem`,
+		params: (motivo) => ({ prestador: props.nome, motivo }),
+		ok: "Liberado para a entrevista.",
+	};
 }
 function recusar(suspender) {
-	const motivo = window.prompt(suspender ? "Motivo da suspensão:" : "Motivo da recusa (o candidato só volta depois de 90 dias):");
-	if (motivo?.trim()) acao("recusar", { motivo, suspender }, suspender ? "Suspenso." : "Recusado.");
+	dialogo.value = {
+		titulo: suspender ? "Suspender o talento" : "Recusar o candidato",
+		descricao: suspender ? "Motivo da suspensão." : "Motivo da recusa (o candidato só volta depois de 90 dias).",
+		confirmar: suspender ? "Suspender" : "Recusar",
+		metodo: `${BT}.recusar`,
+		params: (motivo) => ({ prestador: props.nome, motivo, suspender }),
+		ok: suspender ? "Suspenso." : "Recusado.",
+	};
 }
 async function documentos() {
 	try {
@@ -264,16 +400,26 @@ function propor() {
 }
 const aceitarContraproposta = () => chamar(`${ENT}.aceitar_contraproposta`, { agenda: e.value.name, inicio: combinado.value.replace("T", " ") }, "Entrevista marcada.");
 function naoCompareceu(acaoNC) {
-	const motivo = acaoNC === "recusar" ? window.prompt("Motivo da recusa:", "não compareceu à entrevista") : "";
-	if (acaoNC === "recusar" && motivo === null) return;
-	chamar(`${ENT}.nao_compareceu`, { agenda: e.value.name, acao: acaoNC, motivo }, acaoNC === "recusar" ? "Recusado." : "Proponha novos horários.");
+	if (acaoNC !== "recusar") {
+		chamar(`${ENT}.nao_compareceu`, { agenda: e.value.name, acao: acaoNC, motivo: "" }, "Proponha novos horários.");
+		return;
+	}
+	const agenda = e.value.name;
+	dialogo.value = {
+		titulo: "Recusar: não compareceu",
+		inicial: "não compareceu à entrevista",
+		confirmar: "Recusar",
+		metodo: `${ENT}.nao_compareceu`,
+		params: (motivo) => ({ agenda, acao: "recusar", motivo }),
+		ok: "Recusado.",
+	};
 }
-const avaliar = (aprovar) =>
-	chamar(
-		`${ENT}.avaliar`,
-		{ agenda: e.value.name, notas: { ...notas }, checklist: marcados.value, justificativa: justificativa.value, aprovar },
-		aprovar ? "Entrevista aprovada: falta a validação do RH." : "Reprovado."
-	);
+function avaliar(aprovar) {
+	const base = { notas: { ...notas }, checklist: marcados.value, justificativa: justificativa.value, aprovar, perfil: perfilEnviado() };
+	const texto = aprovar ? "Entrevista aprovada: o link para completar o cadastro foi enviado e falta a validação do RH." : "Reprovado.";
+	if (agendaAberta.value) return chamar(`${ENT}.avaliar`, { agenda: e.value.name, ...base }, texto);
+	return chamar(`${ENT}.entrevista_rapida`, { prestador: props.nome, ...base }, texto);
+}
 </script>
 
 <style scoped>

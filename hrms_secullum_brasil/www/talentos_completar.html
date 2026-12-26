@@ -34,7 +34,7 @@
 					<label>Razão social<input name="razao_social" /></label>
 				</div>
 			</section>
-			<section id="bloco-conta">
+			<section id="bloco-conta" hidden>
 				<h2>Pagamento</h2>
 				<label>Chave PIX<input name="pix" /></label>
 				<p class="suave">Ou informe banco, agência e conta:</p>
@@ -44,10 +44,28 @@
 				</div>
 				<label>Conta<input name="conta" /></label>
 			</section>
+			<section id="bloco-pessoal" hidden>
+				<h2>Dados pessoais</h2>
+				<label>Data de nascimento<input name="data_nascimento" type="date" /></label>
+				<label>Endereço (rua)<input name="endereco_logradouro" autocomplete="address-line1" /></label>
+				<div class="dois">
+					<label>Número<input name="endereco_numero" /></label>
+					<label>UF<input name="endereco_uf" maxlength="2" /></label>
+				</div>
+				<label>Cidade<input name="endereco_cidade" /></label>
+				<div class="dois">
+					<label><span id="rotulo-nis">NIS/PIS (opcional)</span><input name="nis" inputmode="numeric" /></label>
+					<label id="campo-dep">Dependentes de IR<input name="dependentes_ir" type="number" min="0" value="0" /></label>
+				</div>
+			</section>
 			<section id="bloco-ctps" hidden>
 				<h2>CTPS Digital</h2>
 				<label>PDF da CTPS Digital<input name="ctps_pdf" type="file" accept="application/pdf,image/*" /></label>
 				<p class="suave">No app Carteira de Trabalho Digital: "Enviar" → "Gerar PDF".</p>
+			</section>
+			<section id="bloco-cref" hidden>
+				<h2>CREF</h2>
+				<label>Foto ou PDF da carteira do CREF<input name="foto_cref" type="file" accept="application/pdf,image/*" capture="environment" /></label>
 			</section>
 			<button type="submit" id="enviar">Enviar</button>
 		</form>
@@ -93,8 +111,14 @@
 				return;
 			}
 			$("cabecalho").textContent = `${d.nome}, faltam só estes dados para a ${d.empresa}.`;
-			$("bloco-cnpj").hidden = !d.precisa_cnpj;
+			const pessoal = d.tipo === "Autônomo" || d.tipo === "CLT";
+			$("bloco-cnpj").hidden = d.tipo !== "PJ";
+			$("bloco-conta").hidden = d.tipo === "CLT";
+			$("bloco-pessoal").hidden = !pessoal;
+			$("campo-dep").hidden = d.tipo !== "Autônomo";
+			$("rotulo-nis").textContent = d.tipo === "CLT" ? "PIS" : "NIS/PIS (opcional)";
 			$("bloco-ctps").hidden = !d.pede_ctps;
+			$("bloco-cref").hidden = !d.pede_foto_cref;
 			$("form").hidden = false;
 		}
 		$("form").addEventListener("submit", async (ev) => {

@@ -175,6 +175,7 @@ website_route_rules = [
 	# docs/PRD-banco-talentos-v2.md: entrevista (horários e Meet) e "Complete seu cadastro"
 	{"from_route": "/ponto/entrevista", "to_route": "entrevista"},
 	{"from_route": "/ponto/talentos-completar", "to_route": "talentos_completar"},
+	{"from_route": "/ponto/nfse", "to_route": "nfse"},
 	# docs/PRD-quadro-tarefas.md (2.1): a tarefa do colaborador da equipe, pelo link do WhatsApp
 	{"from_route": "/ponto/minha-tarefa", "to_route": "minha_tarefa"},
 	# docs/PRD-rpa-autonomos.md (D-4): o recibo do autônomo e a confirmação do recebimento

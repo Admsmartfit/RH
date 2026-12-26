@@ -16,7 +16,7 @@ import hashlib
 import hmac
 import json
 from contextlib import contextmanager
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 import frappe
@@ -27,6 +27,7 @@ from hrms_secullum_brasil.apuracao import talentos, whatsapp
 from hrms_secullum_brasil.apuracao.permissoes import employees_visiveis
 from hrms_secullum_brasil.engine import cobertura as c
 from hrms_secullum_brasil.engine import comunicacao as com
+from hrms_secullum_brasil.engine import talentos as tl
 from hrms_secullum_brasil.engine.monitoramento_horista import montar_mensagem
 
 VAGA = "Vaga de Cobertura"
@@ -272,6 +273,60 @@ def convidar(vaga: str, prestador: str) -> dict:
 	return detalhe(vaga)
 
 
+@frappe.whitelist()
+def convocacao_rapida(
+	prestador: str,
+	company: str,
+	data: str,
+	inicio: str,
+	fim: str,
+	designation: str | None = None,
+	modalidade_aula: str | None = None,
+) -> dict:
+	"""SOS "Nova convocação rápida" (docs/PRD-banco-talentos-v3.md, RF-05): cria a vaga já no nível Banco de Talentos
+	e manda a oferta ao talento escolhido, pelas mesmas travas da cascata. A cascata não oferece aos internos."""
+	frappe.only_for(PAPEIS)
+	_checar_empresa(company)
+	pr = frappe.get_doc(PRESTADOR, prestador)
+	if pr.situacao != c.APROVADO:
+		frappe.throw(_("Só quem está no Banco Ativo recebe ofertas."))
+	pares = _pares([[inicio, fim]])
+	dia = getdate(data)
+	from hrms_secullum_brasil.apuracao.cockpit_escala import periodos_do_texto
+
+	turno = [(x.inicio, x.fim) for x in periodos_do_texto(pares)]
+	comeca = c.inicio_do_turno(dia, turno)
+	if comeca <= now_datetime():
+		frappe.throw(_("Este turno já começou: escolha um horário de agora em diante."))
+	doc = frappe.get_doc(
+		{
+			"doctype": VAGA,
+			"company": company,
+			"designation": designation or pr.designation,
+			"data": dia,
+			"periodos": json.dumps(pares),
+			"horario": c.texto_do_horario(turno),
+			"inicio_em": comeca,
+			"origem": "Manual",
+			"observacao": _("Convocação rápida de {0}").format(pr.nome),
+			"modalidade_aula": (modalidade_aula or "").strip() or None,
+			"so_banco_talentos": 1,
+			"situacao": c.ABERTA,
+			"nivel": c.BANCO,
+			"aberta_em": now_datetime(),
+			"aberta_por": frappe.session.user,
+		}
+	)
+	motivos = _travas_da_vaga(doc, pr, parametros())
+	if motivos:
+		frappe.throw(_("{0} não pode receber: {1}.").format(pr.nome, "; ".join(motivos)))
+	doc.insert()
+	with como_sistema():
+		_enviar_oferta(doc, c.BANCO, {"prestador": prestador, "nome": pr.nome, "company": pr.company})
+		doc.save(ignore_permissions=True)
+	return detalhe(doc.name)
+
+
 # ------------------------------------------------------------------ cascata
 
 
@@ -301,6 +356,8 @@ def rodada(vaga: str, agora=None) -> None:
 	doc.aviso_horario = None
 	feitos = {o.nivel for o in doc.ofertas}
 	for nivel in c.niveis_ate(alvo):
+		if cint(doc.get("so_banco_talentos")) and nivel != c.BANCO:
+			continue
 		if nivel not in feitos:
 			_ofertar(doc, nivel, p)
 	doc.save(ignore_permissions=True)
@@ -401,17 +458,31 @@ def _ofertar(doc, nivel: str, p: c.Parametros) -> None:
 		)
 
 
-def _plantoes_no_mes(prestador: str, dia) -> int:
+def _mes(dia):
 	inicio = getdate(dia).replace(day=1)
-	fim = (inicio + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-	return frappe.db.count(
+	return inicio, (inicio + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+
+
+def _plantoes_no_mes(prestador: str, dia) -> int:
+	return plantoes_no_mes_de([prestador], dia).get(prestador, 0)
+
+
+def plantoes_no_mes_de(prestadores: list[str], dia) -> dict[str, int]:
+	"""Plantões previstos/realizados no mês de `dia`, de vários prestadores numa consulta (GROUP BY)."""
+	if not prestadores:
+		return {}
+	inicio, fim = _mes(dia)
+	linhas = frappe.get_all(
 		PLANTAO,
-		{
-			"prestador": prestador,
+		filters={
+			"prestador": ["in", list(prestadores)],
 			"data": ["between", [inicio, fim]],
 			"situacao": ["in", ["Previsto", "Realizado"]],
 		},
+		fields=["prestador", {"COUNT": "*", "as": "total"}],
+		group_by="prestador",
 	)
+	return {x.prestador: cint(x.total) for x in linhas}
 
 
 def versao_vigente() -> int | None:
@@ -445,9 +516,15 @@ def prestador_do_engine(pr) -> c.Prestador:
 	)
 
 
-def travas_prestador(pr, dia, p: c.Parametros) -> list[str]:
+def travas_prestador(
+	pr, dia, p: c.Parametros, no_mes: int | None = None, versao: int | None = -1
+) -> list[str]:
 	return c.travas_do_prestador(
-		prestador_do_engine(pr), getdate(dia), _plantoes_no_mes(pr.name, dia), versao_vigente(), p
+		prestador_do_engine(pr),
+		getdate(dia),
+		_plantoes_no_mes(pr.name, dia) if no_mes is None else no_mes,
+		versao_vigente() if versao == -1 else versao,
+		p,
 	)
 
 
@@ -455,19 +532,41 @@ def _modalidades_da_vaga(doc) -> list[str]:
 	return [x.strip() for x in str(doc.get("modalidades") or "").splitlines() if x.strip()]
 
 
+def _turnos_do_cadastro(texto) -> tuple[str, ...]:
+	"""Turnos informados (texto "Manhã, Tarde"); sem nenhum informado, vale qualquer horário."""
+	turnos = tuple(t.strip() for t in str(texto or "").split(",") if t.strip())
+	return turnos or (tl.VARIADO,)
+
+
+def _inicio_da_vaga(doc):
+	periodos = periodos_da_vaga(doc) if doc.get("periodos") else []
+	minuto = periodos[0][0] if periodos else 0
+	return datetime.combine(getdate(doc.data), datetime.min.time()) + timedelta(minutes=minuto)
+
+
 def prestadores_da_vaga(doc) -> list[str]:
 	"""Banco Ativo da rede, do cargo da vaga (cadastro antigo sem cargo também entra) e de modalidade não-CLT; se a
-	vaga escolheu modalidades, só elas (docs/PRD-banco-talentos-v2.md, RF-05/RF-07)."""
+	vaga escolheu modalidades, só elas (docs/PRD-banco-talentos-v2.md, RF-05/RF-07). v3 (RF-05): só quem atende o
+	turno e a aula da vaga, os melhores primeiro e depois quem fez menos plantões no mês (`tl.ordenar_...`)."""
 	from hrms_secullum_brasil.apuracao.cockpit_escala import empresas_da_escala
 
 	aceitas = set(_modalidades_da_vaga(doc))
 	clt = set(frappe.get_all(talentos.MODALIDADE, filters={"clt": 1}, pluck="name"))
-	saida = []
+	linhas = []
 	for x in frappe.get_all(
 		PRESTADOR,
 		filters={"company": ["in", empresas_da_escala(doc.company)], "situacao": c.APROVADO},
-		fields=["name", "designation", "modalidade"],
-		order_by="nome asc",
+		fields=[
+			"name",
+			"nome",
+			"designation",
+			"modalidade",
+			"turnos",
+			"plantao_total",
+			"modalidades_aula",
+			"nota_plantoes",
+			"nota_entrevista",
+		],
 	):
 		if doc.designation and x.designation and x.designation != doc.designation:
 			continue
@@ -475,8 +574,22 @@ def prestadores_da_vaga(doc) -> list[str]:
 			continue
 		if aceitas and x.modalidade not in aceitas:
 			continue
-		saida.append(x.name)
-	return saida
+		linhas.append(x)
+	no_mes = plantoes_no_mes_de([x.name for x in linhas], doc.data)
+	elegiveis = [
+		tl.Elegivel(
+			nome=x.name,
+			turnos=_turnos_do_cadastro(x.turnos),
+			plantao_total=bool(cint(x.plantao_total)),
+			modalidades_aula=tuple(m for m in (x.modalidades_aula or "").splitlines() if m.strip()),
+			nota_plantoes=Decimal(str(x.nota_plantoes)) if x.nota_plantoes else None,
+			nota_entrevista=Decimal(str(x.nota_entrevista)) if x.nota_entrevista else None,
+			plantoes_mes=no_mes.get(x.name, 0),
+			nome_exibicao=x.nome or "",
+		)
+		for x in linhas
+	]
+	return tl.ordenar_prestadores_elegiveis(elegiveis, _inicio_da_vaga(doc), doc.get("modalidade_aula"))
 
 
 def valor_da_oferta(doc, pr) -> tuple[Decimal, str]:

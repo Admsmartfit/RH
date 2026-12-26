@@ -46,7 +46,20 @@
 								<span v-if="x.plantao_total" class="rounded bg-superficie-suave px-1">Plantão Total</span>
 							</p>
 							<p v-if="col.nome === 'Validação'" class="mt-1 text-xs text-texto-suave">gerente ✓ · RH {{ x.aprovado_rh ? "✓" : "pendente" }}</p>
-							<button v-if="col.nome === 'Banco Ativo' && !x.employee" type="button" class="mt-1 rounded border border-borda px-2 py-0.5 text-xs" @click="convidar(x)">Convidar para vaga…</button>
+							<template v-if="col.nome === 'Banco Ativo'">
+								<p class="mt-1 flex flex-wrap gap-1 text-xs">
+									<span v-if="x.limite" class="rounded px-1" :class="x.plantoes_mes >= x.limite && !x.liberado_no_mes ? 'bg-alerta-suave text-alerta-texto' : 'bg-superficie-suave'" :title="'Plantões no mês'">
+										{{ x.plantoes_mes }}/{{ x.limite }} no mês<template v-if="x.liberado_no_mes"> (liberado)</template>
+									</span>
+									<span v-if="x.cref_vencido" class="rounded bg-perigo-suave px-1 text-perigo-texto">CREF vencido</span>
+									<span v-else-if="x.cref_vencendo" class="rounded bg-alerta-suave px-1 text-alerta-texto">CREF vencendo</span>
+								</p>
+								<div class="mt-1 flex flex-wrap gap-1">
+									<button v-if="!x.employee" type="button" class="rounded border border-borda px-2 py-0.5 text-xs" @click="convidar(x)">Convidar…</button>
+									<button type="button" class="rounded border border-borda px-2 py-0.5 text-xs" @click="documentos(x)">Documentos</button>
+									<button v-if="funil.data?.rh && x.limite && x.plantoes_mes >= x.limite && !x.liberado_no_mes" type="button" class="rounded border border-borda px-2 py-0.5 text-xs" @click="liberarLimite(x)">Liberar limite</button>
+								</div>
+							</template>
 						</article>
 					</li>
 				</ul>
@@ -63,6 +76,7 @@
 			</ul>
 		</details>
 
+		<DialogoTexto v-if="dialogo" :aberto="true" v-bind="dialogo" @fechar="dialogo = null" @concluido="liberado" />
 		<GavetaTalento v-if="aberto" :nome="aberto" :rh="Boolean(funil.data?.rh)" @fechar="aberto = ''" @mudou="funil.reload()" />
 
 		<Teleport to="body">
@@ -70,7 +84,16 @@
 				<div class="absolute inset-0 bg-black/40" aria-hidden="true" @click="convite = null"></div>
 				<form role="dialog" aria-modal="true" aria-labelledby="titulo-convite" class="relative w-full max-w-md rounded-lg border border-borda bg-superficie p-5 shadow-xl" @submit.prevent="enviarConvite">
 					<h2 id="titulo-convite" class="text-lg font-semibold">Convidar {{ convite.nome }}</h2>
-					<p v-if="!vagas.length" class="mt-2 text-sm text-texto-suave">Nenhuma vaga aberta nesta unidade. Abra a vaga na tela Escalas ("Procurar substituto").</p>
+					<div class="mt-3 flex gap-3 text-sm" role="radiogroup" aria-label="Para qual vaga">
+						<label class="flex items-center gap-1"><input v-model="novaVaga" type="radio" :value="true" /> Nova convocação rápida (criar vaga agora)</label>
+						<label class="flex items-center gap-1" :class="!vagas.length ? 'opacity-50' : ''"><input v-model="novaVaga" type="radio" :value="false" :disabled="!vagas.length" /> Vaga aberta ({{ vagas.length }})</label>
+					</div>
+					<div v-if="novaVaga" class="mt-2 grid grid-cols-3 gap-2 text-sm" data-testid="convocacao-rapida">
+						<label class="flex flex-col">Data<input v-model="nova.data" type="date" class="campo mt-1" required /></label>
+						<label class="flex flex-col">Início<input v-model="nova.inicio" type="time" class="campo mt-1" required /></label>
+						<label class="flex flex-col">Fim<input v-model="nova.fim" type="time" class="campo mt-1" required /></label>
+						<label class="col-span-3 flex flex-col">Aula (opcional)<input v-model="nova.modalidade_aula" class="campo mt-1" placeholder="ex.: Spinning" /></label>
+					</div>
 					<label v-else class="mt-3 flex flex-col text-sm">
 						Vaga aberta
 						<select v-model="vaga" class="campo mt-1" required>
@@ -80,7 +103,7 @@
 					<p class="mt-2 text-xs text-texto-suave">A oferta segue as travas de sempre (CREF, termo, limite do mês e hora-aula em horas cheias). O primeiro que aceitar fica com a vaga.</p>
 					<div class="mt-4 flex justify-end gap-2">
 						<button type="button" class="rounded-md border border-borda px-3 py-1.5 text-sm" @click="convite = null">Cancelar</button>
-						<button type="submit" class="rounded-md bg-primario-forte px-3 py-1.5 text-sm font-medium text-sobre-primario disabled:opacity-50" :disabled="!vaga">Enviar oferta</button>
+						<button type="submit" class="rounded-md bg-primario-forte px-3 py-1.5 text-sm font-medium text-sobre-primario disabled:opacity-50" :disabled="novaVaga ? !(nova.data && nova.inicio && nova.fim) : !vaga">Enviar oferta</button>
 					</div>
 				</form>
 			</div>
@@ -90,9 +113,10 @@
 
 <script setup>
 // Funil do Banco de Talentos (docs/PRD-banco-talentos-v2.md, seção 3): Triagem → Entrevista → Validação → Banco Ativo,
-// com os filtros da busca SOS e o "Convidar" para uma vaga aberta. As colunas vêm do servidor (banco_talentos.funil).
+// com os filtros da busca SOS e o "Convidar" para uma vaga aberta ou uma convocação rápida (v3: cria a vaga na hora). As colunas vêm do servidor (banco_talentos.funil).
 import { computed, reactive, ref, watch } from "vue";
 import { call, createResource } from "frappe-ui";
+import DialogoTexto from "@/components/DialogoTexto.vue";
 import GavetaTalento from "@/components/talentos/GavetaTalento.vue";
 import { mensagem } from "@/utils/erros";
 import { dataBR } from "@/utils/tempo";
@@ -105,6 +129,34 @@ const aviso = ref("");
 const convite = ref(null);
 const vagas = ref([]);
 const vaga = ref("");
+const novaVaga = ref(true);
+const dialogo = ref(null);
+const BT = "hrms_secullum_brasil.apuracao.banco_talentos";
+
+async function documentos(x) {
+	try {
+		const d = await call(`${BT}.documentos`, { prestador: x.name });
+		const urls = [d.cref_foto, d.comprovante_endereco].filter(Boolean);
+		urls.forEach((u) => window.open(u, "_blank", "noopener"));
+		if (!urls.length) aviso.value = "Sem documentos anexados.";
+	} catch (e) {
+		aviso.value = mensagem(e);
+	}
+}
+function liberarLimite(x) {
+	dialogo.value = {
+		titulo: `Liberar ${x.nome} acima do limite neste mês`,
+		descricao: "O limite de plantões evita a habitualidade do prestador (risco de vínculo). A liberação fica registrada com o motivo.",
+		rotuloConfirmar: "Liberar",
+		enviar: ({ texto }) => call(`${BT}.liberar_mes`, { prestador: x.name, motivo: texto }),
+	};
+}
+function liberado() {
+	dialogo.value = null;
+	aviso.value = "Limite liberado neste mês.";
+	funil.reload();
+}
+const nova = reactive({ data: "", inicio: "", fim: "", modalidade_aula: "" });
 
 const funil = createResource({
 	url: "hrms_secullum_brasil.apuracao.banco_talentos.funil",
@@ -132,6 +184,8 @@ async function convidar(x) {
 	try {
 		vagas.value = await call("hrms_secullum_brasil.apuracao.cobertura.vagas_abertas", { company: props.company });
 		vaga.value = vagas.value[0]?.name || "";
+		novaVaga.value = !vagas.value.length;
+		Object.assign(nova, { data: new Date().toLocaleDateString("sv-SE"), inicio: "", fim: "", modalidade_aula: "" });
 		convite.value = x;
 	} catch (e) {
 		aviso.value = mensagem(e);
@@ -139,7 +193,8 @@ async function convidar(x) {
 }
 async function enviarConvite() {
 	try {
-		await call("hrms_secullum_brasil.apuracao.cobertura.convidar", { vaga: vaga.value, prestador: convite.value.name });
+		if (novaVaga.value) await call("hrms_secullum_brasil.apuracao.cobertura.convocacao_rapida", { prestador: convite.value.name, company: props.company, ...nova });
+		else await call("hrms_secullum_brasil.apuracao.cobertura.convidar", { vaga: vaga.value, prestador: convite.value.name });
 		aviso.value = `Oferta enviada a ${convite.value.nome}.`;
 		convite.value = null;
 	} catch (e) {

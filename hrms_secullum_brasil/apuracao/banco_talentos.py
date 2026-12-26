@@ -1,10 +1,10 @@
 """Banco de Talentos: cadastro pelo QR Code, funil (triagem → entrevista → validação → Banco Ativo) e plantões
 (docs/PRD-substituicoes.md, Seção 6; docs/PRD-banco-talentos-v2.md).
 
-- O QR Code da unidade abre `/ponto/talentos?u=<assinatura da unidade>` (página sem login, wizard de 3 passos). O
-  cadastro grava o `Prestador Eventual` ("Aguardando código", etapa Triagem), os anexos **privados** e manda um código
-  de 6 dígitos ao celular. Com o código, nasce o `Aceite de Credenciamento` (imutável) e começa a triagem: automática
-  quando o serviço estiver ligado (`apuracao/triagem.py`); senão, o RH libera.
+- O QR Code da unidade abre `/ponto/talentos?u=<assinatura da unidade>` (página sem login, tela única). O
+  cadastro (uma tela, docs/PRD-banco-talentos-v3.md) grava o `Prestador Eventual` ("Aguardando código") e manda um
+  código de 4 dígitos ao celular. Com o código, nasce o `Aceite de Credenciamento` (imutável); com a triagem ligada
+  ela roda em fila (`apuracao/triagem.py`), senão o candidato vai direto para a Entrevista.
 - Entrevista e nota do gerente: `apuracao/entrevistas.py`. O RH escolhe a modalidade, o talento completa o cadastro
   (CNPJ e conta só para PJ; CTPS quando o cargo pede) e o RH aprova: só com **as duas aprovações** o talento entra no
   Banco Ativo (situação Aprovado) e recebe ofertas. As travas da oferta são do `engine/cobertura.py`.
@@ -18,7 +18,6 @@ import base64
 import hashlib
 import hmac
 import json
-import secrets
 from decimal import Decimal
 
 import frappe
@@ -47,6 +46,7 @@ TERMO = "Termo de Credenciamento"
 ACEITE = "Aceite de Credenciamento"
 PAPEIS_RH = ("System Manager", "RH Ponto")
 CODIGO_MINUTOS = 15
+PASSAGEM_DIRETA = "Passagem direta (triagem automática desligada)"
 ANEXO_MAX = 5 * 1024 * 1024
 TIPOS_ANEXO = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf"}
 
@@ -216,17 +216,12 @@ def _lista(valor) -> list[str]:
 	return [str(x).strip() for x in valor or [] if str(x).strip()]
 
 
-def _erros_do_wizard(d: dict) -> list[str]:
-	"""Os três passos do wizard (engine/talentos.py), com o que o cargo pede."""
-	hoje = getdate(today())
+def _erros_da_captacao(d: dict) -> list[str]:
+	"""A tela única do QR Code (engine/talentos.py, RF-01), com o que o cargo pede."""
 	cargo = d.get("cargo")
 	if cargo and not frappe.db.exists("Designation", cargo):
 		return [_("Cargo inválido.")]
-	pede = talentos.pede_cref(cargo) if cargo else False
-	erros = []
-	for passo in (1, 2, 3):
-		erros += tl.erros_do_passo(passo, d, pede, hoje)
-	return erros
+	return tl.erros_captacao_expressa(d, talentos.pede_cref(cargo) if cargo else False)
 
 
 def _barrar_recandidatura(cpf: str) -> None:
@@ -246,65 +241,50 @@ def _barrar_recandidatura(cpf: str) -> None:
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 def cadastrar(u: str, dados: str | dict) -> dict:
-	"""Fim do wizard (3 passos): grava o cadastro (ou refaz o da mesma pessoa na unidade, que volta à triagem) e manda
-	o código ao celular. CNPJ e conta ficam para o "completar cadastro", depois da entrevista."""
+	"""Captação expressa (uma tela): grava o cadastro (ou refaz o da mesma pessoa na unidade, que recomeça o funil) e
+	manda o código de 4 dígitos ao celular. E-mail, endereço, CREF completo e dados fiscais ficam para a entrevista
+	(o gerente) e o "completar cadastro" (o candidato)."""
 	limite = cint(talentos.cfg().get("limite_ip")) or 10
 	_limitar("cadastrar", limite, 60 * 60)
 
 	company = _unidade(u)
 	d = json.loads(dados) if isinstance(dados, str) else dict(dados or {})
 	d["turnos"] = _lista(d.get("turnos"))
-	d["modalidades_aula"] = _lista(d.get("modalidades_aula"))
-	if d.get("cref_validade"):
-		d["cref_validade"] = getdate(d["cref_validade"])
 	if not versao_vigente():
 		frappe.throw(_("O cadastro ainda não está aberto nesta unidade: fale com o gestor."))
-	erros = _erros_do_wizard(d)
+	erros = _erros_da_captacao(d)
 	if erros:
 		frappe.throw("<br>".join(erros), title=_("Confira o cadastro"))
 	cpf = somente_digitos(d["cpf"])
 	_barrar_recandidatura(cpf)
 	pede = talentos.pede_cref(d["cargo"])
+	turnos = [t for t in d["turnos"] if t in tl.TURNOS]
 	with como_sistema():
 		nome = frappe.db.get_value(PRESTADOR, {"cpf": cpf, "company": company})
 		pr = frappe.get_doc(PRESTADOR, nome) if nome else frappe.new_doc(PRESTADOR)
-		pr.update(
-			{
-				"nome": str(d["nome"]).strip(),
-				"company": company,
-				"cpf": cpf,
-				"celular": somente_digitos(d["celular"]),
-				"email": (d.get("email") or "").strip() or None,
-				"cep": somente_digitos(d.get("cep")) or None,
-				"bairro": (d.get("bairro") or "").strip() or None,
-				"designation": d["cargo"],
-				"cref_numero": str(d.get("cref_numero") or "").strip() if pede else None,
-				"cref_validade": d.get("cref_validade") if pede else None,
-				"modalidades_aula": "\n".join(d["modalidades_aula"]) if pede else None,
-				"turnos": ", ".join(t for t in d["turnos"] if t in tl.TURNOS),
-				"plantao_total": 1 if d.get("plantao_total") else 0,
-				# refazer o cadastro recomeça o funil (documentos e CREF podem ter mudado)
-				"situacao": c.AGUARDANDO_CODIGO,
-				"etapa": tl.TRIAGEM,
-				"triagem_liberada": 0,
-				"triagem_resultado": None,
-				"aprovado_gerente_por": None,
-				"aprovado_gerente_em": None,
-				"aprovado_rh_por": None,
-				"aprovado_rh_em": None,
-			}
-		)
+		valores = {
+			"nome": str(d["nome"]).strip(),
+			"company": company,
+			"cpf": cpf,
+			"celular": somente_digitos(d["celular"]),
+			"designation": d["cargo"],
+			# refazer o cadastro recomeça o funil (documentos e CREF podem ter mudado)
+			"situacao": c.AGUARDANDO_CODIGO,
+			"etapa": tl.TRIAGEM,
+			"triagem_liberada": 0,
+			"triagem_resultado": None,
+			"aprovado_gerente_por": None,
+			"aprovado_gerente_em": None,
+			"aprovado_rh_por": None,
+			"aprovado_rh_em": None,
+		}
+		if pede:
+			valores["cref_numero"] = str(d.get("cref_numero") or "").strip()
+		if turnos:  # opcional: sem marcar, o gerente define na entrevista
+			valores["turnos"] = ", ".join(turnos)
+		pr.update(valores)
 		pr.flags.ignore_permissions = True
 		pr.save()
-		anexos = {}
-		if pede and d.get("foto_cref"):
-			anexos["cref_foto"] = _anexo(d.get("foto_cref"), "cref", pr.name, "cref_foto")
-		if d.get("comprovante_endereco"):
-			anexos["comprovante_endereco"] = _anexo(
-				d.get("comprovante_endereco"), "endereco", pr.name, "comprovante_endereco"
-			)
-		if anexos:
-			pr.db_set(anexos)
 		enviado = _mandar_codigo(pr)
 	frappe.db.commit()
 	return {"t": _token_do_cadastro(pr.name), "enviado": enviado, "celular": f"(**) *****-{pr.celular[-4:]}"}
@@ -315,7 +295,9 @@ def _hash_codigo(nome: str, codigo: str) -> str:
 
 
 def _mandar_codigo(pr) -> bool:
-	codigo = f"{secrets.randbelow(10**6):06d}"
+	from hrms_secullum_brasil.utils.sem_login import gerar_codigo
+
+	codigo = gerar_codigo()  # 4 dígitos, como todo código do programa (RH, 03/12/2026)
 	pr.db_set(
 		{
 			"codigo_hash": _hash_codigo(pr.name, codigo),
@@ -346,7 +328,8 @@ def reenviar_codigo(t: str) -> dict:
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 def confirmar(t: str, codigo: str) -> dict:
-	"""Passo 2: o código confirma o celular; o aceite do termo fica registrado e o cadastro vai para aprovação."""
+	"""O código confirma o celular; o aceite do termo fica registrado. Com a triagem automática ligada, ela roda;
+	desligada, o candidato vai direto para a Entrevista (v3, RF-02)."""
 	_limitar("confirmar", 10, 15 * 60)
 	pr = _prestador_do_token(t)
 	if pr.situacao != c.AGUARDANDO_CODIGO:
@@ -385,9 +368,19 @@ def confirmar(t: str, codigo: str) -> dict:
 		)
 		from hrms_secullum_brasil.apuracao import triagem
 
-		triagem.iniciar(pr.name)
+		if triagem.ligada():
+			triagem.iniciar(pr.name)
+		else:
+			# v3 (RF-02): sem o serviço automático, não há o que triar: vai direto para a entrevista
+			pr.db_set({"triagem_liberada": 1, "triagem_motivo": PASSAGEM_DIRETA})
+			sincronizar_etapa(pr)
 	frappe.db.commit()
-	return {"situacao": c.AGUARDANDO_APROVACAO}
+	return {
+		"situacao": c.AGUARDANDO_APROVACAO,
+		"mensagem": _(
+			"Cadastro enviado! O gerente da unidade vai falar com você pelo WhatsApp para a entrevista."
+		),
+	}
 
 
 # ------------------------------------------------------------------ homologação (gestor da unidade e RH)
@@ -414,11 +407,40 @@ def lista(company: str | None = None, situacao: str | None = None) -> list[dict]
 		filtros["situacao"] = situacao
 	p = parametros()
 	hoje = getdate(today())
-	saida = []
-	from hrms_secullum_brasil.apuracao.cobertura import _plantoes_no_mes, travas_prestador
+	from hrms_secullum_brasil.apuracao.cobertura import plantoes_no_mes_de, travas_prestador, versao_vigente
 
-	for pr in frappe.get_all(PRESTADOR, filters=filtros, pluck="name", order_by="modified desc"):
-		doc = frappe.get_doc(PRESTADOR, pr)
+	docs = frappe.get_all(
+		PRESTADOR,
+		filters=filtros,
+		fields=[
+			"name",
+			"nome",
+			"company",
+			"situacao",
+			"motivo",
+			"cpf",
+			"cref_numero",
+			"cref_validade",
+			"cnpj",
+			"razao_social",
+			"cref_foto",
+			"comprovante_endereco",
+			"termo_versao",
+			# só para as travas (não vão à tela)
+			"pix",
+			"banco",
+			"agencia",
+			"conta",
+			"liberado_no_mes",
+			"designation",
+			"modalidade",
+		],
+		order_by="modified desc",
+	)
+	no_mes = plantoes_no_mes_de([d.name for d in docs], hoje)
+	versao = versao_vigente()
+	saida = []
+	for doc in docs:
 		saida.append(
 			{
 				"name": doc.name,
@@ -433,9 +455,11 @@ def lista(company: str | None = None, situacao: str | None = None) -> list[dict]
 				else False,
 				"cnpj": doc.cnpj,
 				"razao_social": doc.razao_social,
-				"plantoes_mes": _plantoes_no_mes(doc.name, hoje),
+				"plantoes_mes": no_mes.get(doc.name, 0),
 				"limite": p.max_plantoes_mes,
-				"travas": travas_prestador(doc, hoje, p) if doc.situacao == c.APROVADO else [],
+				"travas": travas_prestador(doc, hoje, p, no_mes=no_mes.get(doc.name, 0), versao=versao)
+				if doc.situacao == c.APROVADO
+				else [],
 				"tem_foto_cref": bool(doc.cref_foto),
 				"tem_comprovante": bool(doc.comprovante_endereco),
 			}
@@ -528,23 +552,145 @@ def liberar_triagem(prestador: str, motivo: str) -> dict:
 	return {"etapa": sincronizar_etapa(pr)}
 
 
+# ------------------------------------------------------------------ perfil preenchido pelo gerente (v3, RF-03)
+
+
+def _ler_perfil(perfil) -> dict:
+	d = json.loads(perfil) if isinstance(perfil, str) else dict(perfil or {})
+	d["turnos"] = [t for t in _lista(d.get("turnos")) if t in tl.TURNOS]
+	d["modalidades_aula"] = _lista(d.get("modalidades_aula"))
+	if d.get("cref_validade"):
+		d["cref_validade"] = getdate(d["cref_validade"])
+	return d
+
+
+def _perfil_atual(pr) -> dict:
+	return {
+		"cargo": pr.designation,
+		"turnos": [t.strip() for t in (pr.turnos or "").split(",") if t.strip()],
+		"plantao_total": cint(pr.plantao_total),
+		"email": pr.email,
+		"cref_numero": pr.cref_numero,
+		"cref_validade": getdate(pr.cref_validade) if pr.cref_validade else None,
+		"modalidades_aula": [x for x in (pr.modalidades_aula or "").splitlines() if x],
+		"cep": pr.get("cep"),
+		"bairro": pr.bairro,
+		"observacoes": pr.get("observacoes_entrevista"),
+		"modalidade": pr.get("modalidade_sugerida") or pr.modalidade,
+	}
+
+
+def gravar_perfil(pr, perfil, validar: bool) -> list[str]:
+	"""Grava o que o gerente confere na entrevista (cargo, turnos, contato, CREF, aulas, observações e a modalidade
+	sugerida). Com `validar` (na aprovação), recusa se faltar o que o engine exige."""
+	enviado = json.loads(perfil) if isinstance(perfil, str) else dict(perfil or {})
+	lido = _ler_perfil(enviado)
+	# só o que veio no formulário substitui o cadastro (campo ausente mantém o valor salvo)
+	d = {**_perfil_atual(pr), **{k: lido[k] for k in enviado if k in lido}}
+	cargo = d.get("cargo")
+	if cargo and not frappe.db.exists("Designation", cargo):
+		frappe.throw(_("Cargo inválido."))
+	pede = talentos.pede_cref(cargo) if cargo else False
+	if validar:
+		erros = tl.erros_dados_entrevista_gerente(d, pede, getdate(today()))
+		if erros:
+			frappe.throw("<br>".join(erros), title=_("Complete o perfil do candidato"))
+	valores = {
+		"designation": cargo,
+		"turnos": ", ".join(d.get("turnos") or []),
+		"plantao_total": 1 if d.get("plantao_total") else 0,
+		"email": (d.get("email") or "").strip() or None,
+		"cep": somente_digitos(d.get("cep")) or pr.cep,
+		"bairro": (d.get("bairro") or "").strip() or pr.bairro,
+		"observacoes_entrevista": (d.get("observacoes") or "").strip()[:1000]
+		or pr.get("observacoes_entrevista"),
+	}
+	if pede:
+		valores |= {
+			"cref_numero": str(d.get("cref_numero") or "").strip() or None,
+			"cref_validade": d.get("cref_validade") or None,
+			"modalidades_aula": "\n".join(d.get("modalidades_aula") or []) or None,
+		}
+	sugerida = (d.get("modalidade") or "").strip()
+	if sugerida:
+		m = talentos.modalidade(sugerida)
+		if m is None or not cint(m.ativa):
+			frappe.throw(_("Modalidade inválida."))
+		if talentos.bloqueada(m, cargo):
+			frappe.throw(_("A modalidade {0} está bloqueada para o cargo {1}.").format(m.name, cargo))
+		valores["modalidade_sugerida"] = m.name
+		# a escolha do gerente já vale (o RH confere e pode trocar na Validação); a restrita só quem pode vê-la
+		if tl.modalidade_visivel(bool(cint(m.restrita)), talentos.ve_restrita()):
+			valores["modalidade"] = m.name
+	pr.db_set(valores)
+	return []
+
+
+@frappe.whitelist()
+def salvar_perfil_entrevista(prestador: str, perfil) -> dict:
+	"""Salva o perfil durante a conversa, sem aprovar (rascunho do gerente)."""
+	pr = _checar_prestador(prestador)
+	if pr.etapa not in (tl.ENTREVISTA, tl.VALIDACAO):
+		frappe.throw(_("O perfil é preenchido na entrevista."))
+	gravar_perfil(pr, perfil, validar=False)
+	return {"ok": True}
+
+
+def mandar_link_completar(pr) -> list[str]:
+	"""Com a modalidade definida e faltando algo (PIX, CNPJ, dados do eSocial, CTPS, foto do CREF), o candidato recebe o
+	link "Complete seu cadastro" uma vez por modalidade."""
+	pr.reload()
+	if not pr.modalidade:
+		return []
+	faltando = falta_completar(pr)
+	if faltando:
+		_mensagem(
+			pr,
+			tl.texto_completar_cadastro(com.primeiro_nome(pr.nome), link_completar(pr)),
+			chave=f"TALC:{pr.name}:{pr.modalidade}",
+		)
+	return faltando
+
+
 def link_completar(pr) -> str:
 	return get_url(f"/ponto/talentos-completar?t={_token_do_cadastro(pr.name)}")
 
 
+def tipo_da_modalidade(pr) -> str | None:
+	"""PJ (CNPJ), CLT ou Autônomo (o resto: recebe por RPA). Sem modalidade, None."""
+	if not pr.modalidade:
+		return None
+	m = talentos.modalidade(pr.modalidade)
+	if m is not None and cint(m.clt):
+		return tl.CLT
+	return tl.PJ if talentos.exige_cnpj(pr) else tl.AUTONOMO
+
+
+def dados_do_complemento(pr) -> dict:
+	return {
+		"cnpj": pr.cnpj,
+		"razao_social": pr.razao_social,
+		"pix": pr.pix,
+		"banco": pr.banco,
+		"agencia": pr.agencia,
+		"conta": pr.conta,
+		"ctps_pdf": pr.get("ctps_pdf"),
+		"foto_cref": pr.get("cref_foto"),
+		"data_nascimento": pr.get("data_nascimento"),
+		"nis": pr.get("nis"),
+		"dependentes_ir": pr.get("dependentes_ir"),
+		"endereco_logradouro": pr.get("endereco_logradouro"),
+		"endereco_cidade": pr.get("endereco_cidade"),
+		"endereco_uf": pr.get("endereco_uf"),
+	}
+
+
 def falta_completar(pr) -> list[str]:
 	return tl.erros_do_complemento(
-		{
-			"cnpj": pr.cnpj,
-			"razao_social": pr.razao_social,
-			"pix": pr.pix,
-			"banco": pr.banco,
-			"agencia": pr.agencia,
-			"conta": pr.conta,
-			"ctps_pdf": pr.get("ctps_pdf"),
-		},
-		talentos.exige_cnpj(pr) if pr.modalidade else False,
+		dados_do_complemento(pr),
+		tipo_da_modalidade(pr),
 		talentos.pede_ctps(pr.designation),
+		pede_foto_cref=talentos.pede_cref(pr.designation),
 	)
 
 
@@ -563,14 +709,7 @@ def definir_modalidade(prestador: str, modalidade: str) -> dict:
 	if talentos.bloqueada(m, pr.designation):
 		frappe.throw(_("A modalidade {0} está bloqueada para o cargo {1}.").format(m.name, pr.designation))
 	pr.db_set("modalidade", m.name)
-	faltando = falta_completar(pr)
-	if faltando:
-		_mensagem(
-			pr,
-			tl.texto_completar_cadastro(com.primeiro_nome(pr.nome), link_completar(pr)),
-			chave=f"TALC:{pr.name}:{m.name}",
-		)
-	return {"modalidade": m.name, "falta": faltando}
+	return {"modalidade": m.name, "falta": mandar_link_completar(pr)}
 
 
 @frappe.whitelist()
@@ -810,9 +949,19 @@ def registrar_nfse(plantao: str, numero: str) -> dict:
 # ------------------------------------------------------------------ funil no painel (docs/PRD-banco-talentos-v2.md)
 
 
-def _cartao(pr, agendas: dict) -> dict:
+def _cartao(pr, agendas: dict, no_mes: dict | None = None, p=None, hoje=None) -> dict:
 	agenda = agendas.get(pr.name)
+	ativo = pr.etapa == tl.BANCO_ATIVO and p is not None
 	return {
+		"plantoes_mes": (no_mes or {}).get(pr.name, 0) if ativo else None,
+		"limite": p.max_plantoes_mes if ativo else None,
+		"liberado_no_mes": pr.liberado_no_mes == hoje.strftime("%Y-%m")
+		if ativo and pr.liberado_no_mes
+		else False,
+		"cref_vencendo": bool(
+			ativo and pr.cref_validade and c.cref_vencendo(getdate(pr.cref_validade), hoje, p)
+		),
+		"cref_vencido": bool(ativo and pr.cref_validade and getdate(pr.cref_validade) < hoje),
 		"name": pr.name,
 		"nome": pr.nome,
 		"company": pr.company,
@@ -854,6 +1003,8 @@ CAMPOS_FUNIL = (
 	"motivo",
 	"funcionario",
 	"recusado_em",
+	"cref_validade",
+	"liberado_no_mes",
 )
 
 
@@ -905,7 +1056,12 @@ def funil(
 		order_by="creation asc",
 	):
 		agendas[a.prestador] = a
-	cartoes = [_cartao(x, agendas) for x in linhas]
+	from hrms_secullum_brasil.apuracao.cobertura import plantoes_no_mes_de
+
+	hoje = getdate(today())
+	p = parametros()
+	no_mes = plantoes_no_mes_de([x.name for x in linhas if x.etapa == tl.BANCO_ATIVO], hoje)
+	cartoes = [_cartao(x, agendas, no_mes, p, hoje) for x in linhas]
 	return {
 		"colunas": [{"nome": col, "itens": [x for x in cartoes if x["etapa"] == col]} for col in tl.COLUNAS],
 		"fora": [x for x in cartoes if x["etapa"] in (tl.RECUSADO, tl.SUSPENSO)],
@@ -913,6 +1069,41 @@ def funil(
 		"cargos": sorted({x.designation for x in linhas if x.designation}),
 		"rh": bool(set(PAPEIS_RH) & set(frappe.get_roles())) or frappe.session.user == "Administrator",
 	}
+
+
+def opcoes_de_aula() -> list[str]:
+	"""Modalidades de aula já usadas nos cadastros (para o gerente escolher sem digitar)."""
+	vistas = set()
+	for texto in frappe.get_all(
+		PRESTADOR, filters={"modalidades_aula": ["is", "set"]}, pluck="modalidades_aula"
+	):
+		vistas |= {x.strip() for x in (texto or "").splitlines() if x.strip()}
+	return sorted(vistas)
+
+
+def _resumo_para_o_rh(pr) -> list[dict]:
+	"""O que o RH confere para aprovar com 1 clique (sem mostrar conta nem PIX: só se foi informado)."""
+	tem_conta = bool((pr.pix or "").strip() or (pr.banco and pr.agencia and pr.conta))
+	linhas = [
+		("Cargo", pr.designation or "—"),
+		(
+			"Modalidade",
+			pr.modalidade
+			or (f"sugerida: {pr.modalidade_sugerida}" if pr.get("modalidade_sugerida") else "—"),
+		),
+		("Nota da entrevista", str(pr.nota_entrevista or "—")),
+		(
+			"CREF",
+			f"{pr.cref_numero or '—'} (validade {pr.cref_validade or '—'})"
+			if talentos.pede_cref(pr.designation)
+			else "não pede",
+		),
+		("Pagamento", "informado" if tem_conta else "falta"),
+		("Complemento", str(pr.get("complemento_em") or "")[:16] or "não enviado"),
+	]
+	if tipo_da_modalidade(pr) == tl.PJ:
+		linhas.append(("CNPJ", pr.cnpj or "falta"))
+	return [{"rotulo": a, "valor": b} for a, b in linhas]
 
 
 @frappe.whitelist()
@@ -944,6 +1135,14 @@ def talento(prestador: str) -> dict:
 		"email": pr.email,
 		"bairro": pr.bairro,
 		"turnos": pr.turnos,
+		"perfil": _perfil_atual(pr),
+		"opcoes_turnos": list(tl.TURNOS),
+		"opcoes_aula": opcoes_de_aula(),
+		"cargos": frappe.get_all("Designation", pluck="name", order_by="name asc", limit=500),
+		"modalidade_sugerida": pr.get("modalidade_sugerida"),
+		"tipo": tipo_da_modalidade(pr),
+		"complemento_em": str(pr.get("complemento_em") or "")[:16],
+		"resumo_rh": _resumo_para_o_rh(pr),
 		"plantao_total": cint(pr.plantao_total),
 		"modalidades_aula": [x for x in (pr.modalidades_aula or "").splitlines() if x],
 		"cref_numero": pr.cref_numero,
@@ -990,43 +1189,71 @@ def reativar(prestador: str) -> dict:
 
 @frappe.whitelist(allow_guest=True)
 def dados_completar(t: str) -> dict:
+	"""O que a página pede, pelo tipo da modalidade (PJ, Autônomo, CLT). Nunca devolve conta ou PIX salvos."""
 	pr = _prestador_do_token(t)
+	tipo = tipo_da_modalidade(pr)
 	return {
 		"nome": com.primeiro_nome(pr.nome),
 		"empresa": _nome_da_empresa(pr.company),
-		"precisa_cnpj": bool(pr.modalidade) and talentos.exige_cnpj(pr),
-		"pede_ctps": talentos.pede_ctps(pr.designation),
+		"tipo": tipo,
+		"precisa_cnpj": tipo == tl.PJ,
+		"pede_ctps": talentos.pede_ctps(pr.designation) and tipo in (tl.CLT, None),
+		"pede_foto_cref": talentos.pede_cref(pr.designation) and not pr.get("cref_foto"),
 		"aberto": pr.etapa in (tl.VALIDACAO, tl.BANCO_ATIVO) and pr.situacao != c.RECUSADO,
 		"falta": falta_completar(pr) if pr.modalidade else [],
 	}
 
 
+CAMPOS_TEXTO_COMPLEMENTO = (
+	"banco",
+	"agencia",
+	"conta",
+	"pix",
+	"endereco_logradouro",
+	"endereco_numero",
+	"endereco_cidade",
+	"inscricao_municipal",
+)
+
+
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 def completar(t: str, dados: str | dict) -> dict:
-	"""CNPJ, razão social e conta (PJ) e o PDF da CTPS (quando o cargo pede). Só depois da aprovação na entrevista."""
+	"""Complemento depois da aprovação na entrevista, pelo tipo: PJ (CNPJ, razão, PIX), Autônomo (PIX, nascimento,
+	endereço, dependentes, NIS), CLT (nascimento, endereço, PIS, CTPS). Professor sem foto do CREF envia aqui."""
 	_limitar("completar", 10, 60 * 60)
 	pr = _prestador_do_token(t)
 	if pr.etapa not in (tl.VALIDACAO, tl.BANCO_ATIVO) or pr.situacao == c.RECUSADO:
 		frappe.throw(_("Este cadastro não está aberto para completar."))
 	d = json.loads(dados) if isinstance(dados, str) else dict(dados or {})
-	precisa_cnpj = bool(pr.modalidade) and talentos.exige_cnpj(pr)
+	tipo = tipo_da_modalidade(pr)
 	pede_ctps = talentos.pede_ctps(pr.designation)
-	conferir = {**d, "ctps_pdf": d.get("ctps_pdf") or pr.get("ctps_pdf")}
-	erros = tl.erros_do_complemento(conferir, precisa_cnpj, pede_ctps)
+	pede_foto = talentos.pede_cref(pr.designation)
+	conferir = {**dados_do_complemento(pr), **{k: v for k, v in d.items() if v not in (None, "")}}
+	erros = tl.erros_do_complemento(conferir, tipo, pede_ctps, pede_foto_cref=pede_foto)
 	if erros:
 		frappe.throw("<br>".join(erros), title=_("Confira o cadastro"))
 	with como_sistema():
 		valores = {"complemento_em": now_datetime()}
-		if precisa_cnpj:
+		if tipo == tl.PJ:
 			valores |= {
-				"cnpj": somente_digitos(d.get("cnpj")),
-				"razao_social": str(d.get("razao_social") or "").strip(),
+				"cnpj": somente_digitos(d.get("cnpj")) or pr.cnpj,
+				"razao_social": str(d.get("razao_social") or pr.razao_social or "").strip(),
 			}
-		for campo in ("banco", "agencia", "conta", "pix"):
+		for campo in CAMPOS_TEXTO_COMPLEMENTO:
 			if d.get(campo):
-				valores[campo] = str(d[campo]).strip()
+				valores[campo] = str(d[campo]).strip()[:140]
+		if d.get("endereco_uf"):
+			valores["endereco_uf"] = str(d["endereco_uf"]).strip().upper()[:2]
+		if d.get("data_nascimento"):
+			valores["data_nascimento"] = getdate(d["data_nascimento"])
+		if d.get("nis"):
+			valores["nis"] = somente_digitos(d["nis"])
+		if d.get("dependentes_ir") not in (None, ""):
+			valores["dependentes_ir"] = cint(d["dependentes_ir"])
 		if d.get("ctps_pdf"):
 			valores["ctps_pdf"] = _anexo(d["ctps_pdf"], "ctps", pr.name, "ctps_pdf")
+		if d.get("foto_cref"):
+			valores["cref_foto"] = _anexo(d["foto_cref"], "cref", pr.name, "cref_foto")
 		pr.db_set(valores)
 	frappe.db.commit()
 	return {"ok": True}
