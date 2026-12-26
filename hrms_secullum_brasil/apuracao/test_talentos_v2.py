@@ -573,3 +573,36 @@ class TestTalentosV2(FrappeTestCase):
 		self.assertEqual(
 			frappe.db.get_value("Plantao Eventual", plantao.name, ["pago", "nfse_numero"]), (1, "123")
 		)
+
+	def test_v3_talento_em_varias_unidades(self):
+		"""Pedido do RH (26/12/2026): um cadastro por pessoa, que pode atender várias unidades."""
+		outra = "_Test Company 1"
+		pr = self._ativo(self.professor.name, "PJ Microempresa (ME)")
+		vaga = frappe._dict(
+			company=outra,
+			designation=self.professor.name,
+			data=add_days(getdate(today()), 1),
+			periodos=json.dumps([["08:00", "10:00"]]),
+			modalidades="",
+		)
+		self.assertNotIn(pr.name, cob.prestadores_da_vaga(vaga))
+		# o gerente marca a outra unidade no talento já aprovado (só as unidades mudam)
+		bt.salvar_perfil_entrevista(pr.name, {"unidades": [outra, EMPRESA], "cargo": self.recepcao.name})
+		pr.reload()
+		self.assertEqual(([u.company for u in pr.unidades], pr.designation), ([outra], self.professor.name))
+		self.assertIn(pr.name, cob.prestadores_da_vaga(frappe._dict(vaga, turnos=None)))
+		self.assertIn(pr.name, [x["name"] for col in bt.funil(outra)["colunas"] for x in col["itens"]])
+		# o QR da outra unidade não cria outro cadastro: o código confirma e inclui a unidade
+		pr.unidades = []
+		pr.save(ignore_permissions=True)
+		frappe.set_user("Guest")
+		r = bt.cadastrar(bt.token_da_unidade(outra), json.dumps(self.dados(cpf=pr.cpf)))
+		self.assertTrue(r["ja_cadastrado"])
+		codigo = re.search(r"\b(\d{4})\b", self.mock.enviadas[-1]["text"]).group(1)
+		self.assertIn("incluída", bt.confirmar(r["t"], codigo)["mensagem"])
+		frappe.set_user("Administrator")
+		pr.reload()
+		self.assertEqual(
+			([u.company for u in pr.unidades], pr.situacao), ([outra], c.APROVADO)
+		)  # o funil não recomeça
+		self.assertEqual(frappe.db.count("Prestador Eventual", {"cpf": pr.cpf}), 1)

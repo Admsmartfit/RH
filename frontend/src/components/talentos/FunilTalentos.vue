@@ -35,7 +35,10 @@
 					<li v-for="x in col.itens" :key="x.name">
 						<article class="rounded-md border border-borda bg-superficie p-2 text-sm" :data-testid="`talento-${x.name}`">
 							<button type="button" class="text-left font-medium underline-offset-2 hover:underline" @click="aberto = x.name">{{ x.nome }}</button>
-							<p class="text-xs text-texto-suave">{{ x.designation || "sem cargo" }} · {{ x.company }}</p>
+							<p class="text-xs text-texto-suave">
+								{{ x.designation || "sem cargo" }} · {{ x.company }}
+								<span v-if="x.outras_unidades?.length" :title="x.outras_unidades.join(', ')">+ {{ x.outras_unidades.length }} unidade(s)</span>
+							</p>
 							<p class="mt-1 flex flex-wrap gap-1 text-xs">
 								<span v-if="x.triagem === 'Grave'" class="rounded bg-perigo-suave px-1 text-perigo-texto">triagem: grave</span>
 								<span v-else-if="x.triagem === 'Alerta'" class="rounded bg-alerta-suave px-1 text-alerta-texto">triagem: alerta</span>

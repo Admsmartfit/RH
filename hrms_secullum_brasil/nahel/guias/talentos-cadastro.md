@@ -34,7 +34,8 @@ contratação e as duas aprovações (gerente e RH). Só quem está no Banco Ati
   e-mail; do professor, CREF com validade e as aulas; a modalidade sugerida e as observações). Já conversou com ele?
   Dê as estrelas, **Marcar todos** no checklist e **Entrevista feita: aprovar** (Modo A). Por vídeo: um horário
   basta (Modo B); o Google Meet é criado quando o candidato confirma. Ao aprovar, o link para completar o cadastro
-  sai na hora.
+  sai na hora. Se ele pode trabalhar em outras unidades, marque-as em **Também atende as unidades** (no Banco Ativo,
+  **Salvar as unidades**). O QR de outra unidade não cria outro cadastro: o código inclui a unidade.
 - Onde acessar: [[painel:banco-talentos|Banco de Talentos]]
 
 ### Agenda Google (Meet)

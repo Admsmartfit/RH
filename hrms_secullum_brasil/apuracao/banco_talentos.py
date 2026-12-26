@@ -259,6 +259,9 @@ def cadastrar(u: str, dados: str | dict) -> dict:
 	_barrar_recandidatura(cpf)
 	pede = talentos.pede_cref(d["cargo"])
 	turnos = [t for t in d["turnos"] if t in tl.TURNOS]
+	outra = _cadastro_em_outra_unidade(cpf, company)
+	if outra:
+		return outra
 	with como_sistema():
 		nome = frappe.db.get_value(PRESTADOR, {"cpf": cpf, "company": company})
 		pr = frappe.get_doc(PRESTADOR, nome) if nome else frappe.new_doc(PRESTADOR)
@@ -290,6 +293,65 @@ def cadastrar(u: str, dados: str | dict) -> dict:
 	return {"t": _token_do_cadastro(pr.name), "enviado": enviado, "celular": f"(**) *****-{pr.celular[-4:]}"}
 
 
+def _chave_inclusao(prestador: str) -> str:
+	return f"talentos:incluir-unidade:{prestador}"
+
+
+def _cadastro_em_outra_unidade(cpf: str, company: str) -> dict | None:
+	"""Um cadastro por pessoa (v3): o CPF que já está no Banco de Talentos por outra unidade não ganha outro cadastro.
+	O código vai ao celular já salvo e, confirmado, esta unidade entra em "Também atende as unidades" (o funil e as
+	aprovações continuam como estão)."""
+	nome = frappe.db.get_value(
+		PRESTADOR, {"cpf": cpf, "company": ["!=", company]}, "name", order_by="creation asc"
+	)
+	if not nome or frappe.db.exists(PRESTADOR, {"cpf": cpf, "company": company}):
+		return None
+	pr = frappe.get_doc(PRESTADOR, nome)
+	if company in talentos.unidades_do_prestador(pr):
+		frappe.throw(_("Você já tem cadastro no Banco de Talentos e já atende esta unidade."))
+	if pr.situacao in (c.AGUARDANDO_CODIGO, c.RECUSADO):
+		return None  # cadastro não confirmado ou recusado: segue o fluxo normal (recandidatura já conferida)
+	with como_sistema():
+		frappe.cache.set_value(_chave_inclusao(pr.name), company, expires_in_sec=CODIGO_MINUTOS * 60)
+		enviado = _mandar_codigo(pr)
+	frappe.db.commit()
+	return {
+		"t": _token_do_cadastro(pr.name),
+		"enviado": enviado,
+		"celular": f"(**) *****-{pr.celular[-4:]}",
+		"ja_cadastrado": True,
+	}
+
+
+def _incluir_unidade(pr, codigo: str) -> dict:
+	company = frappe.cache.get_value(_chave_inclusao(pr.name))
+	if not company:
+		frappe.throw(_("Este cadastro já foi confirmado."))
+	_conferir_codigo(pr, codigo)
+	with como_sistema():
+		if company not in talentos.unidades_do_prestador(pr):
+			pr.append("unidades", {"company": company})
+			pr.flags.ignore_permissions = True
+			pr.save()
+		pr.db_set({"codigo_hash": None, "codigo_expira": None})
+		frappe.cache.delete_value(_chave_inclusao(pr.name))
+	frappe.db.commit()
+	return {
+		"situacao": pr.situacao,
+		"mensagem": _("Pronto! A unidade {0} foi incluída no seu cadastro do Banco de Talentos.").format(
+			_nome_da_empresa(company)
+		),
+	}
+
+
+def _conferir_codigo(pr, codigo: str) -> None:
+	valido = pr.codigo_hash and hmac.compare_digest(
+		pr.codigo_hash, _hash_codigo(pr.name, str(codigo or "").strip())
+	)
+	if not valido or not pr.codigo_expira or now_datetime() > get_datetime(pr.codigo_expira):
+		frappe.throw(_("Código inválido ou vencido: peça outro."))
+
+
 def _hash_codigo(nome: str, codigo: str) -> str:
 	return hmac.new(_chave(), f"{nome}:{codigo}".encode(), hashlib.sha256).hexdigest()
 
@@ -318,7 +380,7 @@ def _mandar_codigo(pr) -> bool:
 def reenviar_codigo(t: str) -> dict:
 	_limitar("reenviar", 5, 15 * 60)
 	pr = _prestador_do_token(t)
-	if pr.situacao != c.AGUARDANDO_CODIGO:
+	if pr.situacao != c.AGUARDANDO_CODIGO and not frappe.cache.get_value(_chave_inclusao(pr.name)):
 		frappe.throw(_("Este cadastro já foi confirmado."))
 	with como_sistema():
 		enviado = _mandar_codigo(pr)
@@ -333,12 +395,8 @@ def confirmar(t: str, codigo: str) -> dict:
 	_limitar("confirmar", 10, 15 * 60)
 	pr = _prestador_do_token(t)
 	if pr.situacao != c.AGUARDANDO_CODIGO:
-		frappe.throw(_("Este cadastro já foi confirmado."))
-	valido = pr.codigo_hash and hmac.compare_digest(
-		pr.codigo_hash, _hash_codigo(pr.name, str(codigo or "").strip())
-	)
-	if not valido or not pr.codigo_expira or now_datetime() > get_datetime(pr.codigo_expira):
-		frappe.throw(_("Código inválido ou vencido: peça outro."))
+		return _incluir_unidade(pr, codigo)
+	_conferir_codigo(pr, codigo)
 	termo = frappe.db.get_value(TERMO, {"vigente": 1}, ["name", "versao", "texto"], as_dict=True)
 	if not termo:
 		frappe.throw(_("O cadastro ainda não está aberto nesta unidade: fale com o gestor."))
@@ -389,8 +447,20 @@ def confirmar(t: str, codigo: str) -> dict:
 def _checar_prestador(nome: str):
 	frappe.only_for(PAPEIS)
 	pr = frappe.get_doc(PRESTADOR, nome)
-	_checar_empresa(pr.company)
+	_checar_alguma_unidade(pr)
 	return pr
+
+
+def _checar_alguma_unidade(pr) -> None:
+	"""O gestor abre o talento de qualquer unidade que ele atende (a de origem ou as marcadas)."""
+	unidades = talentos.unidades_do_prestador(pr)
+	for company in unidades[:-1]:
+		try:
+			_checar_empresa(company)
+			return
+		except frappe.PermissionError:
+			frappe.clear_messages()
+	_checar_empresa(unidades[-1])
 
 
 @frappe.whitelist()
@@ -402,7 +472,8 @@ def lista(company: str | None = None, situacao: str | None = None) -> list[dict]
 	filtros = {}
 	if company:
 		_checar_empresa(company)
-		filtros["company"] = ["in", empresas_da_escala(company)]
+		# v3: a origem ou "Também atende as unidades"
+		filtros["name"] = ["in", talentos.prestadores_nas_empresas(empresas_da_escala(company)) or [""]]
 	if situacao:
 		filtros["situacao"] = situacao
 	p = parametros()
@@ -559,6 +630,7 @@ def _ler_perfil(perfil) -> dict:
 	d = json.loads(perfil) if isinstance(perfil, str) else dict(perfil or {})
 	d["turnos"] = [t for t in _lista(d.get("turnos")) if t in tl.TURNOS]
 	d["modalidades_aula"] = _lista(d.get("modalidades_aula"))
+	d["unidades"] = _lista(d.get("unidades"))
 	if d.get("cref_validade"):
 		d["cref_validade"] = getdate(d["cref_validade"])
 	return d
@@ -577,6 +649,7 @@ def _perfil_atual(pr) -> dict:
 		"bairro": pr.bairro,
 		"observacoes": pr.get("observacoes_entrevista"),
 		"modalidade": pr.get("modalidade_sugerida") or pr.modalidade,
+		"unidades": [x for x in talentos.unidades_do_prestador(pr) if x != pr.company],
 	}
 
 
@@ -623,13 +696,32 @@ def gravar_perfil(pr, perfil, validar: bool) -> list[str]:
 		if tl.modalidade_visivel(bool(cint(m.restrita)), talentos.ve_restrita()):
 			valores["modalidade"] = m.name
 	pr.db_set(valores)
+	if "unidades" in enviado:
+		_gravar_unidades(pr, d.get("unidades") or [])
 	return []
+
+
+def _gravar_unidades(pr, empresas: list[str]) -> None:
+	"""Qualquer unidade, uma ou várias (pedido do RH, 26/12/2026); a de origem não se repete."""
+	validas = set(frappe.get_all("Company", filters={"name": ["in", list(empresas) or [""]]}, pluck="name"))
+	desejadas = [x for x in dict.fromkeys(empresas) if x in validas and x != pr.company]
+	pr.reload()
+	if [x.company for x in pr.unidades] == desejadas:
+		return
+	pr.set("unidades", [{"company": x} for x in desejadas])
+	pr.flags.ignore_permissions = True
+	pr.save()
 
 
 @frappe.whitelist()
 def salvar_perfil_entrevista(prestador: str, perfil) -> dict:
 	"""Salva o perfil durante a conversa, sem aprovar (rascunho do gerente)."""
 	pr = _checar_prestador(prestador)
+	if pr.etapa == tl.BANCO_ATIVO:
+		# depois de aprovado, o gerente só muda as unidades que o talento atende
+		enviado = json.loads(perfil) if isinstance(perfil, str) else dict(perfil or {})
+		_gravar_unidades(pr, _lista(enviado.get("unidades")))
+		return {"ok": True}
 	if pr.etapa not in (tl.ENTREVISTA, tl.VALIDACAO):
 		frappe.throw(_("O perfil é preenchido na entrevista."))
 	gravar_perfil(pr, perfil, validar=False)
@@ -949,10 +1041,11 @@ def registrar_nfse(plantao: str, numero: str) -> dict:
 # ------------------------------------------------------------------ funil no painel (docs/PRD-banco-talentos-v2.md)
 
 
-def _cartao(pr, agendas: dict, no_mes: dict | None = None, p=None, hoje=None) -> dict:
+def _cartao(pr, agendas: dict, no_mes: dict | None = None, p=None, hoje=None, outras=None) -> dict:
 	agenda = agendas.get(pr.name)
 	ativo = pr.etapa == tl.BANCO_ATIVO and p is not None
 	return {
+		"outras_unidades": (outras or {}).get(pr.name, []),
 		"plantoes_mes": (no_mes or {}).get(pr.name, 0) if ativo else None,
 		"limite": p.max_plantoes_mes if ativo else None,
 		"liberado_no_mes": pr.liberado_no_mes == hoje.strftime("%Y-%m")
@@ -1025,7 +1118,8 @@ def funil(
 	filtros = {"situacao": ["!=", c.AGUARDANDO_CODIGO]}
 	if company:
 		_checar_empresa(company)
-		filtros["company"] = ["in", empresas_da_escala(company)]
+		# v3: a origem ou "Também atende as unidades"
+		filtros["name"] = ["in", talentos.prestadores_nas_empresas(empresas_da_escala(company)) or [""]]
 	if designation:
 		filtros["designation"] = designation
 	if modalidade:
@@ -1061,7 +1155,14 @@ def funil(
 	hoje = getdate(today())
 	p = parametros()
 	no_mes = plantoes_no_mes_de([x.name for x in linhas if x.etapa == tl.BANCO_ATIVO], hoje)
-	cartoes = [_cartao(x, agendas, no_mes, p, hoje) for x in linhas]
+	outras: dict[str, list[str]] = {}
+	for u in frappe.get_all(
+		talentos.UNIDADE,
+		filters={"parenttype": PRESTADOR, "parent": ["in", [x.name for x in linhas] or [""]]},
+		fields=["parent", "company"],
+	):
+		outras.setdefault(u.parent, []).append(u.company)
+	cartoes = [_cartao(x, agendas, no_mes, p, hoje, outras) for x in linhas]
 	return {
 		"colunas": [{"nome": col, "itens": [x for x in cartoes if x["etapa"] == col]} for col in tl.COLUNAS],
 		"fora": [x for x in cartoes if x["etapa"] in (tl.RECUSADO, tl.SUSPENSO)],
@@ -1139,6 +1240,16 @@ def talento(prestador: str) -> dict:
 		"opcoes_turnos": list(tl.TURNOS),
 		"opcoes_aula": opcoes_de_aula(),
 		"cargos": frappe.get_all("Designation", pluck="name", order_by="name asc", limit=500),
+		"opcoes_unidades": [
+			{"name": x.name, "nome": x.company_name or x.name}
+			for x in frappe.get_all(
+				"Company",
+				filters={"simulacao": ["!=", 1]} if frappe.get_meta("Company").has_field("simulacao") else {},
+				fields=["name", "company_name"],
+				order_by="company_name asc",
+			)
+			if x.name != pr.company
+		],
 		"modalidade_sugerida": pr.get("modalidade_sugerida"),
 		"tipo": tipo_da_modalidade(pr),
 		"complemento_em": str(pr.get("complemento_em") or "")[:16],

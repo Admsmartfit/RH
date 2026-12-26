@@ -35,6 +35,8 @@ Registro de andamento por etapa (PRD, Seção 11). Atualizar ao final de cada et
 - Plantões: estrelas e horário na linha, "Faltou", "Confirmar selecionados".
 - Pagamentos: Autônomos (consolidar o mês, "Pagar hoje" com o PIX copiável, agendar) e PJ/MEI (uma NFS-e por mês pelo
   link `/ponto/nfse` ou anexada pelo RH, baixa só com a nota).
+- Talento em várias unidades (v2026.12.26.1): unidade de origem + "Também atende as unidades" marcadas pelo gerente;
+  QR de outra unidade inclui a unidade no cadastro existente (código ao celular salvo). Teste `test_v3_talento_em_varias_unidades`.
 - Mudança de comportamento: o PJ não manda mais a CTPS (só a CLT); o autônomo passa a informar nascimento e endereço
   antes da aprovação do RH (o RPA e a exportação já pediam).
 - Testes: 1837 pytest (engine + integrações); Frappe `test_talentos_v2` 13 OK (5 casos `test_v3_*`), `test_cobertura` 14 OK, `test_rpa` 9 OK; `yarn lint` e `yarn build` ok. Pendência antiga: `test_tarefas` falha por acúmulo de dados no banco de testes (resumo com 1.496 itens), sem relação com esta etapa.

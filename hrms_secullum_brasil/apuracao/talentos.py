@@ -180,3 +180,29 @@ def valor_previsto(pr, company: str, dia: date, periodos: list[tuple[int, int]])
 		"quantidade": quantidade,
 		"valor": total,
 	}
+
+
+# ------------------------------------------------------------------ várias unidades (v3, seção 5)
+
+UNIDADE = "Unidade do Talento"
+
+
+def unidades_do_prestador(pr) -> list[str]:
+	"""A unidade de origem e as outras que o gerente marcou (sem repetir)."""
+	extras = [x.company for x in (pr.get("unidades") or []) if x.company]
+	return list(dict.fromkeys([pr.company, *extras]))
+
+
+def prestadores_nas_empresas(empresas: list[str]) -> list[str]:
+	"""Talentos que atendem alguma das empresas: pela origem ou pela tabela "Também atende as unidades"."""
+	empresas = list(empresas or [])
+	if not empresas:
+		return []
+	origem = frappe.get_all("Prestador Eventual", filters={"company": ["in", empresas]}, pluck="name")
+	extras = frappe.get_all(
+		UNIDADE,
+		filters={"parenttype": "Prestador Eventual", "company": ["in", empresas]},
+		pluck="parent",
+		distinct=True,
+	)
+	return list(dict.fromkeys([*origem, *extras]))

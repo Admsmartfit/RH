@@ -97,6 +97,15 @@
 
 				<!-- direita: scorecard, modalidade, aprovação -->
 				<section class="space-y-3 text-sm" aria-label="Avaliação e contratação">
+					<form v-if="d.etapa === 'Banco Ativo' && d.opcoes_unidades?.length" class="space-y-2 rounded-md border border-borda p-2" data-testid="unidades-talento" @submit.prevent="salvarPerfil">
+						<h3 class="text-xs font-semibold text-texto-suave">Unidades que atende (origem: {{ d.company }})</h3>
+						<div class="flex max-h-28 flex-wrap gap-1 overflow-y-auto">
+							<label v-for="u in d.opcoes_unidades" :key="u.name" class="flex items-center gap-1 rounded border border-borda px-2 py-0.5 text-xs">
+								<input v-model="perfil.unidades" type="checkbox" :value="u.name" /> {{ u.nome }}
+							</label>
+						</div>
+						<button type="submit" class="botao-p">Salvar as unidades</button>
+					</form>
 					<form v-if="['Entrevista', 'Validação'].includes(d.etapa)" class="space-y-2 rounded-md border border-borda p-2" data-testid="perfil-candidato" @submit.prevent="salvarPerfil">
 						<h3 class="text-xs font-semibold text-texto-suave">Perfil do candidato (confira na conversa)</h3>
 						<label class="flex flex-col text-xs">Cargo
@@ -109,6 +118,14 @@
 									<input v-model="perfil.turnos" type="checkbox" :value="t" /> {{ t }}
 								</label>
 								<label class="flex items-center gap-1 rounded border border-borda px-2 py-0.5 text-xs"><input v-model="perfil.plantao_total" type="checkbox" /> Plantão Total</label>
+							</div>
+						</fieldset>
+						<fieldset v-if="d.opcoes_unidades?.length">
+							<legend class="text-xs font-medium">Também atende as unidades <span class="font-normal text-texto-suave">(origem: {{ d.company }})</span></legend>
+							<div class="flex max-h-28 flex-wrap gap-1 overflow-y-auto">
+								<label v-for="u in d.opcoes_unidades" :key="u.name" class="flex items-center gap-1 rounded border border-borda px-2 py-0.5 text-xs">
+									<input v-model="perfil.unidades" type="checkbox" :value="u.name" /> {{ u.nome }}
+								</label>
 							</div>
 						</fieldset>
 						<div class="grid grid-cols-3 gap-1">
@@ -269,7 +286,7 @@ const combinado = ref("");
 const marcados = ref([]);
 const notas = reactive({});
 const justificativa = ref("");
-const perfil = reactive({ turnos: [], modalidades_aula: [] });
+const perfil = reactive({ turnos: [], modalidades_aula: [], unidades: [] });
 const aulaNova = ref("");
 const dialogo = ref(null);
 
@@ -291,6 +308,7 @@ const dados = createResource({
 			modalidades_aula: [...(p.modalidades_aula || [])],
 			modalidade: p.modalidade || "",
 			observacoes: p.observacoes || "",
+			unidades: [...(p.unidades || [])],
 		});
 		if (x.entrevista) {
 			Object.assign(notas, Object.fromEntries(Object.entries(x.entrevista.notas || {}).filter(([, v]) => v)));
@@ -314,7 +332,7 @@ function novaAula() {
 	if (a && !perfil.modalidades_aula.includes(a)) perfil.modalidades_aula.push(a);
 	aulaNova.value = "";
 }
-const perfilEnviado = () => ({ ...perfil, turnos: [...perfil.turnos], modalidades_aula: [...perfil.modalidades_aula] });
+const perfilEnviado = () => ({ ...perfil, turnos: [...perfil.turnos], modalidades_aula: [...perfil.modalidades_aula], unidades: [...perfil.unidades] });
 const salvarPerfil = () => acao("salvar_perfil_entrevista", { perfil: perfilEnviado() }, "Perfil salvo.");
 
 // atalhos do Modo B: amanhã e depois de amanhã às 9h, 14h e 19h

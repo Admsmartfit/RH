@@ -169,7 +169,7 @@
 				t = r.t;
 				f.hidden = true;
 				$("form-codigo").hidden = false;
-				$("codigo-texto").textContent = r.enviado ? `Mandamos um código de 4 dígitos para o WhatsApp ${r.celular}. Digite aqui para confirmar.` : `Não conseguimos mandar o código para ${r.celular} agora. Toque em "Mandar outro código" em alguns minutos.`;
+				$("codigo-texto").textContent = r.enviado ? `${r.ja_cadastrado ? "Você já tem cadastro no Banco de Talentos: confirme para incluir esta unidade. " : ""}Mandamos um código de 4 dígitos para o WhatsApp ${r.celular}. Digite aqui para confirmar.` : `Não conseguimos mandar o código para ${r.celular} agora. Toque em "Mandar outro código" em alguns minutos.`;
 				$("form-codigo").codigo.focus();
 				status("");
 			} catch (e) {

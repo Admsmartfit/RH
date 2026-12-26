@@ -420,6 +420,11 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
 - Cascata: `prestadores_da_vaga` → `tl.ordenar_prestadores_elegiveis` (turno, `modalidade_aula`, estrelas, plantões no
   mês por `cobertura.plantoes_no_mes_de`). Convocação rápida só por `cobertura.convocacao_rapida` (vaga
   `so_banco_talentos`: a `rodada` não oferece aos internos).
+- **Várias unidades** (RH, 26/12/2026): um cadastro por pessoa; `company` é a unidade de origem e a tabela
+  `unidades` (Unidade do Talento) as outras que o gerente marca (qualquer unidade). Quem atende uma unidade vem sempre
+  de `talentos.prestadores_nas_empresas`/`unidades_do_prestador` (funil, lista, cascata, permissão da gaveta, convites);
+  nunca filtre talento só por `company`. O QR de outra unidade com CPF já cadastrado não cria outro: o código ao
+  celular salvo inclui a unidade (`_cadastro_em_outra_unidade`, sem recomeçar o funil).
 - NFS-e do PJ: uma por prestador/empresa/mês do calendário, só por `apuracao/nfse_pj.py` (página `/ponto/nfse`, token
   HMAC; o RH anexa por `nfse_pj.anexar`); pagamento do PJ só por `nfse_pj.baixar` (com a nota). Autônomo: "Pagar hoje"
   = `rpa.programar` + `rpa.baixar` com a data de hoje; `rpa.consolidar_mes` junta o mês.

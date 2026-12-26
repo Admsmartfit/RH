@@ -6,6 +6,7 @@
  "field_order": [
   "nome",
   "company",
+  "unidades",
   "cpf",
   "celular",
   "email",
@@ -97,7 +98,15 @@
    "options": "Company",
    "reqd": 1,
    "in_list_view": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "description": "Unidade de origem (onde se cadastrou)."
+  },
+  {
+   "fieldname": "unidades",
+   "fieldtype": "Table MultiSelect",
+   "label": "Também atende as unidades",
+   "options": "Unidade do Talento",
+   "description": "Marcadas pelo gerente: o talento recebe ofertas e aparece no funil dessas unidades também."
   },
   {
    "fieldname": "cpf",

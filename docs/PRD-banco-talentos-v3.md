@@ -62,6 +62,13 @@ Três abas (Funil, Plantões, Pagamentos): a aba "Limite do mês" saiu; o contad
 alerta do CREF ficam no cartão do Banco Ativo. `banco_talentos.lista` sem N+1. `window.prompt` trocado pelo
 `DialogoTexto` na gaveta e nos plantões.
 
+### Seção 5 — Talento em várias unidades (RH, 26/12/2026)
+Um cadastro por pessoa. A unidade de origem é a do QR; o gerente marca na gaveta "Também atende as unidades" (qualquer
+unidade, uma ou várias; no Banco Ativo só essa lista muda). O talento aparece no funil, na busca SOS e na cascata de
+todas elas, e o convite exige que ele atenda a unidade da vaga. O QR de outra unidade com o mesmo CPF manda o código ao
+celular já salvo e, confirmado, inclui a unidade sem recomeçar o funil. O limite de plantões do mês é da pessoa (soma
+todas as unidades); o plantão, o RPA e a NFS-e continuam por empresa.
+
 ## 3. Fora do escopo
 Emissão da NFS-e pelo programa; leitura de respostas do WhatsApp; transmissão ao eSocial (continua com a contabilidade).
 

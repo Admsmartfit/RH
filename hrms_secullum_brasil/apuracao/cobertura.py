@@ -262,6 +262,7 @@ def convidar(vaga: str, prestador: str) -> dict:
 	pr = frappe.get_doc(PRESTADOR, prestador)
 	if pr.situacao != c.APROVADO:
 		frappe.throw(_("Só quem está no Banco Ativo recebe ofertas."))
+	_exigir_que_atende(pr, doc.company)
 	if prestador in _ja_ofertados(doc):
 		frappe.throw(_("{0} já recebeu esta oferta.").format(pr.nome))
 	motivos = _travas_da_vaga(doc, pr, parametros())
@@ -290,6 +291,7 @@ def convocacao_rapida(
 	pr = frappe.get_doc(PRESTADOR, prestador)
 	if pr.situacao != c.APROVADO:
 		frappe.throw(_("Só quem está no Banco Ativo recebe ofertas."))
+	_exigir_que_atende(pr, company)
 	pares = _pares([[inicio, fim]])
 	dia = getdate(data)
 	from hrms_secullum_brasil.apuracao.cockpit_escala import periodos_do_texto
@@ -328,6 +330,17 @@ def convocacao_rapida(
 
 
 # ------------------------------------------------------------------ cascata
+
+
+def _exigir_que_atende(pr, company: str) -> None:
+	from hrms_secullum_brasil.apuracao.cockpit_escala import empresas_da_escala
+
+	if not set(empresas_da_escala(company)) & set(talentos.unidades_do_prestador(pr)):
+		frappe.throw(
+			_(
+				"{0} não atende esta unidade: marque a unidade no perfil do talento (Também atende as unidades)."
+			).format(pr.nome)
+		)
 
 
 def _nivel_alvo(doc, agora, p: c.Parametros) -> str:
@@ -555,7 +568,10 @@ def prestadores_da_vaga(doc) -> list[str]:
 	linhas = []
 	for x in frappe.get_all(
 		PRESTADOR,
-		filters={"company": ["in", empresas_da_escala(doc.company)], "situacao": c.APROVADO},
+		filters={
+			"name": ["in", talentos.prestadores_nas_empresas(empresas_da_escala(doc.company)) or [""]],
+			"situacao": c.APROVADO,
+		},
 		fields=[
 			"name",
 			"nome",
