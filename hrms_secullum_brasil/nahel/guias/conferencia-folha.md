@@ -24,7 +24,7 @@ governo.
 - Onde acessar: [[desk-lista:Configuracao eSocial|Configuração eSocial]]
 
 ### Conferir uma competência
-- O que fazer: a conferência roda sozinha todo dia às 5h30. Para ver, escolha a competência e **Todas as empresas**
+- O que fazer: a conferência roda sozinha todo dia às 22h. Para ver, escolha a competência e **Todas as empresas**
   (cada pessoa mostra a empresa dela) ou uma empresa só. **Conferir agora** antecipa a busca.
 - Onde acessar: [[painel:conferencia-folha|Conferência eSocial]]
 

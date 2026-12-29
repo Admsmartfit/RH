@@ -1,0 +1,92 @@
+{
+ "actions": [],
+ "creation": "2026-12-29 12:00:00.000000",
+ "description": "Envio noturno dos totais da folha (do eSocial já baixado) ao sistema de gestão. docs/PRD-envio-sistema-gestao.md",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "ativo",
+  "url",
+  "column_break_conexao",
+  "cf_client_id",
+  "cf_client_secret",
+  "chave",
+  "section_situacao",
+  "ultimo_envio",
+  "ultimo_resultado"
+ ],
+ "fields": [
+  {
+   "default": "0",
+   "description": "Liga o envio todas as noites às 23h30 (depois da consulta ao eSocial das 22h). Não faz nenhuma consulta nova ao eSocial.",
+   "fieldname": "ativo",
+   "fieldtype": "Check",
+   "label": "Enviar ao sistema de gestão"
+  },
+  {
+   "description": "Ex.: https://gestao.ricardo.home.nom.br",
+   "fieldname": "url",
+   "fieldtype": "Data",
+   "label": "Endereço do sistema de gestão"
+  },
+  {
+   "fieldname": "column_break_conexao",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Token de serviço do Cloudflare Access (Client ID).",
+   "fieldname": "cf_client_id",
+   "fieldtype": "Data",
+   "label": "CF Client ID"
+  },
+  {
+   "fieldname": "cf_client_secret",
+   "fieldtype": "Password",
+   "label": "CF Client Secret"
+  },
+  {
+   "description": "Chave cc_... criada na tela Usuários > Programas do sistema de gestão.",
+   "fieldname": "chave",
+   "fieldtype": "Password",
+   "label": "Chave do sistema de gestão"
+  },
+  {
+   "fieldname": "section_situacao",
+   "fieldtype": "Section Break",
+   "label": "Situação"
+  },
+  {
+   "fieldname": "ultimo_envio",
+   "fieldtype": "Datetime",
+   "label": "Último envio",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ultimo_resultado",
+   "fieldtype": "Small Text",
+   "label": "Resultado",
+   "read_only": 1
+  }
+ ],
+ "hide_toolbar": 0,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-29 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Payroll Handoff",
+ "name": "Configuracao Sistema Gestao",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

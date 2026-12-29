@@ -1,13 +1,13 @@
 <template>
 	<!-- Conferência da folha com o eSocial (docs/PRD-conferencia-folha-esocial.md): só leitura do eSocial; os achados,
 	os motivos prováveis e o texto do e-mail vêm do servidor (conferencia_esocial.py → engine/auditoria_folha.py e
-	engine/email_contabilidade.py). Roda sozinha todo dia às 5h30; "Conferir agora" só antecipa. -->
+	engine/email_contabilidade.py). Roda sozinha todo dia às 22h; "Conferir agora" só antecipa. -->
 	<div class="space-y-4">
 		<header class="flex flex-wrap items-end gap-2">
 			<div class="flex-1">
 				<h1 class="text-xl font-semibold">Conferência eSocial</h1>
 				<p class="text-sm text-texto-suave">
-					O ponto comparado com o que a contabilidade declarou no eSocial. Confere sozinho todo dia às 5h30, seguindo as regras do
+					O ponto comparado com o que a contabilidade declarou no eSocial. Confere sozinho todo dia às 22h, seguindo as regras do
 					eSocial: no máximo 10 acessos por dia, nada do dia 1 ao 7, e a folha do mês só a partir do dia 16 seguinte.
 				</p>
 			</div>

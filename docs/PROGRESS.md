@@ -22,6 +22,16 @@ Registro de andamento por etapa (PRD, Seção 11). Atualizar ao final de cada et
 
 
 
+## Envio dos totais da folha ao sistema de gestão (29/12/2026) — docs/PRD-envio-sistema-gestao.md
+
+- Toda noite às 23h30, os totais por empresa × competência do eSocial **já baixado** (trabalhadores com S-1200,
+  líquido do S-1210 pelo `perRef`) vão ao sistema de gestão (`engine/totais_gestao.py`, `integrations/gestao/`,
+  `payroll_handoff/envio_gestao.py`, Single `Configuracao Sistema Gestao`, só System Manager). Nenhuma consulta nova ao
+  eSocial e nenhum dado de pessoa.
+- A conferência eSocial passou das 5h30 para as **22h** (RH: acessos do dia com a contabilidade fechada).
+- Testes: pytest do engine e do cliente OK (6 novos); `test_envio_gestao` (Frappe) escrito, **não rodou** (Docker
+  desligado na máquina de desenvolvimento). Pendente: rodar `bench migrate` (DocType novo) e os testes Frappe.
+
 ## Documentos do prontuário: estado civil opcional (29/12/2026)
 
 - Sem estado civil no cadastro, a emissão não é mais barrada: o texto sai sem ele e sem a vírgula sobrando

@@ -278,8 +278,11 @@ scheduler_events = {
 		],
 		# auditoria dos horários do Secullum
 		"0 3 * * *": ["hrms_secullum_brasil.ingestion.auditoria_secullum.auditar"],
-		# docs/PRD-conferencia-folha-esocial.md: lê o eSocial (nunca envia) e confere a folha
-		"30 5 * * *": ["hrms_secullum_brasil.payroll_handoff.conferencia_esocial.diario"],
+		# docs/PRD-conferencia-folha-esocial.md: lê o eSocial (nunca envia) e confere a folha. Às 22h (RH, 29/12/2026):
+		# usa os acessos do dia com a contabilidade já fechada (limite de 10 por dia por CNPJ, dividido com ela)
+		"0 22 * * *": ["hrms_secullum_brasil.payroll_handoff.conferencia_esocial.diario"],
+		# docs/PRD-envio-sistema-gestao.md: totais do eSocial já baixado → sistema de gestão (não consulta o eSocial)
+		"30 23 * * *": ["hrms_secullum_brasil.payroll_handoff.envio_gestao.noturno"],
 		# docs/PRD-monitoramento-horistas.md: contagem do mês às 19h e WhatsApp que ficou na fila (8h-20h)
 		"0 19 * * *": ["hrms_secullum_brasil.apuracao.monitoramento_horistas.verificar"],
 		# instrutor horista que passou de 4h15 sem marcar o intervalo: um WhatsApp por dia ao RH (09/11/2026)

@@ -364,7 +364,7 @@ def competencias_a_conferir(hoje: date) -> list[str]:
 
 
 def diario() -> None:
-	"""Job diário (5h30): as empresas com a busca ativa, uma de cada vez (o eSocial não aceita chamadas em paralelo
+	"""Job diário (22h, RH 29/12/2026): as empresas com a busca ativa, uma de cada vez (o eSocial não aceita chamadas em paralelo
 	do mesmo empregador), a competência anterior primeiro (a folha dela fecha no dia 15)."""
 	pares = [
 		(company, competencia)

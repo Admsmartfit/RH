@@ -582,3 +582,12 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   (ZIP/XML, limites contra ZIP malicioso, recusa outro CNPJ), gravação e marca das janelas em
   `esocial.importar_arquivo`; o passo a passo vem de `conferencia_esocial.guia_importacao` (período da folha
   calculado). O arquivo não é guardado.
+
+## Envio ao sistema de gestão — docs/PRD-envio-sistema-gestao.md
+
+- Só repassa o eSocial **já baixado**: nunca chame o eSocial por causa deste envio (10 acessos/dia por CNPJ,
+  divididos com a contabilidade). A conferência eSocial roda às 22h; o envio às 23h30 (`envio_gestao.noturno`).
+- Só totais por empresa × competência (`engine/totais_gestao.py`); nenhum nome, CPF ou valor por pessoa sai do
+  programa. Chamadas só por `integrations/gestao/client.py`; segredos só nos campos Password da
+  `Configuracao Sistema Gestao` (System Manager).
+
