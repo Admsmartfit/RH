@@ -22,6 +22,14 @@ Registro de andamento por etapa (PRD, Seção 11). Atualizar ao final de cada et
 
 
 
+## Conferência do recibo de salário x Fechamento de Ponto (29/12/2026) — docs/PRD-conferencia-recibo.md
+
+- `engine/recibo_prosoft.py` lê o PDF do recibo (duas vias, continuação de página, colunas pela posição);
+  `engine/conferencia_recibo.py` confere com o Fechamento de Ponto pelo "Código na folha".
+- `payroll_handoff/conferencia_recibo.py` busca o PDF no sistema de gestão (23h45 e botão), grava a
+  `Conferencia Recibo Salario`; o PDF não é guardado.
+- Testes: pytest do engine e do cliente OK (dados inventados); parte Frappe **não rodou** (sem Docker).
+
 ## Envio dos totais da folha ao sistema de gestão (29/12/2026) — docs/PRD-envio-sistema-gestao.md
 
 - Toda noite às 23h30, os totais por empresa × competência do eSocial **já baixado** (trabalhadores com S-1200,

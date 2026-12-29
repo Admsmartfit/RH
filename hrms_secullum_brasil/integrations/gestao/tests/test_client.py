@@ -56,3 +56,18 @@ def test_id_da_folha_vai_codificado():
 	s = Sessao(Resposta(200, {}))
 	GestaoClient(CONFIG, s).conferencia("esocial-1-2026-11|3")
 	assert s.chamadas[0][1].endswith("/folhas/esocial-1-2026-11%7C3/conferencia")
+
+
+def test_lista_e_baixa_documentos():
+	s = Sessao(Resposta(200, {"documentos": [{"id": "d/1", "tipo": "folha"}]}))
+	c = GestaoClient(CONFIG, s)
+	assert c.listar_documentos("2030-11") == [{"id": "d/1", "tipo": "folha"}]
+	assert s.chamadas[0][1].endswith("/v1/documentos?competencia=2030-11&tipo=folha")
+	r = Resposta(200)
+	r.content = b"%PDF-1.4"
+	s.resposta = r
+	assert c.baixar_documento("d/1") == b"%PDF-1.4"
+	assert s.chamadas[1][1].endswith("/v1/documentos/d%2F1/arquivo")
+	s.resposta = Resposta(403)
+	with pytest.raises(GestaoError, match="403"):
+		c.baixar_documento("d/1")

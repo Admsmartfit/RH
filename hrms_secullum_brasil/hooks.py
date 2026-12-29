@@ -283,6 +283,8 @@ scheduler_events = {
 		"0 22 * * *": ["hrms_secullum_brasil.payroll_handoff.conferencia_esocial.diario"],
 		# docs/PRD-envio-sistema-gestao.md: totais do eSocial já baixado → sistema de gestão (não consulta o eSocial)
 		"30 23 * * *": ["hrms_secullum_brasil.payroll_handoff.envio_gestao.noturno"],
+		# docs/PRD-conferencia-recibo.md: recibo de salário do Nibo (via sistema de gestão) x Fechamento de Ponto
+		"45 23 * * *": ["hrms_secullum_brasil.payroll_handoff.conferencia_recibo.noturno"],
 		# docs/PRD-monitoramento-horistas.md: contagem do mês às 19h e WhatsApp que ficou na fila (8h-20h)
 		"0 19 * * *": ["hrms_secullum_brasil.apuracao.monitoramento_horistas.verificar"],
 		# instrutor horista que passou de 4h15 sem marcar o intervalo: um WhatsApp por dia ao RH (09/11/2026)

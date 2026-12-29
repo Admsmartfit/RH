@@ -591,3 +591,8 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
   programa. Chamadas só por `integrations/gestao/client.py`; segredos só nos campos Password da
   `Configuracao Sistema Gestao` (System Manager).
 
+## Conferência do recibo de salário — docs/PRD-conferencia-recibo.md
+
+- O PDF do recibo (Prosoft) vem do sistema de gestão (`documentos:ler`); nunca guarde o PDF nem o ponha em teste:
+  testes do `engine/recibo_prosoft.py` usam palavras inventadas. Regras puras em `engine/conferencia_recibo.py`.
+

@@ -39,7 +39,7 @@ class GestaoClient:
 			h["CF-Access-Client-Secret"] = self.config.cf_client_secret
 		return h
 
-	def _pedir(self, metodo: str, rota: str, corpo: dict | None = None) -> dict:
+	def _resposta(self, metodo: str, rota: str, corpo: dict | None = None):
 		url = f"{self.config.url.rstrip('/')}{rota}"
 		try:
 			resp = self._session.request(
@@ -54,6 +54,10 @@ class GestaoClient:
 			raise GestaoError(f"Sem resposta do sistema de gestão: {exc.__class__.__name__}") from exc
 		if resp.status_code in (301, 302, 303, 307, 308):
 			raise GestaoError("O Cloudflare pediu login: confira o token de serviço (Client ID e Secret).")
+		return resp
+
+	def _pedir(self, metodo: str, rota: str, corpo: dict | None = None) -> dict:
+		resp = self._resposta(metodo, rota, corpo)
 		try:
 			dados = resp.json()
 		except ValueError:
@@ -73,3 +77,14 @@ class GestaoClient:
 
 	def conferencia(self, folha_id: str) -> dict:
 		return self._pedir("GET", f"/api/integracao/v1/folhas/{quote(folha_id, safe='')}/conferencia")
+
+	def listar_documentos(self, competencia: str, tipo: str = "folha") -> list[dict]:
+		"""Documentos do Nibo da competência (permissão documentos:ler), só das academias da chave."""
+		rota = f"/api/integracao/v1/documentos?competencia={quote(competencia)}&tipo={quote(tipo)}"
+		return self._pedir("GET", rota).get("documentos") or []
+
+	def baixar_documento(self, doc_id: str) -> bytes:
+		resp = self._resposta("GET", f"/api/integracao/v1/documentos/{quote(doc_id, safe='')}/arquivo")
+		if resp.status_code >= 400:
+			raise GestaoError(f"Sistema de gestão respondeu {resp.status_code} ao baixar o documento.")
+		return resp.content
