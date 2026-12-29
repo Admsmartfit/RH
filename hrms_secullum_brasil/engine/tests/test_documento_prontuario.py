@@ -283,11 +283,11 @@ def test_contexto_de_exemplo_preenche_todo_o_catalogo():
 
 def test_marcar_faltas_aponta_o_vazio_sem_mexer_no_original():
 	ctx = dp.contexto_exemplo()
-	ctx["colaborador"]["estado_civil"] = ""
-	marcado = dp.marcar_faltas(ctx, ["colaborador.estado_civil", "colaborador.cpf"])
-	assert marcado["colaborador"]["estado_civil"] == "[FALTA: Estado civil]"
-	assert isinstance(marcado["colaborador"]["estado_civil"], dp.Falta)
-	assert ctx["colaborador"]["estado_civil"] == ""
+	ctx["colaborador"]["rg"] = ""
+	marcado = dp.marcar_faltas(ctx, ["colaborador.rg", "colaborador.cpf"])
+	assert marcado["colaborador"]["rg"] == "[FALTA: RG]"
+	assert isinstance(marcado["colaborador"]["rg"], dp.Falta)
+	assert ctx["colaborador"]["rg"] == ""
 	assert marcado["colaborador"]["cpf"] == ctx["colaborador"]["cpf"]
 
 
@@ -300,3 +300,11 @@ def test_dia_mes_e_ano_da_emissao_do_word():
 		"mes_assinatura": "dezembro",
 		"ano_assinatura": "2026",
 	}
+
+
+def test_estado_civil_vazio_nao_barra_e_nao_deixa_virgula():
+	ctx = dp.contexto_exemplo()
+	ctx["colaborador"]["estado_civil"] = ""
+	assert dp.faltantes(ctx, ["colaborador.estado_civil"]) == []
+	assert dp.limpar_vazios("brasileiro, , recepcionista") == "brasileiro, recepcionista"
+	assert dp.limpar_vazios("brasileiro, recepcionista, .") == "brasileiro, recepcionista."

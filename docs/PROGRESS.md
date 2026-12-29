@@ -22,6 +22,12 @@ Registro de andamento por etapa (PRD, Seção 11). Atualizar ao final de cada et
 
 
 
+## Documentos do prontuário: estado civil opcional (29/12/2026)
+
+- Sem estado civil no cadastro, a emissão não é mais barrada: o texto sai sem ele e sem a vírgula sobrando
+  (`OPCIONAIS`, `limpar_vazios`). Testes: engine 1572 OK; o Frappe `test_documentos_prontuario` foi ajustado, mas não
+  rodou (Docker desligado na máquina de desenvolvimento).
+
 ## Banco de Talentos v3 (26/12/2026) — docs/PRD-banco-talentos-v3.md
 
 - Captação em uma tela no QR Code (código de 4 dígitos com envio automático; a regra do projeto, antes eram 6) e

@@ -558,10 +558,23 @@ def parametrizar(html_texto: str) -> tuple[str, list[str]]:
 # ------------------------------------------------------------------ emissão
 
 
+# Variáveis que podem ficar vazias sem barrar a emissão (RH, 29/12/2026: o estado civil nem sempre está no
+# cadastro); o texto sai sem elas e sem a vírgula que sobraria (`limpar_vazios`).
+OPCIONAIS = frozenset({"colaborador.estado_civil"})
+
+
+def limpar_vazios(html: str) -> str:
+	"""Tira a pontuação que sobra quando uma variável opcional sai vazia ("brasileiro, , recepcionista")."""
+	html = re.sub(r",(\s|&nbsp;)*,", ",", html)
+	return re.sub(r",(\s|&nbsp;)*([.;:])", r"\2", html)
+
+
 def faltantes(contexto: dict, usadas: list[str]) -> list[dict]:
-	"""Variáveis usadas pelo modelo que ficaram vazias: [{variavel, rotulo, onde}]."""
+	"""Variáveis usadas pelo modelo que ficaram vazias: [{variavel, rotulo, onde}]. As OPCIONAIS não contam."""
 	saida = []
 	for nome in usadas:
+		if nome in OPCIONAIS:
+			continue
 		grupo, _, chave = nome.partition(".")
 		valor = (contexto.get(grupo) or {}).get(chave)
 		if valor in (None, "") or (isinstance(valor, str) and not valor.strip()):

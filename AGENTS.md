@@ -312,6 +312,8 @@ Leia este arquivo e `docs/PROGRESS.md` no início de **cada** etapa. A especific
 - **Campos do Word** (RH, 15/12/2026): o RH escreve `{{nome_funcionario}}`, `{{salario}}`... no .docx
   (`documento_prontuario.ATALHOS`, traduzidos por `traduzir_atalhos` na importação e no `validate`). Modelo com campos
   `{{ }}` segue o texto do RH: só o espaço em branco que sobrou (XXXX, [..], ___) é trocado; campo curto desconhecido = Inválido.
+- **Estado civil é opcional** (RH, 29/12/2026): `documento_prontuario.OPCIONAIS` não barra a emissão; vazio sai sem
+  a vírgula sobrando (`limpar_vazios`, no `renderizar`).
 - Variável nova entra em `documento_prontuario.CATALOGO` e no `contexto`. Modelo Inválido nunca fica ativo.
 - `Documento do Prontuario` nasce só pelo `emitir` (`frappe.flags.emissao_prontuario`), é imutável e nunca apagado
   (só Cancelado com motivo); PDF privado com hash e snapshot. Faltou dado = a emissão inteira é recusada.

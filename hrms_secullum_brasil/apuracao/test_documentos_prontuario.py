@@ -160,7 +160,9 @@ class TestDocumentosProntuario(FrappeTestCase):
 			frappe.db.set_value("Employee", self.employee, "marital_status", "")
 			dp_.pdf_teste(texto, "Contrato", employee=self.employee)
 			corpo = pdf.call_args.args[1]
-		self.assertIn("[FALTA: Estado civil]", corpo)
+		# RH, 29/12/2026: o estado civil é opcional (sai vazio, sem a vírgula sobrando)
+		self.assertNotIn("[FALTA: Estado civil]", corpo)
+		self.assertNotIn(", ,", corpo)
 		self.assertIn(frappe.db.get_value("Employee", self.employee, "employee_name"), corpo)
 		self.assertEqual(frappe.db.count(dp_.DOCUMENTO), antes)
 		with self.assertRaises(frappe.ValidationError):
